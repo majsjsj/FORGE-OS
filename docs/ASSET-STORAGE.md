@@ -155,3 +155,14 @@ Native Godot and Unity game starters now include three additional world-authorin
 The generated `FORGE-WORLD-LOD-PROFILE.json` records near/mid/far/cull distances, visibility and chunk budgets, and engine-specific configuration guidance. These are configuration targets, not generated LOD meshes or measured performance results. Configure actual Unity LODGroups or Godot visibility ranges/mesh LOD resources, and bake/verify occlusion in the engine.
 
 This slice does not claim a visual terrain brush editor, spline editor, automatic road/river terrain carving, volumetric cloud simulation, occlusion baking, automatic LOD generation or a live world-composition viewport. The helpers are source-generated only; engine import, compilation, visual review and performance profiling remain deferred to final QA.
+
+
+## World Environment Director and deterministic composition
+
+Native Godot and Unity starters now also include an environment director and authored world-composition helper.
+
+- **Environment:** Godot `ForgeEnvironmentDirector` and Unity `ForgeEnvironmentDirector` coordinate the day cycle, sun direction/color/intensity, ambient light, fog response and weather-change notifications. Assign an authored Godot `WorldEnvironment`/procedural sky or Unity skybox. The controller exposes weather state for gameplay/audio/VFX subscribers; it does not generate rain particles, clouds, wind shaders, lightning or weather audio.
+- **Composition:** Godot `ForgeWorldComposition` instantiates assigned `PackedScene` assets at authored `Transform3D` anchors. Unity `ForgeWorldComposition` places assigned prefabs at Transform anchors. Both use deterministic selection and track only generated instances for cleanup, avoiding destructive cleanup of unrelated scene objects.
+- **Profiles:** `FORGE-WORLD-ENVIRONMENT.json` and `FORGE-WORLD-COMPOSITION.json` record authored dependencies, placement rules and review gates.
+
+The composition tools require authored assets and carefully placed anchors. They do not infer biome suitability, generate original art, bake occlusion, build navigation, or perform runtime collision/layout optimization. Environment and composition source files are generated into all four native templates, but these 3D helpers are intended for 3D scenes. Engine import, compilation, runtime review and target-device profiling remain deferred to final QA.
