@@ -259,3 +259,8 @@ The starters also include a compact behavior-tree runtime with Sequence, Selecto
 The four native starter profiles now include a small Utility AI evaluator. Register actions with a score callback, execution callback, optional weight and cooldown; each decision selects the highest eligible weighted score. Scores are clamped to 0–1 before weighting. The Unity runner evaluates at a configurable interval; Godot exposes an explicit tick method for integration into the project's own AI loop. This is a decision primitive, not a pre-authored enemy personality or a complete planner.
 
 Squad coordinators expose four tactical roles (leader, flanker, support and suppressor) and calculate deterministic destination suggestions around a supplied target. Call SetTarget/set_target_position, then request each member's role and tactical destination and pass it to that member's navigation system. The coordinator does not move squad members, assign cover, replicate network state or solve collision/formation constraints; those remain game-specific integrations.
+
+
+## Boss encounter phase controller
+
+Each native game profile now includes a 2D/3D boss phase controller. Feed it a normalized health ratio; configurable thresholds advance the encounter phase and emit a phase-change event. Requesting an attack moves through TELEGRAPH, ATTACK and RECOVERY states, emitting events so the game can drive telegraphs, hitboxes, animation, VFX, audio and camera cues. Attack names are authored in an ordered pattern list. This controller does not implement damage, hitboxes, attack geometry, boss navigation, animation clips, multiplayer authority or encounter scripting; those systems subscribe to its events.
