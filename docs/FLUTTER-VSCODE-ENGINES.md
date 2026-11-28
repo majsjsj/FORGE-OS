@@ -6,7 +6,8 @@ FORGE maintains one Flutter Engine and one Flutter project per app. The generato
 
 - A runnable Flutter app with `app/`, `core/`, and `features/home/{data,presentation}` layers; Material 3 Light/Dark themes; and a native ChangeNotifier controller.
 - ARB localization files for English, Arabic, and Egyptian Arabic, with `l10n.yaml` and generated localization output configuration.
-- Widget and Integration test starters, a repository contract/local implementation, and a generated project specification.
+- Widget and Integration test starters, a repository contract/local implementation, `--dart-define` runtime configuration, and a generated project specification.
+- A secret-safe `.gitignore` that excludes `.env` files and Android signing material while preserving `.env.example`.
 - A validated Dart package identifier, pubspec.yaml, Flutter localization, lint configuration and a widget smoke test.
 - .vscode workspace settings, Dart/Flutter extension recommendations, launch profiles and runnable tasks.
 - A project specification that records the requested platforms, identity, backend/auth/payment choices and explicit verification status.
