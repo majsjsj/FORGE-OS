@@ -304,3 +304,8 @@ The Godot and Unity 2D/3D starter profiles now generate ForgeSquadCombatDirector
 ### Adaptive boss encounter director
 
 Godot and Unity 2D/3D native profiles generate a boss encounter director with phase-specific, distance-aware attack pools. The director evaluates close/mid/far player distance on a bounded decision interval, switches pools only when the phase or distance band changes, and exposes explicit health-ratio and attack-request methods. Attack names are configuration labels and must correspond to attacks implemented by the game. The director does not create attack geometry, projectiles, damage, hitboxes, animation, navigation or multiplayer authority; connect its events to authored combat and presentation systems.
+
+
+### Boss and squad encounter orchestration
+
+The Godot and Unity 2D/3D starter profiles generate ForgeEncounterOrchestrator. It subscribes to boss phase changes, telegraph, attack-start and attack-finished events, forwards encounter events, and on phase changes/telegraphs asks configured squad coordinators for bounded per-member tactical destinations around the player. Orders are exposed as events/signals for the game's navigation adapter; this layer does not move characters, verify paths or line of sight, execute attacks, apply damage or provide network authority. Configure coordinator references and matching member counts, then connect the order event to the project's own movement/behavior layer.
