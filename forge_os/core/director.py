@@ -4,13 +4,18 @@ from dataclasses import asdict, dataclass
 from forge_os.core.planner import create_plan
 
 AGENTS = {
-    "architect": {"skills": ["requirements", "architecture"], "studio": ["web", "android", "flutter", "game", "godot", "unity", "saas", "api"]},
+    "architect": {"skills": ["requirements", "architecture", "technical_design"], "studio": ["web", "android", "flutter", "game", "godot", "unity", "saas", "api"]},
+    "ui_ux": {"skills": ["design_systems", "accessibility", "responsive_ui", "rtl"], "studio": ["web", "android", "flutter", "game", "godot", "unity", "saas"]},
+    "vscode_engineer": {"skills": ["workspace", "debugging", "tasks", "devcontainers"], "studio": ["web", "android", "flutter", "game", "godot", "unity", "saas", "api"]},
+    "asset_engineer": {"skills": ["asset_pipeline", "provenance", "optimization"], "studio": ["web", "android", "flutter", "game", "godot", "unity"]},
+    "performance_engineer": {"skills": ["profiling", "budgets", "optimization"], "studio": ["web", "android", "flutter", "game", "godot", "unity"]},
+    "release_engineer": {"skills": ["release_gates", "artifact_integrity", "signing"], "studio": ["web", "android", "flutter", "game", "godot", "unity", "saas", "api"]},
     "frontend": {"skills": ["ui", "accessibility", "responsive"], "studio": ["web", "saas"]},
     "backend": {"skills": ["api", "database", "auth"], "studio": ["api", "saas"]},
     "android": {"skills": ["gradle", "android", "mobile"], "studio": ["android", "flutter"]},
-    "game_developer": {"skills": ["gameplay", "physics", "rendering"], "studio": ["game", "godot", "unity"]},
-    "qa": {"skills": ["testing", "verification"], "studio": ["web", "android", "game", "saas", "api"]},
-    "security": {"skills": ["threat_model", "secrets", "dependencies"], "studio": ["web", "android", "game", "saas", "api"]},
+    "game_developer": {"skills": ["gameplay", "physics", "rendering", "animation", "level_design"], "studio": ["game", "godot", "unity"]},
+    "qa": {"skills": ["testing", "verification", "quality_gates"], "studio": ["web", "android", "flutter", "game", "godot", "unity", "saas", "api"]},
+    "security": {"skills": ["threat_model", "secrets", "dependencies", "privacy"], "studio": ["web", "android", "flutter", "game", "godot", "unity", "saas", "api"]},
 }
 
 ROUTES = {
