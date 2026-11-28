@@ -10,6 +10,11 @@ Run `forge qa <project-path>` or MCP tool `forge_project_quality` for non-execut
 
 Static checks are not engine certification. A release candidate must separately pass native import/package resolution, compiler/analyzer, unit/widget/gameplay/EditMode/PlayMode/integration tests, runtime smoke tests, accessibility/localization/RTL, privacy/security, target-device profiling, asset provenance, artifact integrity/install verification and human approval.
 
+## Production Center UI
+The Studio's **PRODUCTION** panel is a local-first authoring surface for the same three production manifests: `ASSET-RIGHTS.json`, `FORGE-PERFORMANCE.json` and `FORGE-RELEASE.json`. It stores the working draft in this browser's local storage and exports a JSON bundle containing those manifest payloads. Split the exported `files` entries into the three named project-root files before invoking the local or remote MCP tools.
+
+The panel can record asset path/source/owner/license, target device/build details, manually supplied profiler measurements and release evidence states. Empty measurements remain absent; the panel never runs a profiler or validates that user-entered measurements are genuine. Release evidence starts as `not_run`; a user must review evidence before changing a gate. This UI does not call the MCP server, inspect a connected repository, run tests/builds, sign artifacts or publish releases. Browser-local drafts do not sync across devices.
+
 ## Asset Vault
 Local MCP tool `forge_asset_vault` inventories common image/audio/video/3D/font assets, calculates SHA-256 hashes and reports provenance gaps. Remote Claude MCP exposes `forge_project_asset_vault`, which inventories committed project assets and reports provenance gaps using Git blob IDs. Copy `templates/production/ASSET-RIGHTS.template.json` to the project root as `ASSET-RIGHTS.json`, then record each asset's exact relative path, source, owner and license. A hash is an integrity identifier, not proof of ownership. Unknown rights block release.
 
