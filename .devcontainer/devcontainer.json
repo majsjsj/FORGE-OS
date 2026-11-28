@@ -1,25 +1,67 @@
 {
-  "name": "FORGE-OS Cloud Dev Environment",
-  "build": { "dockerfile": "Dockerfile" },
+  "name": "FORGE-OS Full VS Code + Flutter Dev Environment",
+  "build": {
+    "dockerfile": "Dockerfile",
+    "args": {
+      "FLUTTER_VERSION": "3.50.1"
+    }
+  },
   "features": {
     "ghcr.io/devcontainers/features/git:1": {},
-    "ghcr.io/devcontainers/features/node:1": { "version": "22" },
-    "ghcr.io/devcontainers/features/python:1": { "version": "3.11" }
+    "ghcr.io/devcontainers/features/node:1": {
+      "version": "22"
+    },
+    "ghcr.io/devcontainers/features/python:1": {
+      "version": "3.11"
+    }
   },
   "customizations": {
     "vscode": {
       "settings": {
         "editor.formatOnSave": true,
         "editor.minimap.enabled": false,
-        "files.trimTrailingWhitespace": true
+        "files.trimTrailingWhitespace": true,
+        "dart.flutterSdkPath": "/opt/flutter",
+        "dart.lineLength": 100,
+        "editor.codeActionsOnSave": {
+          "source.fixAll": "explicit"
+        },
+        "terminal.integrated.defaultProfile.linux": "bash"
       },
       "extensions": [
+        "dart-code.dart-code",
+        "dart-code.flutter",
         "ms-python.python",
         "ms-python.vscode-pylance",
         "dbaeumer.vscode-eslint",
         "esbenp.prettier-vscode",
-        "ms-vscode.live-server"
+        "ms-vscode.live-server",
+        "eamodio.gitlens",
+        "usernamehw.errorlens",
+        "redhat.vscode-yaml",
+        "GitHub.vscode-pull-request-github",
+        "ms-vscode.makefile-tools"
       ]
+    }
+  },
+  "forwardPorts": [
+    3000,
+    5000,
+    8080,
+    9100
+  ],
+  "portsAttributes": {
+    "3000": {
+      "label": "FORGE Preview",
+      "onAutoForward": "notify"
+    },
+    "8080": {
+      "label": "Flutter Web",
+      "onAutoForward": "openBrowser"
+    },
+    "9100": {
+      "label": "Flutter Debug",
+      "onAutoForward": "silent"
     }
   },
   "postCreateCommand": "python -m pip install --upgrade pip && pip install -e '.[dev]'",
