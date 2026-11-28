@@ -190,3 +190,6 @@ The adapters do not auto-select assets, overwrite scenes, create biome materials
 ### 2D Tilemap adapters
 
 The same import contract supports 2D world projects. Godot's `apply_biome_tiles` paints a supplied `TileMapLayer` from an explicit biome-to-atlas-coordinate mapping, and `create_2d_path_lines` creates Line2D road/river strokes. Unity's `ApplyBiomeTilemap` paints a supplied `Tilemap` from an explicit biome-to-`TileBase` mapping, and `CreatePathLines2D` creates LineRenderer strokes. The adapters do not invent tiles, configure collision/navigation layers or decide sorting order; those remain authored engine settings.
+
+
+World Studio also includes a planning-data validation action that exports `FORGE-WORLD-VALIDATION.json`. It checks normalized terrain values, path structure and bounds, road points crossing painted water, prop bounds/overlaps, spawn-marker presence, and basic path/prop count warnings. Its result is a planning audit only: it cannot verify engine colliders, navigation, visual intersections, imported materials or target-device performance.
