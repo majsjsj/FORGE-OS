@@ -25,5 +25,15 @@
   "search.useIgnoreFiles": true,
   "workbench.iconTheme": "material-icon-theme",
   "debug.console.fontSize": 13,
-  "yaml.validate": true
+  "yaml.validate": true,
+  "files.associations": {
+    "*.gd": "gdscript",
+    "project.godot": "ini",
+    "*.tscn": "ini",
+    "*.tres": "ini",
+    "*.shader": "shaderlab",
+    "*.compute": "hlsl"
+  },
+  "git.openRepositoryInParentFolders": "always",
+  "debug.toolBarLocation": "docked"
 }
