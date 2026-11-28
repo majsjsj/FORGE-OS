@@ -1283,8 +1283,33 @@ async function callTool(name, args, env) {
       scenes: [...paths].filter(path => path.toLowerCase().endsWith(".tscn") || path.toLowerCase().endsWith(".unity")).length,
       prefabs: [...paths].filter(path => path.toLowerCase().endsWith(".prefab")).length,
       tests: [...paths].filter(path => path.toLowerCase().split("/").some(part => ["test", "tests", "__tests__"].includes(part)) || /(_test|Tests?)\.(gd|cs|js|ts)$/i.test(path)).length,
-      export_presets: has("export_presets.cfg")
+      export_presets: has("export_presets.cfg"),
+      vscode_tasks: has(".vscode/tasks.json"),
+      vscode_extensions: has(".vscode/extensions.json")
     };
+    if (["Godot", "Unity", "Flutter"].includes(report.engine)) {
+      if (!qualitySignals.vscode_tasks) add("warning", "vscode_tasks_missing", "No project-level .vscode/tasks.json was found; engine commands are not discoverable from the workspace task runner.");
+      else {
+        try {
+          const taskDoc = JSON.parse(await readProjectText(".vscode/tasks.json") || "{}");
+          const labels = Array.isArray(taskDoc.tasks) ? taskDoc.tasks.map(task => task?.label).filter(Boolean) : [];
+          if (!labels.length) add("warning", "vscode_tasks_empty", "The VS Code tasks file is valid JSON but has no runnable tasks.");
+          else add("info", "vscode_tasks_found", "Project-level VS Code task runner contains " + labels.length + " tasks.");
+          const expected = report.engine === "Godot" ? "Godot: Headless Smoke Tests" : report.engine === "Unity" ? "Unity: Run PlayMode Tests" : "Flutter: Test";
+          if (!labels.includes(expected)) add("warning", "vscode_engine_task_missing", "Expected engine task is missing: " + expected);
+        } catch { add("blocker", "vscode_tasks_invalid", ".vscode/tasks.json is not valid JSON."); }
+      }
+      if (!qualitySignals.vscode_extensions) add("warning", "vscode_extensions_missing", "No .vscode/extensions.json recommendations were found for this engine project.");
+      else {
+        try {
+          const extDoc = JSON.parse(await readProjectText(".vscode/extensions.json") || "{}");
+          const recommendations = Array.isArray(extDoc.recommendations) ? extDoc.recommendations : [];
+          const expected = report.engine === "Godot" ? "geequlim.godot-tools" : report.engine === "Unity" ? "visualstudiotoolsforunity.vstuc" : "dart-code.flutter";
+          if (recommendations.includes(expected)) add("info", "vscode_engine_extension_found", "Recommended VS Code engine extension is present: " + expected);
+          else add("warning", "vscode_engine_extension_missing", "Recommended VS Code engine extension is missing: " + expected);
+        } catch { add("blocker", "vscode_extensions_invalid", ".vscode/extensions.json is not valid JSON."); }
+      }
+    }
     if (report.engine === "Godot") {
       if (!has("project.godot")) add("blocker", "godot_manifest_missing", "project.godot is missing.");
       else {
@@ -1326,6 +1351,8 @@ async function callTool(name, args, env) {
         try { JSON.parse(packageText || ""); add("info", "unity_packages_manifest_valid", "Packages/manifest.json contains valid JSON."); }
         catch { add("blocker", "unity_packages_manifest_invalid", "Packages/manifest.json is not valid JSON."); }
       } else add("warning", "unity_packages_manifest_missing", "Packages/manifest.json is missing; Unity will use project defaults and dependencies may not be reproducible.");
+      if (has("Assets/Editor/BuildScript.cs")) add("info", "unity_android_build_entry_found", "Unity local Android build entry point Assets/Editor/BuildScript.cs is present.");
+      else add("warning", "unity_android_build_entry_missing", "Assets/Editor/BuildScript.cs is missing; FORGE local Unity Android build adapter cannot call BuildScript.BuildAndroid.");
     } else if (report.engine === "Flutter") {
       if (!has("pubspec.yaml")) add("blocker", "flutter_manifest_missing", "pubspec.yaml is missing.");
       else {
