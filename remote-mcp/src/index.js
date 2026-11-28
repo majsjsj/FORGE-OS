@@ -867,7 +867,7 @@ const TOOLS = [
   {
     name: "forge_asset_list",
     description: "List assets stored outside GitHub for one project branch. Requires the optional Cloudflare R2 asset bucket. Read-only.",
-    inputSchema: { type: "object", properties: { branch: { type: "string" }, project_path: { type: "string" } }, required: ["branch","project_path"], additionalProperties: false }
+    inputSchema: { type: "object", properties: { branch: { type: "string" }, project_path: { type: "string" }, cursor: { type: "string", description: "Opaque pagination cursor returned by the previous page." } }, required: ["branch","project_path"], additionalProperties: false }
   },
   {
     name: "forge_asset_delete",
