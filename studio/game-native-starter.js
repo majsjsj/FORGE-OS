@@ -741,6 +741,44 @@ function addSquadTacticalPosture(profile){
 Object.values(profiles).forEach(addSquadTacticalPosture);
 
 
+function addEncounterOrchestration(profile){
+ const original=profile.files;
+ profile.files=function(name){
+  const files=original(name);
+  const gd=(dim)=>[
+   "extends Node","class_name ForgeEncounterOrchestrator"+dim.toUpperCase(),
+   "signal squad_order_requested(squad_index: int, member_index: int, destination: Vector"+(dim==="2d"?"2":"3")+", role: int)",
+   "signal encounter_phase_changed(phase: int)","signal boss_attack_telegraph(attack_name: StringName, duration: float)","signal boss_attack_started(attack_name: StringName)","signal boss_attack_finished(attack_name: StringName)",
+   "@export var boss: ForgeBossBrain"+dim.toUpperCase(),"@export var player: "+(dim==="2d"?"Node2D":"Node3D"),
+   "@export var squad_coordinators: Array[Node] = []","@export var squad_member_counts: PackedInt32Array = PackedInt32Array()","@export_range(1, 64) var max_orders_per_squad := 16","var _connected := false",
+   "func _ready() -> void:"," _connect_boss()","func _exit_tree() -> void:"," _disconnect_boss()",
+   "func _connect_boss() -> void:"," if boss == null or _connected: return"," boss.phase_changed.connect(_on_phase_changed)"," boss.attack_telegraph.connect(_on_attack_telegraph)"," boss.attack_requested.connect(_on_attack_started)"," boss.attack_finished.connect(_on_attack_finished)"," _connected = true",
+   "func _disconnect_boss() -> void:"," if boss == null or not _connected: return"," if boss.phase_changed.is_connected(_on_phase_changed): boss.phase_changed.disconnect(_on_phase_changed)"," if boss.attack_telegraph.is_connected(_on_attack_telegraph): boss.attack_telegraph.disconnect(_on_attack_telegraph)"," if boss.attack_requested.is_connected(_on_attack_started): boss.attack_requested.disconnect(_on_attack_started)"," if boss.attack_finished.is_connected(_on_attack_finished): boss.attack_finished.disconnect(_on_attack_finished)"," _connected = false",
+   "func _on_phase_changed(phase: int) -> void:"," encounter_phase_changed.emit(phase)"," _publish_squad_orders()",
+   "func _on_attack_telegraph(attack_name: StringName, duration: float) -> void:"," boss_attack_telegraph.emit(attack_name, duration)"," _publish_squad_orders()",
+   "func _on_attack_started(attack_name: StringName) -> void:"," boss_attack_started.emit(attack_name)","func _on_attack_finished(attack_name: StringName) -> void:"," boss_attack_finished.emit(attack_name)",
+   "func _publish_squad_orders() -> void:"," if player == null or not is_instance_valid(player): return"," for squad_index in range(squad_coordinators.size()):","  var coordinator: Node = squad_coordinators[squad_index]","  if coordinator == null or not is_instance_valid(coordinator) or not coordinator.has_method(\"set_target_position\") or not coordinator.has_method(\"get_tactical_destination\"): continue","  coordinator.call(\"set_target_position\", player.global_position)",
+   "  var member_count := squad_member_counts[squad_index] if squad_index < squad_member_counts.size() else 0","  for member_index in range(mini(maxi(member_count, 0), max_orders_per_squad)):","   var destination = coordinator.call(\"get_tactical_destination\", member_index)","   var role := int(coordinator.call(\"get_member_role\", member_index)) if coordinator.has_method(\"get_member_role\") else -1","   squad_order_requested.emit(squad_index, member_index, destination, role)","func refresh_squad_orders() -> void:"," _publish_squad_orders()"
+  ].join("\n")+"\n";
+  for(const dim of ["2d","3d"]) files["scripts/ai/forge_encounter_orchestrator_"+dim+".gd"]=gd(dim);
+  const cs=(dim)=>["using System;","using UnityEngine;","public sealed class ForgeEncounterOrchestrator"+dim.toUpperCase()+" : MonoBehaviour","{",
+   " public event Action<int> EncounterPhaseChanged;public event Action<string,float> BossAttackTelegraph;public event Action<string> BossAttackStarted,BossAttackFinished;public event Action<int,int,Vector"+(dim==="2d"?"2":"3")+",int> SquadOrderRequested;",
+   " [SerializeField] ForgeBossBrain"+dim.toUpperCase()+" boss;[SerializeField] Transform player;",
+   " [SerializeField] ForgeSquadCoordinator"+dim.toUpperCase()+"[] squadCoordinators=Array.Empty<ForgeSquadCoordinator"+dim.toUpperCase()+">();",
+   " [SerializeField] int[] squadMemberCounts=Array.Empty<int>();[SerializeField,Range(1,64)] int maxOrdersPerSquad=16;",
+   " void OnEnable(){if(!boss)return;boss.PhaseChanged+=OnPhaseChanged;boss.AttackTelegraphed+=OnAttackTelegraph;boss.AttackRequested+=OnAttackStarted;boss.AttackFinished+=OnAttackFinished;}",
+   " void OnDisable(){if(!boss)return;boss.PhaseChanged-=OnPhaseChanged;boss.AttackTelegraphed-=OnAttackTelegraph;boss.AttackRequested-=OnAttackStarted;boss.AttackFinished-=OnAttackFinished;}",
+   " void OnPhaseChanged(int phase){EncounterPhaseChanged?.Invoke(phase);PublishSquadOrders();}"," void OnAttackTelegraph(string attack,float duration){BossAttackTelegraph?.Invoke(attack,duration);PublishSquadOrders();}"," void OnAttackStarted(string attack){BossAttackStarted?.Invoke(attack);}"," void OnAttackFinished(string attack){BossAttackFinished?.Invoke(attack);}",
+   " public void RefreshSquadOrders(){PublishSquadOrders();}",
+   " void PublishSquadOrders(){if(!player)return;for(int squad=0;squad<squadCoordinators.Length;squad++){var coordinator=squadCoordinators[squad];if(!coordinator)continue;coordinator.SetTarget(player.position);int count=squad<squadMemberCounts.Length?Mathf.Clamp(squadMemberCounts[squad],0,maxOrdersPerSquad):0;for(int member=0;member<count;member++){var destination=coordinator.GetTacticalDestination(member);int role=(int)coordinator.GetMemberRole(member);SquadOrderRequested?.Invoke(squad,member,destination,role);}}}","}"
+  ].join("\n")+"\n";
+  for(const dim of ["2d","3d"]) files["Assets/Scripts/AI/ForgeEncounterOrchestrator"+dim.toUpperCase()+".cs"]=cs(dim);
+  const manifest=JSON.parse(files["FORGE-AI-PROFILE.json"]);manifest.encounter_orchestration={boss_event_bridge:true,squad_order_events:true,orders_on_phase_and_telegraph:true,max_orders_per_squad:16,automatic_navigation:false,network_authority:false};files["FORGE-AI-PROFILE.json"]=JSON.stringify(manifest,null,2)+"\n";
+  files["FORGE-AI-SYSTEMS.md"] += "\n\n## Encounter orchestration and squad order bridge\n\nForgeEncounterOrchestrator2D/3D subscribes to boss phase, telegraph, attack-start and attack-finished events. On phase changes and telegraphs it updates configured squad coordinators with the player position and emits bounded per-member tactical destination orders, including the coordinator's role. The Godot and Unity versions disconnect event handlers during teardown/disable and cap generated orders per squad. Connect SquadOrderRequested to each game's navigation/behavior adapter; this bridge does not move agents, validate reachability or line of sight, apply damage, or provide multiplayer authority. Configure matching coordinator/member-count arrays and refresh orders when your own gameplay state changes.\n";
+  return files;
+ };
+}
+Object.values(profiles).forEach(addEncounterOrchestration);
 function addBossEncounterDirector(profile){
  const original=profile.files;
  profile.files=function(name){
