@@ -1279,10 +1279,10 @@ async function callTool(name, args, env) {
       return result.encoding === "base64" && typeof result.content === "string" ? decodeBase64Utf8(result.content) : null;
     };
     const qualitySignals = {
-      scripts: [...paths].filter(path => /\\.(gd|cs|js|ts|tsx|jsx)$/i.test(path)).length,
-      scenes: [...paths].filter(path => /\\.(tscn|unity)$/i.test(path)).length,
-      prefabs: [...paths].filter(path => /\\.prefab$/i.test(path)).length,
-      tests: [...paths].filter(path => /(^|\\/)(tests?|__tests__)(\\/|$)|(_test|Tests?)\\.(gd|cs|js|ts)$/i.test(path)).length,
+      scripts: [...paths].filter(path => [".gd", ".cs", ".js", ".ts", ".tsx", ".jsx"].some(ext => path.toLowerCase().endsWith(ext))).length,
+      scenes: [...paths].filter(path => path.toLowerCase().endsWith(".tscn") || path.toLowerCase().endsWith(".unity")).length,
+      prefabs: [...paths].filter(path => path.toLowerCase().endsWith(".prefab")).length,
+      tests: [...paths].filter(path => path.toLowerCase().split("/").some(part => ["test", "tests", "__tests__"].includes(part)) || /(_test|Tests?)\.(gd|cs|js|ts)$/i.test(path)).length,
       export_presets: has("export_presets.cfg")
     };
     if (report.engine === "Godot") {
@@ -1290,7 +1290,9 @@ async function callTool(name, args, env) {
       else {
         const manifest = await readProjectText("project.godot");
         add("info", "godot_manifest_found", "Godot project manifest is present.");
-        const mainScene = manifest?.match(/^run\\/main_scene="res:\/\/([^"]+)"$/m)?.[1];
+        const mainSceneLine = manifest?.split("\n").find(line => line.startsWith("run/main_scene="));
+        const mainSceneValue = mainSceneLine?.slice(mainSceneLine.indexOf("=") + 1).trim();
+        const mainScene = mainSceneValue?.startsWith('"res://') && mainSceneValue.endsWith('"') ? mainSceneValue.slice(7, -1) : null;
         if (!mainScene) add("warning", "godot_main_scene_unresolved", "Could not resolve a run/main_scene path from project.godot.");
         else if (!has(mainScene)) add("blocker", "godot_main_scene_missing", "Configured main scene is missing: " + mainScene);
         else add("info", "godot_main_scene_found", "Configured main scene exists: " + mainScene);
@@ -1302,7 +1304,8 @@ async function callTool(name, args, env) {
       if (!has("ProjectSettings/ProjectVersion.txt")) add("warning", "unity_version_missing", "ProjectSettings/ProjectVersion.txt was not found; Unity version detection may be unreliable.");
       else {
         const versionText = await readProjectText("ProjectSettings/ProjectVersion.txt");
-        const version = versionText?.match(/^m_EditorVersion:\\s*(\\S+)/m)?.[1];
+        const versionLine = versionText?.split("\n").find(line => line.startsWith("m_EditorVersion:"));
+        const version = versionLine?.slice(versionLine.indexOf(":") + 1).trim().split(/\s+/)[0];
         if (!version) add("warning", "unity_version_unreadable", "Unity editor version could not be parsed from ProjectVersion.txt.");
         else add("info", "unity_version_found", "Pinned Unity editor version: " + version);
       }
