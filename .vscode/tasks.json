@@ -74,6 +74,24 @@
       "command": "python -m http.server 3000",
       "problemMatcher": [],
       "isBackground": true
+    },
+    {
+      "label": "Flutter: Build iOS (macOS + Xcode required)",
+      "type": "shell",
+      "command": "flutter build ios --release",
+      "problemMatcher": []
+    },
+    {
+      "label": "Flutter: Build macOS (macOS required)",
+      "type": "shell",
+      "command": "flutter build macos --release",
+      "problemMatcher": []
+    },
+    {
+      "label": "Flutter: Build Windows (Windows required)",
+      "type": "shell",
+      "command": "flutter build windows --release",
+      "problemMatcher": []
     }
   ]
 }
