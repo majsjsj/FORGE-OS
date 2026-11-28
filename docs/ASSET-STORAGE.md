@@ -220,3 +220,6 @@ Connect the enemy's attack event to the combat/damage modules, add player actors
 
 
 AI controllers now also have an animation bridge. Godot's `ForgeAIAnimationBridge` routes state changes into a configured AnimationTree state machine; Unity's `ForgeAIAnimatorBridge` writes an `AIState` integer parameter and fires an `Attack` trigger. The matching AnimationTree state names or Animator parameters/states must be authored for the actual rig. The bridge does not create animation clips, blend trees, transitions, root motion or hit-reaction assets.
+
+
+The generated dialogue runners now support branching: Godot dialogue lines may provide a `next` index and choice dictionaries with their own `next` target; Unity lines provide `nextLineIndex` and per-choice `choiceTargets`. Use `-1` to finish the conversation and the default sequential route when no branch is authored. Validate target indices in content authoring and keep localization keys separate from displayed text in shipped projects.
