@@ -299,3 +299,8 @@ Godot and Unity native starters now include ForgeSquadTacticalEvaluator. It scor
 ### Squad combat director and coordinated target selection
 
 The Godot and Unity 2D/3D starter profiles now generate ForgeSquadCombatDirector. Supply candidate targets with normalized objective priority, threat, exposure and recent-damage values. The director adds a distance factor, applies a configurable target-switch hysteresis margin to reduce focus-fire oscillation, and broadcasts the selected target position to the matching squad coordinator. The game must supply valid candidate references and refresh their metadata. The director does not discover targets, perform line-of-sight checks, validate weapon range, issue attacks, or provide network authority; connect it to perception, combat and navigation systems explicitly.
+
+
+### Adaptive boss encounter director
+
+Godot and Unity 2D/3D native profiles generate a boss encounter director with phase-specific, distance-aware attack pools. The director evaluates close/mid/far player distance on a bounded decision interval, switches pools only when the phase or distance band changes, and exposes explicit health-ratio and attack-request methods. Attack names are configuration labels and must correspond to attacks implemented by the game. The director does not create attack geometry, projectiles, damage, hitboxes, animation, navigation or multiplayer authority; connect its events to authored combat and presentation systems.
