@@ -200,3 +200,6 @@ World Studio also includes a planning-data validation action that exports `FORGE
 Godot and Unity native game starters now include reusable gameplay modules for stack-aware inventory, data-driven quest objectives, authored dialogue sequences, damage/health, camera-forward raycast combat, interactables and checkpoints/respawn. The generated `FORGE-GAMEPLAY-PROFILE.json` records the available systems and production gates.
 
 These modules are foundational code, not a finished game loop. Item databases, inventory/equipment UI, quest graph authoring, rewards/prerequisites, dialogue localization/voice sync, hitbox/animation timing, team/faction rules, multiplayer authority, anti-cheat, save migration and gameplay balance remain project-specific. Connect the systems to the selected game's save architecture and validate them in-engine before release.
+
+
+The gameplay package also includes dedicated 2D adapters: Godot `ForgeCombat2D`, `ForgeInteractable2D`, `ForgeCheckpoint2D` and `ForgeCheckpointManager2D`; Unity equivalents use `Physics2D`, `Collider2D` and `Rigidbody2D`. Keep the 2D and 3D components separate and attach the variant that matches the project's physics world.
