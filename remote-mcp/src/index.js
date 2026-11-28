@@ -470,7 +470,8 @@ const TOOLS = [
         branch: { type: "string" },
         task_id: { type: "string", minLength: 1, maxLength: 24 },
         status: { type: "string", enum: ["pending", "in_progress", "blocked", "completed"] },
-        note: { type: "string", maxLength: 2000 },
+        note: { type: "string", maxLength: 2000, description: "Progress note. For completion, summarize the acceptance result." },
+        evidence_paths: { type: "array", items: { type: "string", minLength: 1, maxLength: 500 }, maxItems: 20, description: "Workspace-relative files that prove completion; each file is read and verified to exist." },
         expected_sha: { type: "string", pattern: "^[a-fA-F0-9]{40}$" },
         confirm: { type: "boolean" }
       },
@@ -1029,6 +1030,12 @@ async function callTool(name, args, env) {
     if (/-----BEGIN [A-Z ]*PRIVATE KEY-----/.test(note) ||
         /(?:api[_-]?key|access[_-]?token|password|client[_-]?secret)"?\s*[:=]\s*"?[^\s"<>{}]{12,}/i.test(note))
       throw new Error("Task notes must not contain credential values.");
+    const evidencePaths = args.evidence_paths === undefined ? [] : args.evidence_paths;
+    if (!Array.isArray(evidencePaths) || evidencePaths.length > 20 ||
+        evidencePaths.some(path => typeof path !== "string" || !path.trim() || path.length > 500))
+      throw new Error("evidence_paths must contain at most 20 non-empty workspace-relative file paths.");
+    if (args.status === "completed" && (!note.trim() || evidencePaths.length === 0))
+      throw new Error("A task cannot be completed without an acceptance summary and at least one verifiable evidence file path.");
     const target = validateProjectMemoryTarget(args.project_path, args.branch);
     const file = await callTool("forge_workspace_read", { path: target.path, branch: target.branch }, env);
     if (file.sha !== args.expected_sha) throw new Error("Stale project plan version; read the latest plan before updating a task.");
@@ -1037,13 +1044,29 @@ async function callTool(name, args, env) {
     validateProjectPlanDocument(plan);
     const task = plan.tasks.find(item => item.id === args.task_id);
     if (!task) throw new Error("Task not found in saved project plan: " + args.task_id);
+    if (args.status === "completed") {
+      const unresolved = task.depends_on.filter(id => plan.tasks.find(item => item.id === id)?.status !== "completed");
+      if (unresolved.length) throw new Error("Task completion blocked: dependencies are not completed: " + unresolved.join(", "));
+    }
+    const verifiedEvidence = [];
+    for (const evidencePath of evidencePaths) {
+      const safeEvidencePath = validateWorkspacePath(evidencePath, false);
+      if (!safeEvidencePath.startsWith("workspace/")) throw new Error("Evidence files must be inside workspace/.");
+      const evidenceFile = await callTool("forge_workspace_read", { path: safeEvidencePath, branch: target.branch }, env);
+      verifiedEvidence.push({ path: safeEvidencePath, sha: evidenceFile.sha });
+    }
     const now = new Date().toISOString();
     task.status = args.status;
     task.updated_at = now;
-    if (args.status === "completed") task.completed_at = now;
-    else delete task.completed_at;
+    if (args.status === "completed") {
+      task.completed_at = now;
+      task.completion_evidence = { summary: note.trim(), files: verifiedEvidence, verified_at: now };
+    } else {
+      delete task.completed_at;
+      delete task.completion_evidence;
+    }
     task.updates = Array.isArray(task.updates) ? task.updates.slice(-19) : [];
-    task.updates.push({ status: args.status, note, updated_at: now });
+    task.updates.push({ status: args.status, note, evidence_paths: verifiedEvidence.map(item => item.path), updated_at: now });
     plan.updated_at = now;
     validateProjectPlanDocument(plan);
     const saved = await callTool("forge_workspace_write", {
