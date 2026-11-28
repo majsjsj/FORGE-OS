@@ -176,6 +176,39 @@
       "command": "flutter run --release",
       "group": "build",
       "problemMatcher": []
+    },
+    {
+      "label": "Flutter: Run Development (Web)",
+      "type": "shell",
+      "command": "flutter run -d web-server --web-hostname 0.0.0.0 --web-port 8080 --dart-define=FORGE_ENV=development --dart-define=ENABLE_DEBUG_LOGS=true",
+      "problemMatcher": []
+    },
+    {
+      "label": "Flutter: Run Staging (Web)",
+      "type": "shell",
+      "command": "flutter run -d web-server --web-hostname 0.0.0.0 --web-port 8080 --dart-define=FORGE_ENV=staging --dart-define=ENABLE_DEBUG_LOGS=true",
+      "problemMatcher": []
+    },
+    {
+      "label": "Flutter: Build Production Web",
+      "type": "shell",
+      "command": "flutter build web --release --dart-define=FORGE_ENV=production --dart-define=ENABLE_DEBUG_LOGS=false",
+      "group": "build",
+      "problemMatcher": []
+    },
+    {
+      "label": "Flutter: Build Production APK",
+      "type": "shell",
+      "command": "flutter build apk --release --dart-define=FORGE_ENV=production --dart-define=ENABLE_DEBUG_LOGS=false",
+      "group": "build",
+      "problemMatcher": []
+    },
+    {
+      "label": "Flutter: Build Production AAB",
+      "type": "shell",
+      "command": "flutter build appbundle --release --dart-define=FORGE_ENV=production --dart-define=ENABLE_DEBUG_LOGS=false",
+      "group": "build",
+      "problemMatcher": []
     }
   ]
 }
