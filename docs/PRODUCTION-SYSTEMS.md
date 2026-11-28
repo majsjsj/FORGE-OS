@@ -3,42 +3,33 @@
 This operating model spans VS Code, Flutter, Godot and Unity. It complements engine-specific guides and does not replace native validation.
 
 ## Production Director and specialist workflow
-Decompose each brief into milestones and acceptance criteria, then coordinate bounded roles: product/UI-UX, application/gameplay, backend/data, asset production, QA/security and release. Each role returns changed files, tests/evidence, assumptions and blockers. Do not let two agents overwrite the same files concurrently. Keep a decision log and never silently change selected frameworks, payment providers, database engines or platform targets.
+Decompose each brief into milestones and acceptance criteria, then coordinate bounded roles: product/UI-UX, application/gameplay, backend/data, asset production, performance, QA/security and release. Each role returns changed files, tests/evidence, assumptions and blockers. Avoid conflicting edits. Keep a decision log and never silently change selected frameworks, payment providers, databases or target platforms. Dedicated Claude skills are provided for VS Code, Flutter, Godot and Unity.
 
 ## Quality gates
-Run **forge qa <project-path>** for fast, non-executing static inspection. It checks project identity, engine markers, entrypoints/tests, README, ignore rules, licensing/asset-rights documentation, likely secret files, optional VS Code tasks and FORGE manifests. It emits a JSON report with an explicit verification boundary.
+Run `forge qa <project-path>` or MCP tool `forge_project_quality` for non-executing static inspection. It checks project identity, engine markers, entrypoints/tests, README, ignore rules, licensing/asset-rights documentation, likely secret files, VS Code tasks/launch/extensions/settings and optional Dev Container configuration. It emits a JSON report with an explicit verification boundary.
 
-Static checks are not engine certification. A release candidate must separately pass:
-1. Native import/package resolution and compiler/analyzer.
-2. Unit, widget, gameplay, EditMode/PlayMode and integration tests as applicable.
-3. Runtime smoke tests on every target platform/device class.
-4. Accessibility, localization/RTL, privacy and security review.
-5. Performance budgets measured on target hardware (frame time, memory, startup and load time).
-6. Asset provenance and license review.
-7. Build artifact integrity, signing and install/launch verification.
-8. Human approval for publishing, payments, production credentials and deployment.
+Static checks are not engine certification. A release candidate must separately pass native import/package resolution, compiler/analyzer, unit/widget/gameplay/EditMode/PlayMode/integration tests, runtime smoke tests, accessibility/localization/RTL, privacy/security, target-device profiling, asset provenance, artifact integrity/install verification and human approval.
 
-## Engine workbenches
-### VS Code
-Use the real VS Code Workbench through local Dev Containers or Codespaces for terminal, Git, extension host, debugging and language servers. Keep tasks deterministic and guarded. Monaco is an editor component, not a full VS Code runtime.
-
-### Flutter
-Use feature-first or the explicitly selected architecture, enforce design tokens and responsive/adaptive layouts, provide localization and RTL, and add unit/widget/integration tests. Only claim backend, database, auth, analytics, notifications or payment integration after packages, implementation, configuration and tests exist.
-
-### Godot
-Use reusable scenes/components, data-driven gameplay, deterministic game state, animation state machines, input mapping, navigation/AI, save migration, accessibility and target-device profiling. Validate with the pinned Godot editor and headless test path before exports.
-
-### Unity
-Use assembly boundaries, data-driven configuration, deterministic scene/bootstrap flow, Animator/state machines, navigation/AI, input abstraction, profiling and EditMode/PlayMode coverage. Validate package resolution and Unity BuildReport on the pinned licensed editor.
-
-## Asset Vault and provenance
-Store assets by type and project feature, with source, creator/owner, license, attribution requirements, modification notes and checksums where practical. Reject assets whose rights are unknown. Do not embed API keys, private signing material or unapproved paid assets.
+## Asset Vault
+MCP tool `forge_asset_vault` inventories common image/audio/video/3D/font assets, calculates SHA-256 hashes and reports provenance gaps. Copy `templates/production/ASSET-RIGHTS.template.json` to the project root as `ASSET-RIGHTS.json`, then record each asset's exact relative path, source, owner and license. A hash is an integrity identifier, not proof of ownership. Unknown rights block release.
 
 ## Performance Lab
-Define budgets before implementation. Record target hardware, resolution, frame-time target, memory ceiling, startup/load budgets and test scene. Capture profiler evidence rather than estimating performance from source code. Compare measurements on the same device and build configuration.
+MCP tool `forge_performance_budget` compares supplied profiler measurements against declared budgets; it does not run a profiler or fabricate measurements. Copy `templates/production/FORGE-PERFORMANCE.template.json` to the project root as `FORGE-PERFORMANCE.json`. Record exact device/build conditions, budgets and measurements. The minimum-FPS metric is evaluated as a lower bound; other numeric metrics are upper bounds.
 
 ## Release Center
-Maintain version, changelog, target platforms, signing configuration references (not secret values), privacy disclosures, store metadata, test evidence and artifact checksums. Verify each APK/AAB/Web/desktop artifact independently. Publishing and deployment remain explicit human-approved actions.
+MCP tool `forge_release_readiness` reads `FORGE-RELEASE.json` and reports evidence gates. Start from `templates/production/FORGE-RELEASE.template.json`. Each gate remains `not_run` until actual evidence is reviewed and explicitly recorded as `passed` or `failed`. The tool never builds, signs, uploads or publishes. Publishing, production credentials and deployment require separate human approval.
+
+## VS Code
+Use the real VS Code Workbench through local VS Code or Dev Containers/Codespaces for terminal, Git, extension host, debugging and language servers. Monaco is an editor component, not a full VS Code runtime. Workspace quality checks validate tasks, launch profiles, extension recommendations, settings and Dev Container JSON when present.
+
+## Flutter
+Use feature-first or the explicitly selected architecture, design tokens, responsive/adaptive layouts, localization and RTL, and unit/widget/integration coverage. Only claim backend, database, auth, analytics, notifications or payment integration after packages, implementation, configuration and tests exist.
+
+## Godot
+Use reusable scenes/components, data-driven gameplay, animation state machines, input mapping, navigation/AI, save migration, accessibility and target-device profiling. Validate with the pinned Godot editor and headless test path before exports.
+
+## Unity
+Use assembly boundaries, data-driven configuration, deterministic scene/bootstrap flow, Animator/state machines, navigation/AI, input abstraction, profiling and EditMode/PlayMode coverage. Validate package resolution and Unity BuildReport on the pinned licensed editor.
 
 ## Truthful status vocabulary
 - planned: not implemented.
