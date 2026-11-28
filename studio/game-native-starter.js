@@ -741,6 +741,83 @@ function addSquadTacticalPosture(profile){
 Object.values(profiles).forEach(addSquadTacticalPosture);
 
 
+function addBossEncounterDirector(profile){
+ const original=profile.files;
+ profile.files=function(name){
+  const files=original(name);
+  for(const key of ["Assets/Scripts/AI/ForgeBossBrain2D.cs","Assets/Scripts/AI/ForgeBossBrain3D.cs"]){
+   const code=files[key];
+   if(code && !code.includes("SetAttackPatterns")) files[key]=code.replace(' float elapsed;int patternIndex;string currentAttack="";',' float elapsed;int patternIndex;string currentAttack="";\n public void SetAttackPatterns(string[] patterns){if(CurrentState!=State.Idle||patterns==null||patterns.Length==0)return;attackPatterns=(string[])patterns.Clone();patternIndex=0;}');
+  }
+  for(const key of ["scripts/ai/forge_boss_brain_2d.gd","scripts/ai/forge_boss_brain_3d.gd"]){
+   if(files[key] && !files[key].includes("set_attack_patterns")) files[key]=files[key].replace("func request_attack() -> bool:","func set_attack_patterns(patterns: Array[StringName]) -> void:\\n if state != State.IDLE or patterns.is_empty(): return\\n attack_patterns = patterns.duplicate()\\n pattern_index = 0\\nfunc request_attack() -> bool:");
+  }
+  const gd=(dim)=>[
+   "extends Node",
+   "class_name ForgeBossEncounterDirector"+dim.toUpperCase(),
+   "@export var boss: ForgeBossBrain"+dim.toUpperCase(),
+   "@export var player: "+(dim==="2d"?"Node2D":"Node3D"),
+   "@export_range(0.1, 5.0) var decision_interval := 0.35",
+   "@export_range(0.1, 1000.0) var close_range := "+(dim==="2d"?"100.0":"3.0"),
+   "@export_range(0.1, 2000.0) var far_range := "+(dim==="2d"?"420.0":"14.0"),
+   '@export var phase_1_close: Array[StringName] = [&"slam", &"burst"]',
+   '@export var phase_1_mid: Array[StringName] = [&"sweep", &"burst"]',
+   '@export var phase_1_far: Array[StringName] = [&"charge", &"projectile"]',
+   '@export var phase_2_close: Array[StringName] = [&"slam", &"combo"]',
+   '@export var phase_2_mid: Array[StringName] = [&"sweep", &"combo", &"burst"]',
+   '@export var phase_2_far: Array[StringName] = [&"charge", &"projectile", &"volley"]',
+   '@export var phase_3_close: Array[StringName] = [&"combo", &"slam", &"shockwave"]',
+   '@export var phase_3_mid: Array[StringName] = [&"sweep", &"shockwave", &"burst"]',
+   '@export var phase_3_far: Array[StringName] = [&"volley", &"charge", &"projectile"]',
+   "var elapsed := 0.0",
+   'var last_signature := ""',
+   "func _process(delta: float) -> void:",
+   " if boss == null or player == null or not is_instance_valid(player): return",
+   " elapsed -= delta",
+   " if elapsed > 0.0: return",
+   " elapsed = decision_interval",
+   " var distance := global_position.distance_to(player.global_position)",
+   ' var band := "close" if distance <= close_range else ("far" if distance >= far_range else "mid")',
+   " var phase := clampi(boss.phase + 1, 1, 3)",
+   ' var signature := str(phase) + ":" + band',
+   " if signature == last_signature: return",
+   " last_signature = signature",
+   " var patterns: Array[StringName]",
+   ' if phase == 1: patterns = phase_1_close if band == "close" else (phase_1_far if band == "far" else phase_1_mid)',
+   ' elif phase == 2: patterns = phase_2_close if band == "close" else (phase_2_far if band == "far" else phase_2_mid)',
+   ' else: patterns = phase_3_close if band == "close" else (phase_3_far if band == "far" else phase_3_mid)',
+   " boss.set_attack_patterns(patterns)",
+   "func request_adaptive_attack() -> bool:",
+   " if boss == null: return false",
+   " return boss.request_attack()",
+   "func set_health_ratio(value: float) -> void:",
+   " if boss: boss.set_health_ratio(value)"
+  ].join("\n")+"\n";
+  for(const dim of ["2d","3d"]) files["scripts/ai/forge_boss_encounter_director_"+dim+".gd"]=gd(dim);
+  const cs=(dim)=>[
+   "using UnityEngine;",
+   "public sealed class ForgeBossEncounterDirector"+dim.toUpperCase()+" : MonoBehaviour",
+   "{",
+   " [SerializeField] ForgeBossBrain"+dim.toUpperCase()+" boss;[SerializeField] Transform player;",
+   " [SerializeField,Min(0.1f)] float decisionInterval=0.35f,closeRange="+(dim==="2d"?"2.5f":"3f")+",farRange="+(dim==="2d"?"10.5f":"14f")+";",
+   ' [SerializeField] string[] phase1Close={"slam","burst"},phase1Mid={"sweep","burst"},phase1Far={"charge","projectile"};',
+   ' [SerializeField] string[] phase2Close={"slam","combo"},phase2Mid={"sweep","combo","burst"},phase2Far={"charge","projectile","volley"};',
+   ' [SerializeField] string[] phase3Close={"combo","slam","shockwave"},phase3Mid={"sweep","shockwave","burst"},phase3Far={"volley","charge","projectile"};',
+   ' float elapsed;string signature="";',
+   " void Update(){if(!boss||!player)return;elapsed-=Time.deltaTime;if(elapsed>0f)return;elapsed=decisionInterval;float distance=Vector"+(dim==="2d"?"2":"3")+".Distance(transform.position,player.position);string band=distance<=closeRange?\"close\":(distance>=farRange?\"far\":\"mid\");int phase=Mathf.Clamp(boss.Phase+1,1,3);string next=phase+\":\"+band;if(next==signature)return;signature=next;string[] patterns=phase==1?(band==\"close\"?phase1Close:(band==\"far\"?phase1Far:phase1Mid)):phase==2?(band==\"close\"?phase2Close:(band==\"far\"?phase2Far:phase2Mid)):(band==\"close\"?phase3Close:(band==\"far\"?phase3Far:phase3Mid));boss.SetAttackPatterns(patterns);}",
+   " public void SetHealthRatio(float value){if(boss)boss.SetHealthRatio(value);}",
+   " public bool RequestAdaptiveAttack(){return boss&&boss.RequestAttack();}",
+   "}"
+  ].join("\n")+"\n";
+  for(const dim of ["2d","3d"]) files["Assets/Scripts/AI/ForgeBossEncounterDirector"+dim.toUpperCase()+".cs"]=cs(dim);
+  const manifest=JSON.parse(files["FORGE-AI-PROFILE.json"]);
+  manifest.boss_encounter.distance_adaptive_patterns=true;manifest.boss_encounter.phase_specific_attack_pools=3;manifest.boss_encounter.decision_interval_seconds=0.35;
+  files["FORGE-AI-PROFILE.json"]=JSON.stringify(manifest,null,2)+"\n";
+  files["FORGE-AI-SYSTEMS.md"] += "\n\n## Adaptive boss encounter director\n\nForgeBossEncounterDirector2D/3D selects authored attack pools by boss phase and player distance (close/mid/far), with a bounded decision interval and no repeated pattern-list resets when the tactical band is unchanged. Phase-specific pools are editable in the inspector. The director forwards health ratios and exposes an explicit adaptive-attack request; game encounter logic controls when attacks are requested. Pattern names must match attacks implemented by the game. This is tactical selection only: it does not create attack hitboxes, projectiles, animation, damage, telegraphs or pathfinding.\n";
+  return files;
+ };
+}
+Object.values(profiles).forEach(addBossEncounterDirector);
 function addSquadCombatDirector(profile){
  const original=profile.files;
  profile.files=function(name){
