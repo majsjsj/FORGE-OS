@@ -27,6 +27,7 @@ The PRO Workbench creates an engine-specific production contract covering archit
 - Package manifest with Unity Test Framework.
 - Editor bootstrap creates a starter scene and enables it in Build Settings only when no Unity scene assets already exist.
 - A generated `Assets/Editor/BuildScript.cs` implements the `BuildScript.BuildAndroid` entry point used by the guarded local Unity Android build adapter; it selects ARMv7 + ARM64 and verifies the Unity `BuildReport` before success.
+- Each generated Godot/Unity project includes engine-specific `.vscode/extensions.json`, settings and tasks for engine validation, tests, launch or export.
 - Player/controller bootstrap, camera (3D), persistent `ForgeGameState`, versioned JSON save/load, patrol AI and health components.
 - PlayMode test assembly checks bootstrap, physics/controller setup, camera/light and save/load/health behavior.
 
