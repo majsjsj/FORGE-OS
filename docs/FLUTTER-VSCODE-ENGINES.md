@@ -15,7 +15,7 @@ The generated archive is a real source project, not a finished production app. T
 
 The repository Dev Container installs the same pinned Flutter stable version used by the cloud workflow (3.50.1), Dart, Git and the Flutter/Dart VS Code extensions. Open the repository in GitHub Codespaces or VS Code Dev Containers to get a real VS Code session with terminal, Git, extension host, Dart analyzer and debugger. The container definition includes tasks for flutter doctor, pub get, analyze, test, Web, APK, AAB and Linux builds.
 
-Android SDK/platform packages and Android license acceptance are separate setup requirements in an interactive developer environment. iOS/macOS builds require macOS with Xcode; Windows builds require Windows. A Linux Codespace cannot provide an iOS simulator or Windows toolchain.
+Android SDK/platform packages and Android license acceptance are separate setup requirements in an interactive developer environment. Run `bash .devcontainer/setup-android-sdk.sh` from the repository terminal to install the pinned command-line tools and SDK platform/build-tools; the script verifies Google's published SHA-256 and presents the license prompt for the developer to review and accept. It is not run automatically. iOS/macOS builds require macOS with Xcode; Windows builds require Windows. A Linux Codespace cannot provide an iOS simulator or Windows toolchain.
 
 ### FORGE cloud build support
 
