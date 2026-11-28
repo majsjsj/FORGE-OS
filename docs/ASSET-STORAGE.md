@@ -264,3 +264,8 @@ Squad coordinators expose four tactical roles (leader, flanker, support and supp
 ## Boss encounter phase controller
 
 Each native game profile now includes a 2D/3D boss phase controller. Feed it a normalized health ratio; configurable thresholds advance the encounter phase and emit a phase-change event. Requesting an attack moves through TELEGRAPH, ATTACK and RECOVERY states, emitting events so the game can drive telegraphs, hitboxes, animation, VFX, audio and camera cues. Attack names are authored in an ordered pattern list. This controller does not implement damage, hitboxes, attack geometry, boss navigation, animation clips, multiplayer authority or encounter scripting; those systems subscribe to its events.
+
+
+## Tactical cover query and reservation
+
+All four native profiles now include dimension-specific cover markers and a cover query. Place authored cover markers behind geometry, configure the obstacle collision mask, and call FindCover/find_cover with threat and seeker positions. The query selects the nearest candidate with an obstruction between threat and marker, skipping disabled or already reserved points. Reserve the returned point before sending a navigation destination, then release it when leaving cover. This is a lightweight line-of-sight heuristic: it does not inspect cover height, crouch clearance, destructibility, multiple threat directions, ballistic penetration or navigation reachability. Markers must be placed and reviewed by the level designer.
