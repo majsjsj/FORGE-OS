@@ -11,6 +11,7 @@ function zip(files){
  const cd=join(...central),end=join(new Uint8Array([80,75,5,6]),new Uint8Array(u16(0)),new Uint8Array(u16(0)),new Uint8Array(u16(files.length)),new Uint8Array(u16(files.length)),new Uint8Array(u32(cd.length)),new Uint8Array(u32(offset)),new Uint8Array(u16(0)));return join(...local,cd,end);
 }
 function flutterFiles(cfg){
+ cfg={architecture:"Feature-first Clean Architecture",stateManagement:"ChangeNotifier (implemented, Flutter SDK)",navigation:"Navigator 1.0 (starter)",apiClient:"Not configured",storage:"Not configured",push:"Not required",analytics:"Not required",...cfg};
  const title=cfg.name.replace(/[^A-Za-z0-9_]/g,"_").replace(/^[^A-Za-z_]/,"app_").toLowerCase()||"forge_app";
  const org=/^[A-Za-z][A-Za-z0-9_]*(\.[A-Za-z][A-Za-z0-9_]*)+$/.test(cfg.org)?cfg.org:"com.forgeos";
  const pkg=org+"."+title;
@@ -71,6 +72,8 @@ dependencies:
     sdk: flutter
 dev_dependencies:
   flutter_test:
+    sdk: flutter
+  integration_test:
     sdk: flutter
   flutter_lints: ^5.0.0
 flutter:
@@ -164,6 +167,20 @@ class HomeScreen extends StatelessWidget {
       ]),
     ))),
   );
+}
+`,
+ "integration_test/app_test.dart":`import 'package:flutter_test/flutter_test.dart';
+import 'package:integration_test/integration_test.dart';
+import 'package:${title}/app/app.dart';
+void main() {
+  IntegrationTestWidgetsFlutterBinding.ensureInitialized();
+  testWidgets('app launches and counter interaction works', (tester) async {
+    await tester.pumpWidget(const ForgeApp());
+    expect(find.text('Your app starts here'), findsOneWidget);
+    await tester.tap(find.text('Counter: 0'));
+    await tester.pump();
+    expect(find.text('Counter: 1'), findsOneWidget);
+  });
 }
 `,
  "test/widget_test.dart":`import 'package:flutter_test/flutter_test.dart';
