@@ -9,7 +9,7 @@ No persistent build server. A user/agent starts a short-lived GitHub Actions job
 | Engine | Supported outputs | Important requirements |
 |---|---|---|
 | Web | `test`, `web` | Node.js 22; npm tests/build scripts when present. Web output packages deployable site files only. |
-| Flutter | `test`, `apk`, `aab` | Flutter 3.50.1 and Java 17. Runs analyze and available tests. Android SDK must be present on the runner. AAB signing must be verified for the target project before store release. |
+| Flutter | `test`, `apk`, `aab`, `web`, `linux` | Flutter 3.50.1. Runs analyze and available tests; creates a missing Android/Web/Linux platform folder for the selected build. Android APK/AAB requires Java 17 and Android SDK. Linux output installs Clang/CMake/Ninja/GTK build dependencies. iOS/macOS/Windows require matching host runners. AAB signing must be verified for the target project before store release. |
 | Godot 4.4.1 | `test`, `apk`, `aab`, `web`, `linux` | Headless editor/import and matching export presets/templates. Android exports install SDK/NDK/CMake components. APK is a debug export; AAB requires the Android Gradle template, matching preset, and release-signing secrets. |
 | Unity | `test`, `apk`, `aab`, `web`, `linux` | `test` runs GameCI EditMode and PlayMode tests and requires a valid Unity project plus `UNITY_LICENSE`. Builds require the same license. Android AAB additionally requires Android keystore secrets and custom-keystore project settings. WebGL compression is adjusted for the Pages preview. |
 
@@ -39,10 +39,10 @@ An agent must:
 ## Important boundaries
 
 - GitHub Actions runners are ephemeral compute, not a persistent interactive terminal or full remote IDE.
-- The browser Monaco workspace is a lightweight editor/preview, not VS Code.
+- The browser Monaco workspace is a lightweight editor/preview, not VS Code. The repository Dev Container installs Flutter 3.50.1 and VS Code Flutter/Dart extensions; open it through Codespaces or local VS Code Dev Containers for the real terminal, extension host, Git integration, analyzer and debugger. Creating a Codespace is user-triggered and may consume quota or incur charges.
 - A headless Godot export is not the Godot editor UI; Unity build jobs do not provide an interactive Unity Editor session.
 - No Android emulator or physical-device smoke test is implied by a successful APK/AAB export.
-- No paid runner, VM, Codespace, or storage service may be activated without approval.
+- No paid runner, VM, Codespace, or storage service may be activated without approval. A Codespaces launch link only opens the GitHub creation flow; FORGE does not create the Codespace automatically.
 
 
 Unity `test` output uses `game-ci/unity-test-runner@v4` to execute both EditMode and PlayMode tests and uploads the test result bundle separately. If the project contains no Unity Test Framework tests, the runner may report that no tests were discovered; a successful workflow must not be interpreted as a physical-device test.
