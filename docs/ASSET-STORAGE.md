@@ -289,3 +289,8 @@ The native starter generator now emits ForgeSquadRoleAllocator for Godot and Uni
 ### Advanced behavior-tree runtime
 
 Godot and Unity starter generation now includes Inverter, bounded RepeatUntilSuccess, Cooldown and configurable-threshold Parallel nodes in addition to Sequence, Selector, Condition, Action and Wait. Godot also receives a tick-interval runner with a dictionary context; Unity uses ForgeBehaviorTreeRunner. Parallel execution stores terminal child outcomes and continues ticking only children still running. This remains a code-first runtime: no visual graph editor, graph serialization, live debugger or automatic AI decision wiring is implied. Engine compilation and behavior validation are deferred to final QA.
+
+
+### Squad tactical posture evaluator
+
+Godot and Unity native starters now include ForgeSquadTacticalEvaluator. It scores Balanced, Retreat, Hold and Aggressive postures from normalized average health, ammunition, squad strength, threat strength, nearby allies, cover availability and threat distance. The selected posture can be applied to the matching squad coordinator with set_tactical_posture/SetTacticalPosture, adjusting formation spacing. Game code must collect and refresh these context values; the evaluator does not inspect character components, automatically issue combat orders, select reachable cover, or synchronize posture across a network. Tune weights against the actual game and level design during engine QA.
