@@ -209,6 +209,94 @@
       "command": "flutter build appbundle --release --dart-define=FORGE_ENV=production --dart-define=ENABLE_DEBUG_LOGS=false",
       "group": "build",
       "problemMatcher": []
+    },
+    {
+      "label": "Godot: Validate Current Project",
+      "type": "shell",
+      "command": "if ! command -v godot >/dev/null 2>&1; then echo 'Godot 4 CLI not found. Install Godot 4 and add godot to PATH.'; exit 127; fi; if [ ! -f project.godot ]; then echo 'Open a Godot project root (project.godot missing).'; exit 2; fi; godot --headless --path . --editor --quit",
+      "problemMatcher": [],
+      "presentation": {
+        "reveal": "always",
+        "panel": "dedicated",
+        "clear": true
+      }
+    },
+    {
+      "label": "Godot: Run Current Project",
+      "type": "shell",
+      "command": "if ! command -v godot >/dev/null 2>&1; then echo 'Godot 4 CLI not found. Install Godot 4 and add godot to PATH.'; exit 127; fi; godot --path .",
+      "problemMatcher": [],
+      "presentation": {
+        "reveal": "always",
+        "panel": "dedicated",
+        "clear": true
+      }
+    },
+    {
+      "label": "Godot: Headless Smoke Tests",
+      "type": "shell",
+      "command": "if ! command -v godot >/dev/null 2>&1; then echo 'Godot 4 CLI not found.'; exit 127; fi; if [ ! -f project.godot ]; then echo 'project.godot missing.'; exit 2; fi; godot --headless --path . --script res://tests/run_tests.gd",
+      "problemMatcher": [],
+      "presentation": {
+        "reveal": "always",
+        "panel": "dedicated",
+        "clear": true
+      }
+    },
+    {
+      "label": "Godot: Export Web",
+      "type": "shell",
+      "command": "if ! command -v godot >/dev/null 2>&1; then echo 'Godot 4 CLI not found.'; exit 127; fi; mkdir -p build/web; godot --headless --path . --export-release Web build/web/index.html",
+      "problemMatcher": [],
+      "presentation": {
+        "reveal": "always",
+        "panel": "dedicated",
+        "clear": true
+      }
+    },
+    {
+      "label": "Godot: Export Linux",
+      "type": "shell",
+      "command": "if ! command -v godot >/dev/null 2>&1; then echo 'Godot 4 CLI not found.'; exit 127; fi; mkdir -p build; godot --headless --path . --export-release Linux build/forge-linux.x86_64",
+      "problemMatcher": [],
+      "presentation": {
+        "reveal": "always",
+        "panel": "dedicated",
+        "clear": true
+      }
+    },
+    {
+      "label": "Unity: Open Project (Unity Hub required)",
+      "type": "shell",
+      "command": "if ! command -v unity >/dev/null 2>&1 && ! command -v Unity >/dev/null 2>&1; then echo 'Unity Editor CLI not found. Install Unity 6 locally and set UNITY_EDITOR or add Unity to PATH.'; exit 127; fi; editor=\"${UNITY_EDITOR:-$(command -v Unity || command -v unity)}\"; \"$editor\" -projectPath \"$PWD\"",
+      "problemMatcher": [],
+      "presentation": {
+        "reveal": "always",
+        "panel": "dedicated",
+        "clear": true
+      }
+    },
+    {
+      "label": "Unity: Run EditMode Tests",
+      "type": "shell",
+      "command": "editor=\"${UNITY_EDITOR:-$(command -v Unity || command -v unity)}\"; if [ -z \"$editor\" ]; then echo 'Set UNITY_EDITOR to the Unity 6 Editor executable.'; exit 127; fi; mkdir -p TestResults; \"$editor\" -batchmode -quit -projectPath \"$PWD\" -runTests -testPlatform EditMode -testResults TestResults/editmode.xml -logFile -",
+      "problemMatcher": [],
+      "presentation": {
+        "reveal": "always",
+        "panel": "dedicated",
+        "clear": true
+      }
+    },
+    {
+      "label": "Unity: Run PlayMode Tests",
+      "type": "shell",
+      "command": "editor=\"${UNITY_EDITOR:-$(command -v Unity || command -v unity)}\"; if [ -z \"$editor\" ]; then echo 'Set UNITY_EDITOR to the Unity 6 Editor executable.'; exit 127; fi; mkdir -p TestResults; \"$editor\" -batchmode -quit -projectPath \"$PWD\" -runTests -testPlatform PlayMode -testResults TestResults/playmode.xml -logFile -",
+      "problemMatcher": [],
+      "presentation": {
+        "reveal": "always",
+        "panel": "dedicated",
+        "clear": true
+      }
     }
   ]
 }
