@@ -135,3 +135,10 @@ These are foundational helpers, not a full-body IK package, automatic clip retar
 Native game templates now include Godot `ForgeWorldTerrain3D` (FastNoiseLite mesh generation), Unity `ForgeWorldTerrain` (seeded TerrainData heightmaps), chunk streamers for both engines, and day/night plus fog controllers. `FORGE-WORLD-PROFILE.json` defines chunk radius, creation budgets, terrain defaults and LOD distance targets. Chunk scenes/prefabs and materials must be authored and assigned; collision is opt-in for generated Godot terrain.
 
 The streamers currently instantiate and unload chunks but do not pool objects, stream assets asynchronously, persist world edits or guarantee seamless terrain borders. Day/night and fog are implemented; rain particles, clouds, lightning, wet shaders and audio need authored effects. LOD distances are a contract only: configure Unity LODGroups or Godot visibility/mesh LOD on actual assets. The 3D terrain scripts are included in 2D templates but are not 2D terrain editors; use TileMapLayer/Tilemap chunks there. No engine validation or performance profiling has run; final QA remains deferred.
+
+
+## World Artist Studio: foliage, biomes and 2D tile generation
+
+Native templates now include Godot MultiMesh foliage scatter and Unity GPU-instanced foliage scatter (batches up to 1023), with deterministic seeds, ground raycasts and slope filtering. `ForgeBiomeClassifier` supplies starter height/slope/moisture rules for water, snow, desert, forest and grassland. `FORGE-BIOME-PROFILE.json` records the initial thresholds and density defaults.
+
+For 2D projects, Godot `ForgeTileWorldBuilder` fills a TileMapLayer from configured source/atlas coordinates; Unity `ForgeTileWorldBuilder` fills a Tilemap from assigned Tile assets. These are grid-generation foundations, not interactive paint editors or advanced autotiling. Foliage requires authored meshes/materials and terrain colliders; biome rules require measured terrain inputs and authored material/asset sets. Roads, rivers, sculpting brushes, wind shaders and automatic LOD generation are not included in this slice.
