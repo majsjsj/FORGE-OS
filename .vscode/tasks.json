@@ -2,6 +2,12 @@
   "version": "2.0.0",
   "tasks": [
     {
+      "label": "Flutter: Set Up Android SDK (interactive license acceptance)",
+      "type": "shell",
+      "command": "bash .devcontainer/setup-android-sdk.sh",
+      "problemMatcher": []
+    },
+    {
       "label": "Flutter: Doctor",
       "type": "shell",
       "command": "flutter doctor -v",
