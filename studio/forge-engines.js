@@ -11,8 +11,17 @@ function zip(files){
  const cd=join(...central),end=join(new Uint8Array([80,75,5,6]),new Uint8Array(u16(0)),new Uint8Array(u16(0)),new Uint8Array(u16(files.length)),new Uint8Array(u16(files.length)),new Uint8Array(u32(cd.length)),new Uint8Array(u32(offset)),new Uint8Array(u16(0)));return join(...local,cd,end);
 }
 function flutterFiles(cfg){
- cfg={architecture:"Feature-first Clean Architecture",stateManagement:"ChangeNotifier (implemented, Flutter SDK)",navigation:"Navigator 1.0 (starter)",apiClient:"Not configured",storage:"Not configured",push:"Not required",analytics:"Not required",...cfg};
- const title=cfg.name.replace(/[^A-Za-z0-9_]/g,"_").replace(/^[^A-Za-z_]/,"app_").toLowerCase()||"forge_app";
+ cfg={name:"Forge App",org:"com.forgeos",platforms:["Android","Web"],locale:"en",color:"72E4DB",brightness:"light",architecture:"Feature-first Clean Architecture",stateManagement:"ChangeNotifier (implemented, Flutter SDK)",navigation:"Navigator 1.0 (starter)",apiClient:"Not configured",storage:"Not configured",push:"Not required",analytics:"Not required",backend:"None / local-first",auth:"Not required",payments:"Not required",description:"A production-minded Flutter application starter.",features:"",...cfg};
+ cfg.name=String(cfg.name||"Forge App").trim().slice(0,60)||"Forge App";
+ cfg.description=String(cfg.description||"").replace(/\r/g,"");
+ cfg.features=String(cfg.features||"");
+ cfg.platforms=Array.isArray(cfg.platforms)?[...new Set(cfg.platforms.filter(x=>["Android","iOS","Web","Windows","macOS","Linux"].includes(x)))]:[];
+ cfg.locale=["en","ar","ar_EG"].includes(cfg.locale)?cfg.locale:"en";
+ cfg.brightness=cfg.brightness==="dark"?"dark":"light";
+ cfg.color=/^[0-9A-Fa-f]{6}$/.test(String(cfg.color||""))?String(cfg.color).toUpperCase():"72E4DB";
+ const reserved=new Set(["abstract","as","assert","async","await","break","case","catch","class","const","continue","covariant","default","deferred","do","dynamic","else","enum","export","extends","extension","external","factory","false","final","finally","for","Function","get","hide","if","implements","import","in","interface","is","late","library","mixin","new","null","on","operator","part","required","rethrow","return","set","show","static","super","switch","sync","this","throw","true","try","typedef","var","void","while","with","yield"]);
+ let title=cfg.name.toLowerCase().replace(/[^a-z0-9_]/g,"_").replace(/^[^a-z_]/,"app_").replace(/_+/g,"_").replace(/^_|_$/g,"")||"forge_app";
+ if(reserved.has(title)) title="forge_"+title;
  const org=/^[A-Za-z][A-Za-z0-9_]*(\.[A-Za-z][A-Za-z0-9_]*)+$/.test(cfg.org)?cfg.org:"com.forgeos";
  const pkg=org+"."+title;
  const localeExpr=cfg.locale==="ar_EG"?"const Locale('ar', 'EG')":cfg.locale==="ar"?"const Locale('ar')":"const Locale('en')";
