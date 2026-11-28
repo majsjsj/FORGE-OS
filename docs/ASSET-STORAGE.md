@@ -314,3 +314,8 @@ The Godot and Unity 2D/3D starter profiles generate ForgeEncounterOrchestrator. 
 ### Player behavior intelligence and adaptive enemy response
 
 The Godot and Unity 2D/3D starter profiles generate a bounded player-behavior analyzer and a separate adaptive response evaluator. The analyzer accepts explicit game events (attack, dodge, block, heal, retreat, approach, ranged and melee), ages observations inside a configurable rolling window, and publishes normalized ratios plus sample confidence. The response evaluator requires a minimum sample/confidence threshold, scores six authored counter-tactic recommendations and applies a per-response cooldown. These systems do not infer player intent from private input/device data, automatically profile users, or execute counter-tactics. Game code must report meaningful events and connect recommendations to authored Utility AI actions. Tune thresholds to avoid unfair counterplay and preserve accessibility options.
+
+
+### Fair adaptive difficulty director
+
+Godot and Unity 2D/3D starter profiles include a fair difficulty director that consumes the behavior analyzer's normalized profile plus game-supplied player health and recent-death context. It requires at least eight observations and a confidence threshold, applies smoothing and hysteresis, and returns a bounded difficulty multiplier and encounter pressure budget. Low health and repeated deaths reduce pressure. This component emits recommendations only; it does not silently alter damage, health, spawn counts, input timing or accessibility settings. Connect the pressure budget to authored encounter controls and retain player-facing difficulty choices.
