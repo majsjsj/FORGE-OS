@@ -31,8 +31,14 @@ function flutterFiles(cfg){
  const features=cfg.features.split(",").map(x=>x.trim()).filter(Boolean);
  const main=`import 'package:flutter/material.dart';
 import 'app/app.dart';
+import 'core/config/app_config.dart';
+import 'core/logging/app_logger.dart';
 
-void main() => runApp(const ForgeApp());
+void main() {
+  WidgetsFlutterBinding.ensureInitialized();
+  AppLogger.debug('Starting FORGE app in ${AppConfig.environment}');
+  runApp(const ForgeApp());
+}
 `;
  const readme=`# ${cfg.name}
 
@@ -142,6 +148,25 @@ class ForgeTheme {
   static bool get isProduction => environment == 'production';
 }
 `,
+ "lib/core/logging/app_logger.dart":`import 'package:flutter/foundation.dart';
+import '../config/app_config.dart';
+
+class AppLogger {
+  static void debug(String message) {
+    if (kDebugMode && AppConfig.enableDebugLogs) {
+      debugPrint('[FORGE] $message');
+    }
+  }
+
+  static void error(String message, [Object? error, StackTrace? stackTrace]) {
+    if (kDebugMode && AppConfig.enableDebugLogs) {
+      debugPrint('[FORGE][ERROR] $message');
+      if (error != null) debugPrint(error.toString());
+      if (stackTrace != null) debugPrintStack(stackTrace: stackTrace);
+    }
+  }
+}
+`,
  ".env.example":"# Flutter uses --dart-define; this file is documentation only. Never commit secrets.\nFORGE_ENV=development\nAPI_BASE_URL=https://api.example.invalid\nENABLE_DEBUG_LOGS=true\n",
  "lib/core/state/app_controller.dart":`import 'package:flutter/foundation.dart';
 class AppController extends ChangeNotifier {
@@ -204,6 +229,28 @@ void main() {
   });
 }
 `,
+ "test/core/state/app_controller_test.dart":`import 'package:flutter_test/flutter_test.dart';
+import 'package:${title}/core/state/app_controller.dart';
+
+void main() {
+  group('AppController', () {
+    test('increments the counter', () {
+      final controller = AppController();
+      addTearDown(controller.dispose);
+      controller.increment();
+      expect(controller.counter, 1);
+    });
+
+    test('toggles the theme state', () {
+      final controller = AppController();
+      addTearDown(controller.dispose);
+      final initial = controller.isDark;
+      controller.toggleTheme();
+      expect(controller.isDark, !initial);
+    });
+  });
+}
+`,
  "test/widget_test.dart":`import 'package:flutter_test/flutter_test.dart';
 import 'package:${title}/app/app.dart';
 import 'package:${title}/l10n/generated/app_localizations.dart';
@@ -227,7 +274,7 @@ void main() {
  ".vscode/tasks.json":JSON.stringify({version:"2.0.0",tasks:[{label:"Flutter: Doctor",type:"shell",command:"flutter doctor -v",group:"test",problemMatcher:[]},{label:"Flutter: Pub Get",type:"shell",command:"flutter pub get",group:"build",problemMatcher:[]},{label:"Flutter: Generate Localizations",type:"shell",command:"flutter gen-l10n",group:"build",problemMatcher:[]},{label:"Flutter: Format",type:"shell",command:"dart format lib test integration_test",group:"build",problemMatcher:[]},{label:"Flutter: Analyze",type:"shell",command:"flutter analyze --no-fatal-infos",group:"test",problemMatcher:[]},{label:"Flutter: Fix Safe Lints",type:"shell",command:"dart fix --apply",group:"build",problemMatcher:[]},{label:"Flutter: Test",type:"shell",command:"flutter test",group:"test",problemMatcher:[]},{label:"Flutter: Test with Coverage",type:"shell",command:"flutter test --coverage",group:"test",problemMatcher:[]},{label:"Flutter: Integration Tests (connected device required)",type:"shell",command:"flutter test integration_test",group:"test",problemMatcher:[]},{label:"Flutter: Dependency Audit",type:"shell",command:"flutter pub outdated",group:"test",problemMatcher:[]},{label:"Flutter: Dependency Tree",type:"shell",command:"flutter pub deps",group:"test",problemMatcher:[]},{label:"Flutter: Clean",type:"shell",command:"flutter clean",group:"build",problemMatcher:[]},{label:"Flutter: Run Web",type:"shell",command:"flutter run -d web-server --web-hostname 0.0.0.0 --web-port 8080",group:"build",problemMatcher:[]},{label:"Flutter: Run Development Web",type:"shell",command:"flutter run -d web-server --web-hostname 0.0.0.0 --web-port 8080 --dart-define=FORGE_ENV=development",group:"build",problemMatcher:[]},{label:"Flutter: Run Staging Web",type:"shell",command:"flutter run -d web-server --web-hostname 0.0.0.0 --web-port 8080 --dart-define=FORGE_ENV=staging",group:"build",problemMatcher:[]},{label:"Flutter: Run Profile Mode",type:"shell",command:"flutter run --profile",group:"build",problemMatcher:[]},{label:"Flutter: Build Web",type:"shell",command:"flutter build web --release",group:"build",problemMatcher:[]},{label:"Flutter: Build Production Web",type:"shell",command:"flutter build web --release --dart-define=FORGE_ENV=production --dart-define=ENABLE_DEBUG_LOGS=false",group:"build",problemMatcher:[]},{label:"Flutter: Build APK",type:"shell",command:"flutter build apk --release",group:"build",problemMatcher:[]},{label:"Flutter: Build Production APK",type:"shell",command:"flutter build apk --release --dart-define=FORGE_ENV=production --dart-define=ENABLE_DEBUG_LOGS=false",group:"build",problemMatcher:[]},{label:"Flutter: Build AAB",type:"shell",command:"flutter build appbundle --release",group:"build",problemMatcher:[]},{label:"Flutter: Build Production AAB",type:"shell",command:"flutter build appbundle --release --dart-define=FORGE_ENV=production --dart-define=ENABLE_DEBUG_LOGS=false",group:"build",problemMatcher:[]},{label:"Flutter: Build APK Split per ABI",type:"shell",command:"flutter build apk --release --split-per-abi",group:"build",problemMatcher:[]},{label:"Flutter: Build Linux",type:"shell",command:"flutter build linux --release",group:"build",problemMatcher:[]},{label:"Flutter: Build iOS (macOS + Xcode required)",type:"shell",command:"flutter build ios --release",group:"build",problemMatcher:[]},{label:"Flutter: Build macOS (macOS required)",type:"shell",command:"flutter build macos --release",group:"build",problemMatcher:[]},{label:"Flutter: Build Windows (Windows required)",type:"shell",command:"flutter build windows --release",group:"build",problemMatcher:[]}]},null,2)+"\n",
  ".vscode/keybindings.json":JSON.stringify([{key:"ctrl+shift+p",command:"workbench.action.showCommands"},{key:"ctrl+p",command:"workbench.action.quickOpen"},{key:"ctrl+shift+f",command:"workbench.action.findInFiles"},{key:"ctrl+shift+h",command:"workbench.action.replaceInFiles"},{key:"f5",command:"workbench.action.debug.start"},{key:"ctrl+shift+b",command:"workbench.action.tasks.build"},{key:"ctrl+shift+t",command:"workbench.action.tasks.test"}],null,2)+"\n",
  ".vscode/snippets/flutter.json":JSON.stringify({"Stateless Widget":{prefix:"stwidget",body:["class ${1:ExampleWidget} extends StatelessWidget {","  const ${1:ExampleWidget}({super.key});","","  @override","  Widget build(BuildContext context) => ${2:const SizedBox.shrink()};","}"]},"Stateful Widget":{prefix:"sfwidget",body:["class ${1:ExampleWidget} extends StatefulWidget {","  const ${1:ExampleWidget}({super.key});","","  @override","  State<${1:ExampleWidget}> createState() => _${1:ExampleWidget}State();","}","","class _${1:ExampleWidget}State extends State<${1:ExampleWidget}> {","  @override","  Widget build(BuildContext context) => ${2:const SizedBox.shrink()};","}"]},"ChangeNotifier Controller":{prefix:"notifier",body:["class ${1:FeatureController} extends ChangeNotifier {","  bool _isLoading = false;","  bool get isLoading => _isLoading;","","  Future<void> load() async {","    _isLoading = true;","    notifyListeners();","    try {","      ${2:// TODO: implement feature action}","    } finally {","      _isLoading = false;","      notifyListeners();","    }","  }","}"]}},null,2)+"\n",
- "FORGE_PROJECT_SPEC.json":JSON.stringify({format:"forge.flutter.project.v3",createdAt:new Date().toISOString(),...cfg,organization:org,packageName:pkg,features,generatedArchitecture:{style:cfg.architecture,stateManagement:"ChangeNotifier (Flutter SDK native)",layers:["app","core","features/home/data","features/home/presentation"],themeModes:["light","dark"],localRepository:true},verification:{sdkTarget:"3.50.1",analyze:"not_run",tests:"not_run",nativeBuilds:"not_run"}},null,2)
+ "FORGE_PROJECT_SPEC.json":JSON.stringify({format:"forge.flutter.project.v3",createdAt:new Date().toISOString(),...cfg,organization:org,packageName:pkg,features,generatedArchitecture:{requestedStyle:cfg.architecture,implementedStarterStyle:"Feature-first baseline",stateManagement:"ChangeNotifier (Flutter SDK native)",navigation:"Navigator 1.0 starter",layers:["app","core","features/home/data","features/home/presentation"],themeModes:["light","dark"],localRepository:true},integrationStatus:{stateManagement:"implemented: ChangeNotifier",navigation:"starter: Navigator 1.0",apiClient:"not_configured",storage:"not_configured",backend:"not_connected",authentication:"not_implemented",payments:"not_implemented",pushNotifications:"not_implemented",analytics:"not_implemented"},verification:{sdkTarget:"3.50.1",analyze:"not_run",tests:"not_run",nativeBuilds:"not_run"}},null,2)
  };
 }
 function flutterPanel(root){
