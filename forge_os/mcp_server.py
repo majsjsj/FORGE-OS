@@ -5,7 +5,7 @@ from mcp.server.fastmcp import FastMCP
 
 from forge_os.core.director import direct
 from forge_os.core.planner import create_plan
-from forge_os.core.safety import resolve_workspace
+from forge_os.core.safety import resolve_workspace, safe_path
 from forge_os.engines.quality import inspect_project_quality
 from forge_os.engines.vision import compare_images, image_info
 from forge_os.models.gateway import chat, model_status
@@ -35,9 +35,10 @@ def forge_inspect_project(root: str | None = None) -> dict:
 
 
 @mcp.tool()
-def forge_project_quality(root: str | None = None) -> dict:
-    """Run non-executing static quality checks; does not import, test, build or certify the native project."""
-    return inspect_project_quality(_root(root))
+def forge_project_quality(relative_path: str = ".", root: str | None = None) -> dict:
+    """Run non-executing static quality checks on a workspace folder; does not run or certify the native engine."""
+    target = safe_path(_root(root), relative_path)
+    return inspect_project_quality(str(target))
 
 
 @mcp.tool()
