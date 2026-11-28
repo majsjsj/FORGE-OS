@@ -108,7 +108,6 @@ class _ForgeAppState extends State<ForgeApp> {
       darkTheme: ForgeTheme.dark,
       themeMode: controller.isDark ? ThemeMode.dark : ThemeMode.light,
       locale: ${localeExpr},
-      supportedLocales: const [Locale('en'), Locale('ar'), Locale('ar', 'EG')],
       localizationsDelegates: AppLocalizations.localizationsDelegates,
       supportedLocales: AppLocalizations.supportedLocales,
       home: HomeScreen(controller: controller),
@@ -142,6 +141,7 @@ class LocalHomeRepository implements HomeRepository {
 }
 `,
  "lib/features/home/presentation/home_screen.dart":`import 'package:flutter/material.dart';
+import 'package:${title}/l10n/generated/app_localizations.dart';
 import '../../../core/state/app_controller.dart';
 import '../data/home_repository.dart';
 class HomeScreen extends StatelessWidget {
