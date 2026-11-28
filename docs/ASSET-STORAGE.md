@@ -12,6 +12,12 @@ FORGE can keep binary assets outside Git history using an optional Cloudflare R2
 
 If the binding is absent, the asset tools return a clear configuration error and do not silently fall back to GitHub.
 
+## Studio asset library handoff
+
+The Project Workspace now exposes controls to list the external R2 library, prepare a single-file upload request, request a temporary download URL, and import up to 20 selected objects into the Git project. These controls copy a scoped instruction for Claude; they do not upload bytes from the browser and do not prove that the Worker binding is configured. Claude must invoke the matching MCP tool and report the actual result. The UI explicitly warns that R2 is optional and requires the owner-configured binding and signing secret.
+
+The upload handoff directs Claude to use the single-request upload for files up to 32 MiB and resumable multipart upload for larger files, retaining each part ETag and aborting an incomplete upload if completion fails. The library list supports the opaque R2 cursor so the caller can continue through every page rather than silently treating the first 1,000 objects as the full inventory. The list remains read-only; imports are a separate explicit action and create a Git commit plus SHA-256 manifest entries.
+
 ## Asset tools
 
 - `forge_asset_upload`: upload one base64-encoded binary file to the selected project's external asset namespace. Requires `confirm=true`; maximum decoded size is 32 MiB per call.
@@ -19,7 +25,7 @@ If the binding is absent, the asset tools return a clear configuration error and
 - `forge_asset_multipart_part`: upload one part (up to 10 MiB decoded) and return its `etag`. Use sequential part numbers starting at 1. Set `is_last_part=true` only on the final part. R2 requires every non-final part to be at least 5 MiB; use 8 MiB parts for a safe default and a smaller final part if needed.
 - `forge_asset_multipart_complete`: finalize the object using the exact ordered part-number/etag pairs returned by the part tool.
 - `forge_asset_multipart_abort`: explicitly discard an incomplete upload.
-- `forge_asset_list`: list up to 1,000 objects for a project (with a cursor when more remain).
+- `forge_asset_list`: list up to 1,000 objects per page for a project; pass the returned opaque cursor to continue when more remain.
 - `forge_asset_download_url`: create an HMAC-signed, read-only URL that expires after one hour.
 - `forge_asset_import`: explicitly copy one selected R2 asset into the matching `workspace/` path on the isolated project branch. Requires `confirm=true`, refuses to overwrite existing files, and supports up to 16 MiB per imported file. After import, the asset is part of the Git project and can be included in the next explicitly requested build. The tool also records its SHA-256 in `forge-assets-manifest.json` for pre-build verification.
 - `forge_asset_import_batch`: explicitly stage 1–20 selected R2 assets into one atomic Git commit on the isolated project branch. Each file is limited to 16 MiB and the total batch to 24 MiB. It validates every destination before creating the commit, rejects duplicate paths and existing project files, and never overwrites. It also creates or updates `forge-assets-manifest.json` with each imported file's relative path, byte size, content type, and SHA-256 digest. Requires `confirm=true`.
