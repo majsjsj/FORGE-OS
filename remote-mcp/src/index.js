@@ -968,8 +968,7 @@ const TOOLS = [
       required: ["project_path", "branch"],
       additionalProperties: false
     },
-  },,
-
+  },
   {
     name: "forge_motion_plan_read",
     description: "Read the committed FORGE Motion Director plan and its Git blob SHA so the browser Motion Studio can sync it. Read-only.",
