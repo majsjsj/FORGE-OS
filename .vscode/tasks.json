@@ -268,7 +268,7 @@
     {
       "label": "Unity: Open Project (Unity Hub required)",
       "type": "shell",
-      "command": "if ! command -v unity >/dev/null 2>&1 && ! command -v Unity >/dev/null 2>&1; then echo 'Unity Editor CLI not found. Install Unity 6 locally and set UNITY_EDITOR or add Unity to PATH.'; exit 127; fi; editor=\"${UNITY_EDITOR:-$(command -v Unity || command -v unity)}\"; \"$editor\" -projectPath \"$PWD\"",
+      "command": "editor=\"${UNITY_EDITOR:-$(command -v Unity || command -v unity)}\"; if [ -z \"$editor\" ]; then echo \"Set UNITY_EDITOR to the Unity 6 Editor executable or add it to PATH.\"; exit 127; fi; \"$editor\" -projectPath \"$PWD\"",
       "problemMatcher": [],
       "presentation": {
         "reveal": "always",
