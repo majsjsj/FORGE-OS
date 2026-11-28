@@ -4,15 +4,15 @@
 
 FORGE maintains one Flutter Engine and one Flutter project per app. The generator creates a downloadable source ZIP with:
 
-- A runnable Flutter app with `app/`, `core/`, and `features/home/{data,presentation}` layers; Material 3 Light/Dark themes; and a native ChangeNotifier controller.
+- A runnable Flutter starter with `app/`, `core/`, and `features/home/{data,presentation}` layers; Material 3 Light/Dark themes; a native ChangeNotifier controller; safe debug-only logging; and controller unit tests.
 - ARB localization files for English, Arabic, and Egyptian Arabic, with `l10n.yaml` and generated localization output configuration.
-- Widget and Integration test starters, a repository contract/local implementation, `--dart-define` runtime configuration, and a generated project specification.
+- Controller unit tests, Widget tests and Integration test starters, a repository contract/local implementation, `--dart-define` runtime configuration, and a generated project specification.
 - A secret-safe `.gitignore` that excludes `.env` files and Android signing material while preserving `.env.example`.
 - A validated Dart package identifier, pubspec.yaml, Flutter localization, lint configuration and a widget smoke test.
 - .vscode workspace settings, Dart/Flutter extension recommendations, launch profiles and runnable tasks.
 - A project specification that records the requested platforms, identity, backend/auth/payment choices and explicit verification status.
 
-The generated archive is a real layered source project, not a finished production app. The user/agent generates native platform folders using Flutter CLI and then implements the product-specific screens, domain logic, persistence, API, authentication, payments, permissions, privacy, accessibility and release configuration. State-management/navigation/API/storage choices other than the included native ChangeNotifier + Navigator starter are captured as implementation requirements; they are not silently represented as installed integrations. The generator does not invent backend credentials or claim that a selected payment provider has been integrated.
+The generated archive is a real layered source project, not a finished production app. The user/agent generates native platform folders using Flutter CLI and then implements the product-specific screens, domain logic, persistence, API, authentication, payments, permissions, privacy, accessibility and release configuration. The selected architecture/state-management/navigation/API/storage values are recorded as requested decisions. The implemented baseline remains Feature-first + native ChangeNotifier + Navigator 1.0, with no API client or offline storage configured. Riverpod, Bloc, go_router, Dio, Drift, authentication, payments, notifications and analytics are not silently represented as installed integrations. The generator does not invent backend credentials or claim that a selected payment provider has been integrated.
 
 ### Real execution environments
 
@@ -63,3 +63,10 @@ The container remains Flutter-first because Unity Editor is separately licensed 
 ### Workspace verification status
 
 The VS Code JSON files are configuration, not proof that an extension host or native engine is running. Validate them with JSON parsing and inspect the task definitions; then run the relevant engine task on a host with the SDK installed. Do not call a missing SDK an integration failure in the workspace configuration, and do not call a configured task a successful build.
+
+
+### Flutter starter quality baseline
+
+The generated project includes a debug-only logger gated by both `kDebugMode` and `ENABLE_DEBUG_LOGS`, an environment config using `--dart-define`, a ChangeNotifier controller with unit tests, a widget smoke test, and a connected-device integration-test starter. The project specification records the difference between requested choices and implemented integrations (for example, API/storage/backend/auth/payment/push/analytics remain unconfigured until code, dependencies, credentials and tests are supplied).
+
+The generator validates app-name/package defaults, supported target platforms, locale and six-digit theme color before creating files. This is generator validation only; Dart analysis and Flutter runtime tests still require the Flutter SDK.
