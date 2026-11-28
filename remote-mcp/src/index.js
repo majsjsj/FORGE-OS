@@ -638,6 +638,27 @@ const TOOLS = [
     }
   },
   {
+    name: "forge_project_asset_vault",
+    description: "Inventory committed project assets and check rights/provenance records. Read-only; hashes and Git blob IDs do not prove ownership.",
+    inputSchema: { type: "object", properties: {
+      project_path: { type: "string" }, branch: { type: "string" }
+    }, required: ["project_path"], additionalProperties: false }
+  },
+  {
+    name: "forge_project_performance_budget",
+    description: "Compare declared performance limits with recorded measurements in FORGE-PERFORMANCE.json. Does not run a profiler or invent measurements.",
+    inputSchema: { type: "object", properties: {
+      project_path: { type: "string" }, branch: { type: "string" }
+    }, required: ["project_path"], additionalProperties: false }
+  },
+  {
+    name: "forge_project_release_readiness",
+    description: "Read evidence gates in FORGE-RELEASE.json and report release blockers. Does not build, sign, upload or publish.",
+    inputSchema: { type: "object", properties: {
+      project_path: { type: "string" }, branch: { type: "string" }
+    }, required: ["project_path"], additionalProperties: false }
+  },
+  {
     name: "forge_studio_artifact_save",
     description: "Save generated FORGE Design Studio files or a Game Lab level JSON into one existing isolated project directory and branch. Paths must stay inside project_path. Requires confirm=true; never writes main. Existing files require expected_sha from forge_workspace_read. This only commits text files; it does not run tests or build.",
     inputSchema: {
@@ -1417,6 +1438,83 @@ async function callTool(name, args, env) {
         : ["Run the engine-specific test workflow on explicit request.", "Review warnings and verify the application in a real browser or device before release."],
       limitations: ["Read-only structural analysis only.", "No project code was executed.", "No dependencies were installed.", "No build or device test was started."]
     };
+  }
+
+  if (["forge_project_asset_vault", "forge_project_performance_budget", "forge_project_release_readiness"].includes(name)) {
+    const report = await callTool("forge_project_inspect", {
+      project_path: args.project_path, branch: args.branch || "main"
+    }, env);
+    const prefix = report.project_path + "/";
+    const relative = report.files.map(file => file.path.slice(prefix.length));
+    const has = path => relative.includes(path);
+    const readText = async path => {
+      const file = report.files.find(item => item.path === prefix + path);
+      if (!file || file.size > 262144) return null;
+      const result = await github(env, "contents/" + prefix + path + "?ref=" + encodeURIComponent(report.branch));
+      return result.encoding === "base64" && typeof result.content === "string" ? decodeBase64Utf8(result.content) : null;
+    };
+    if (name === "forge_project_asset_vault") {
+      const extensions = new Set(["png","jpg","jpeg","webp","svg","gif","mp3","wav","ogg","mp4","webm","glb","gltf","fbx","obj","blend","ttf","otf","woff","woff2"]);
+      let rights = {};
+      if (has("ASSET-RIGHTS.json")) {
+        try {
+          const doc = JSON.parse(await readText("ASSET-RIGHTS.json") || "null");
+          if (!doc || !Array.isArray(doc.assets)) throw new Error("Expected an assets array.");
+          rights = Object.fromEntries(doc.assets.filter(item => item && typeof item.path === "string").map(item => [item.path, item]));
+        } catch (error) { return { ok: false, project_path: report.project_path, error: "ASSET-RIGHTS.json is invalid: " + String(error.message || error) }; }
+      }
+      const assets = report.files.filter(file => extensions.has(file.path.split(".").pop().toLowerCase())).map(file => {
+        const path = file.path.slice(prefix.length);
+        const record = rights[path] || {};
+        const documented = Boolean(record.source && record.owner && record.license);
+        return { path, bytes: file.size || 0, git_blob_sha: file.sha || null, provenance_documented: documented,
+          source: record.source || null, owner: record.owner || null, license: record.license || null,
+          attribution: record.attribution || "" };
+      });
+      const missing = assets.filter(item => !item.provenance_documented).length;
+      return { ok: true, project_path: report.project_path, branch: report.branch, assets,
+        summary: { total: assets.length, documented: assets.length - missing, missing_provenance: missing },
+        notice: "Read-only inventory. Git blob IDs are not SHA-256 asset hashes and do not prove ownership. Unknown rights block release." };
+    }
+    if (name === "forge_project_performance_budget") {
+      if (!has("FORGE-PERFORMANCE.json")) return { ok: true, status: "budget_missing", notice: "Define target device, build conditions, FPS, frame-time, memory, startup and scene-load budgets before profiling." };
+      let doc;
+      try { doc = JSON.parse(await readText("FORGE-PERFORMANCE.json") || "null"); }
+      catch { return { ok: false, status: "invalid_manifest", error: "FORGE-PERFORMANCE.json is invalid JSON." }; }
+      if (!doc || typeof doc !== "object" || !doc.budget || typeof doc.budget !== "object" ||
+          !doc.measurements || typeof doc.measurements !== "object")
+        return { ok: false, status: "invalid_manifest", error: "Expected budget and measurements objects." };
+      const comparisons = Object.entries(doc.budget).map(([metric, limit]) => {
+        const measured = doc.measurements[metric];
+        if (typeof limit !== "number" || typeof measured !== "number")
+          return { metric, limit, measured: measured ?? null, passed: null };
+        return { metric, limit, measured, passed: metric === "fps_min" ? measured >= limit : measured <= limit };
+      });
+      const complete = comparisons.length > 0 && comparisons.every(item => item.passed !== null);
+      const passed = complete && comparisons.every(item => item.passed);
+      return { ok: true, status: passed ? "profile_passed" : "measurements_incomplete_or_over_budget",
+        device: doc.device || null, build: doc.build || null, comparisons,
+        notice: "Only supplied profiler measurements were evaluated. No live profiler was run." };
+    }
+    const keys = ["native_engine_validation", "automated_tests", "target_runtime_smoke_tests", "security_privacy_review",
+      "asset_rights_review", "performance_profile", "artifact_integrity_and_install", "signing_configuration", "human_release_approval"];
+    let evidence = {};
+    let targets = [];
+    if (has("FORGE-RELEASE.json")) {
+      try {
+        const doc = JSON.parse(await readText("FORGE-RELEASE.json") || "null");
+        if (!doc || typeof doc !== "object") throw new Error("Expected a JSON object.");
+        evidence = doc.evidence && typeof doc.evidence === "object" ? doc.evidence : {};
+        targets = Array.isArray(doc.target_platforms) ? doc.target_platforms : [];
+      } catch (error) { return { ok: false, error: "FORGE-RELEASE.json is invalid: " + String(error.message || error) }; }
+    }
+    const gates = Object.fromEntries(keys.map(key => [key, ["passed", "failed"].includes(evidence[key]) ? evidence[key] : "not_run"]));
+    const ready = keys.every(key => gates[key] === "passed");
+    return { ok: true, project_path: report.project_path, branch: report.branch, target_platforms: targets,
+      status: ready ? "release_ready" : "blocked", gates,
+      passed: Object.values(gates).filter(value => value === "passed").length,
+      blocked: Object.values(gates).filter(value => value !== "passed").length,
+      notice: "Only explicit evidence statuses count. This tool does not build, sign, upload or publish." };
   }
 
   if (name === "forge_studio_artifact_save") {
