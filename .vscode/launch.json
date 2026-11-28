@@ -19,6 +19,35 @@
         "--web-port",
         "8080"
       ]
+    },
+    {
+      "name": "Flutter Profile",
+      "request": "launch",
+      "type": "dart",
+      "program": "lib/main.dart",
+      "flutterMode": "profile"
+    },
+    {
+      "name": "Flutter Release",
+      "request": "launch",
+      "type": "dart",
+      "program": "lib/main.dart",
+      "flutterMode": "release"
+    },
+    {
+      "name": "Flutter Integration Tests",
+      "request": "launch",
+      "type": "dart",
+      "program": "integration_test/app_test.dart",
+      "args": [
+        "--dart-define=FORGE_ENV=staging"
+      ]
+    },
+    {
+      "name": "Dart Unit Tests",
+      "request": "launch",
+      "type": "dart",
+      "program": "test"
     }
   ]
 }
