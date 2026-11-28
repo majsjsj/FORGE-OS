@@ -9,6 +9,15 @@
     "eamodio.gitlens",
     "usernamehw.errorlens",
     "redhat.vscode-yaml",
-    "GitHub.vscode-pull-request-github"
+    "GitHub.vscode-pull-request-github",
+    "geequlim.godot-tools",
+    "ms-dotnettools.csharp",
+    "ms-dotnettools.csdevkit",
+    "visualstudiotoolsforunity.vstuc",
+    "ms-vscode.cpptools",
+    "GitHub.vscode-github-actions",
+    "ms-azuretools.vscode-docker",
+    "ms-vscode-remote.remote-containers",
+    "pkief.material-icon-theme"
   ]
 }
