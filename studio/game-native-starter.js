@@ -775,7 +775,7 @@ function addAdaptivePlayerIntelligence(profile){
    " return {\\\"samples\\\":_events.size(),\\\"confidence\\\":clampf(float(_events.size()) / 12.0,0.0,1.0),\\\"attack\\\":totals.attack,\\\"dodge\\\":totals.dodge,\\\"block\\\":totals.block,\\\"heal\\\":totals.heal,\\\"retreat\\\":totals.retreat,\\\"approach\\\":totals.approach,\\\"ranged\\\":totals.ranged,\\\"melee\\\":totals.melee}",
    "func get_profile() -> Dictionary: return _profile.duplicate(true)",
    "func reset() -> void: _events.clear(); _profile.clear(); _elapsed = 0.0"
-  ].join("\\n")+"\\n";
+  ].join("\\n")+"\n";
   const gdDirector=(dim)=>[
    "extends Node","class_name ForgeAdaptiveEnemyResponse"+dim.toUpperCase(),
    "signal response_selected(response: StringName, score: float)",
@@ -793,7 +793,7 @@ function addAdaptivePlayerIntelligence(profile){
    " if best != \\\"observe\\\": _cooldowns[best] = now; last_response = StringName(best); response_selected.emit(last_response,best_score)",
    " return {\\\"response\\\":best,\\\"score\\\":best_score}",
    "func reset() -> void: _cooldowns.clear(); last_response = &\\\"\\\""
-  ].join("\\n")+"\\n";
+  ].join("\\n")+"\n";
   const csAnalyzer=(dim)=>[
    "using System;","using System.Collections.Generic;","using UnityEngine;","public sealed class ForgePlayerBehaviorAnalyzer"+dim.toUpperCase()+" : MonoBehaviour","{",
    " public event Action<Dictionary<string,float>> ProfileUpdated;[SerializeField,Min(1f)] float memoryWindow=30f;[SerializeField,Min(.05f)] float updateInterval=.5f;[SerializeField,Range(1,512)] int maxEvents=128;",
@@ -803,16 +803,16 @@ function addAdaptivePlayerIntelligence(profile){
    " void Update(){elapsed+=Time.deltaTime;float cutoff=Time.time-memoryWindow;while(eventsList.Count>0&&eventsList[0].Time<cutoff)eventsList.RemoveAt(0);if(elapsed<updateInterval)return;elapsed=0f;profile=Calculate();ProfileUpdated?.Invoke(new Dictionary<string,float>(profile));}",
    " Dictionary<string,float> Calculate(){var totals=new Dictionary<string,float>();foreach(var k in Kinds)totals[k]=0f;float sum=0f;foreach(var e in eventsList){float v=e.Weight*(1f-Mathf.Clamp01((Time.time-e.Time)/Mathf.Max(.01f,memoryWindow)));totals[e.Kind]+=v;sum+=v;}foreach(var k in Kinds)totals[k]=sum>.0001f?Mathf.Clamp01(totals[k]/sum):0f;totals[\"samples\"]=eventsList.Count;totals[\"confidence\"]=Mathf.Clamp01(eventsList.Count/12f);return totals;}",
    " public Dictionary<string,float> GetProfile()=>new Dictionary<string,float>(profile);public void Reset(){eventsList.Clear();profile.Clear();elapsed=0f;} }"
-  ].join("\\n")+"\\n";
+  ].join("\\n")+"\n";
   const csDirector=(dim)=>[
    "using System.Collections.Generic;","using UnityEngine;","public sealed class ForgeAdaptiveEnemyResponse"+dim.toUpperCase()+" : MonoBehaviour","{",
    " [SerializeField,Range(0f,1f)] float minimumConfidence=.25f,decisionThreshold=.38f;[SerializeField,Min(.1f)] float responseCooldown=3f;readonly Dictionary<string,float> cooldowns=new Dictionary<string,float>();public string LastResponse{get;private set;}=\"\";",
    " public string Evaluate(IReadOnlyDictionary<string,float> p){if(p==null||!p.ContainsKey(\"samples\")||p[\"samples\"]<4||!p.ContainsKey(\"confidence\")||p[\"confidence\"]<minimumConfidence)return \"observe\";string[] keys={\"anti_dodge_feint\",\"anti_block_pressure\",\"anti_heal_pressure\",\"anti_retreat_flank\",\"anti_ranged_advance\",\"anti_melee_spacing\"};string[] source={\"dodge\",\"block\",\"heal\",\"retreat\",\"ranged\",\"melee\"};float[] weights={.9f,.85f,.95f,.8f,.8f,.75f};float best=0f;string choice=\"observe\";foreach(var pair in keys){int i=System.Array.IndexOf(keys,pair);if(!p.ContainsKey(source[i]))continue;float score=Mathf.Clamp01(p[source[i]])*weights[i];if(cooldowns.TryGetValue(pair,out float last)&&Time.time-last<responseCooldown)continue;if(score>best){best=score;choice=pair;}}if(best<decisionThreshold)return \"observe\";cooldowns[choice]=Time.time;LastResponse=choice;return choice;}",
    " public void Reset(){cooldowns.Clear();LastResponse=\"\";} }"
-  ].join("\\n")+"\\n";
+  ].join("\\n")+"\n";
   for(const dim of ["2d","3d"]){files["scripts/ai/forge_player_behavior_analyzer_"+dim+".gd"]=gd(dim);files["scripts/ai/forge_adaptive_enemy_response_"+dim+".gd"]=gdDirector(dim);files["Assets/Scripts/AI/ForgePlayerBehaviorAnalyzer"+dim.toUpperCase()+".cs"]=csAnalyzer(dim);files["Assets/Scripts/AI/ForgeAdaptiveEnemyResponse"+dim.toUpperCase()+".cs"]=csDirector(dim);}
-  const manifest=JSON.parse(files["FORGE-AI-PROFILE.json"]);manifest.player_behavior_intelligence={rolling_memory_seconds:30,max_events:128,signals:["attack","dodge","block","heal","retreat","approach","ranged","melee"],response_strategies:["anti_dodge_feint","anti_block_pressure","anti_heal_pressure","anti_retreat_flank","anti_ranged_advance","anti_melee_spacing"],minimum_samples:4,response_cooldown_seconds:3,automatic_player_profiling:false,automatic_action_execution:false};files["FORGE-AI-PROFILE.json"]=JSON.stringify(manifest,null,2)+"\\n";
-  files["FORGE-AI-SYSTEMS.md"] += "\\n\\n## Player behavior intelligence and adaptive enemy response\\n\\nForgePlayerBehaviorAnalyzer2D/3D records explicit gameplay observations in a bounded rolling window and produces normalized behavior ratios with sample confidence. ForgeAdaptiveEnemyResponse2D/3D maps repeated dodge, block, healing, retreat, ranged and melee patterns to tactical response recommendations, with minimum sample/confidence gates and per-response cooldowns. The game must report behavior events; these modules do not infer intent from inputs, camera or telemetry, and do not execute the recommended tactic. Connect recommendations to authored enemy utility actions and preserve fairness/accessibility limits.\\n";
+  const manifest=JSON.parse(files["FORGE-AI-PROFILE.json"]);manifest.player_behavior_intelligence={rolling_memory_seconds:30,max_events:128,signals:["attack","dodge","block","heal","retreat","approach","ranged","melee"],response_strategies:["anti_dodge_feint","anti_block_pressure","anti_heal_pressure","anti_retreat_flank","anti_ranged_advance","anti_melee_spacing"],minimum_samples:4,response_cooldown_seconds:3,automatic_player_profiling:false,automatic_action_execution:false};files["FORGE-AI-PROFILE.json"]=JSON.stringify(manifest,null,2)+"\n";
+  files["FORGE-AI-SYSTEMS.md"] += "\n\n## Player behavior intelligence and adaptive enemy response\\n\\nForgePlayerBehaviorAnalyzer2D/3D records explicit gameplay observations in a bounded rolling window and produces normalized behavior ratios with sample confidence. ForgeAdaptiveEnemyResponse2D/3D maps repeated dodge, block, healing, retreat, ranged and melee patterns to tactical response recommendations, with minimum sample/confidence gates and per-response cooldowns. The game must report behavior events; these modules do not infer intent from inputs, camera or telemetry, and do not execute the recommended tactic. Connect recommendations to authored enemy utility actions and preserve fairness/accessibility limits.\\n";
   return files;
  };
 }
