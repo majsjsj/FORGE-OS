@@ -60,6 +60,13 @@ The browser editor uses Monaco (the VS Code editor engine), a sandboxed local pr
 
 See [on-demand environments](docs/ON-DEMAND-ENVIRONMENTS.md). The repository now includes a reproducible VS Code Dev Container definition with Flutter 3.50.1, Dart/Flutter extensions, launch/debug settings and runnable build/test tasks, plus a manual-only GitHub Actions workflow for Web, Flutter (test/APK/AAB/Web/Linux), Godot headless checks/exports, and Unity Linux builds gated by a `UNITY_LICENSE` secret. Jobs use temporary GitHub-hosted runners, short timeouts, and short artifact retention; they do not run on every push. Godot exports require matching project presets; Flutter Android exports require the Android SDK, while Flutter Web/Linux outputs use their matching runner dependencies. Unity requires an authorized license. No paid service is activated automatically. GitHub Actions and Codespaces quotas/billing remain account-dependent.
 
+### Flutter and full VS Code development
+
+- The FORGE Flutter Engine generates a layered Flutter starter (app/core/features), Material 3 light/dark themes, English/Arabic/Egyptian Arabic ARB localization, ChangeNotifier state, environment-safe --dart-define configuration, and widget/integration test starters. It also generates project-level VS Code settings, launch profiles and tasks.
+- Advanced architecture, navigation, API, storage, authentication, payments, notifications and analytics selections are recorded as implementation requirements. They are not claimed as integrated until their SDKs, code, credentials and tests are actually added.
+- The Dev Container provides Flutter/Dart, Java 17 and Linux desktop build dependencies. The full remote VS Code Workbench is available through GitHub Codespaces or local VS Code Dev Containers, with terminal, Git, extensions, debugger and 30+ Flutter/productivity tasks.
+- Flutter cloud builds support test, Android APK/AAB, Web and Linux. iOS/macOS/Windows require matching host runners. Android SDK setup is interactive and requires the developer to review and accept licenses.
+
 ## Run your own model (no Claude required)
 
 See [FORGE AI setup](docs/FORGE-AI.md). Configure `FORGE_MODEL_BASE_URL` and `FORGE_MODEL_NAME` for an OpenAI-compatible endpoint such as a local Ollama server. FORGE does not yet ship its own trained foundation-model weights.
