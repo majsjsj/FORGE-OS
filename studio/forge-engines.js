@@ -43,6 +43,7 @@ FORGE Flutter Engine starter.
 - Navigation: ${cfg.navigation}
 - API client: ${cfg.apiClient}
 - Offline storage: ${cfg.storage}
+- Runtime config: FORGE_ENV / API_BASE_URL / ENABLE_DEBUG_LOGS via --dart-define
 - Planned integrations: auth=${cfg.auth}; payments=${cfg.payments}; backend=${cfg.backend}
 - Planned features: ${features.join(", ")||"Not specified"}
 
@@ -125,6 +126,14 @@ class ForgeTheme {
   static ThemeData get dark => ThemeData(useMaterial3: true, colorScheme: ColorScheme.fromSeed(seedColor: seed, brightness: Brightness.dark));
 }
 `,
+ "lib/core/config/app_config.dart":`class AppConfig {
+  static const environment = String.fromEnvironment('FORGE_ENV', defaultValue: 'development');
+  static const apiBaseUrl = String.fromEnvironment('API_BASE_URL', defaultValue: '');
+  static const enableDebugLogs = bool.fromEnvironment('ENABLE_DEBUG_LOGS', defaultValue: true);
+  static bool get isProduction => environment == 'production';
+}
+`,
+ ".env.example":"# Flutter uses --dart-define; this file is documentation only. Never commit secrets.\nFORGE_ENV=development\nAPI_BASE_URL=https://api.example.invalid\nENABLE_DEBUG_LOGS=true\n",
  "lib/core/state/app_controller.dart":`import 'package:flutter/foundation.dart';
 class AppController extends ChangeNotifier {
   int _counter = 0;
