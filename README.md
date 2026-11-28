@@ -54,7 +54,7 @@ Scaffolding refuses to overwrite existing files.
 
 Open [FORGE Studio](studio/index.html). It starts with a clean, empty HTML/CSS/JavaScript workspace in `workspace/blank-project/`. There is no preloaded sample game or reference app. The AI can generate the project structure and files from the user's brief.
 
-The browser editor uses Monaco (the VS Code editor engine), a sandboxed local preview, and desktop/mobile viewport sizing. Drafts are stored in browser localStorage. For the **real VS Code workbench** (integrated terminal, Git, extension host, Dart analyzer/debugger and Flutter tasks), open the repository in GitHub Codespaces or a local VS Code Dev Container. The Dev Container installs Flutter 3.50.1 and the Dart/Flutter extensions. Codespaces creation is user-triggered and may consume quota or incur charges. The embedded Monaco editor does not commit automatically.
+The browser editor uses Monaco (the VS Code editor engine), a sandboxed local preview, and desktop/mobile viewport sizing. Drafts are stored in browser localStorage. For the **real VS Code workbench** (integrated terminal, Git, extension host, Dart analyzer/debugger and Flutter tasks), open the repository in GitHub Codespaces or a local VS Code Dev Container. The Dev Container installs Flutter 3.50.1 and the Dart/Flutter extensions, and recommends Godot GDScript, Unity/C# and cross-engine tooling. Codespaces creation is user-triggered and may consume quota or incur charges. The embedded Monaco editor does not commit automatically.
 
 ## On-demand development environments
 
@@ -64,10 +64,10 @@ See [on-demand environments](docs/ON-DEMAND-ENVIRONMENTS.md). The repository now
 
 - The FORGE Flutter Engine generates a layered Flutter starter (app/core/features), Material 3 light/dark themes, English/Arabic/Egyptian Arabic ARB localization, ChangeNotifier state, environment-safe --dart-define configuration, and widget/integration test starters. It also generates project-level VS Code settings, launch profiles and tasks.
 - Advanced architecture, navigation, API, storage, authentication, payments, notifications and analytics selections are recorded as implementation requirements. They are not claimed as integrated until their SDKs, code, credentials and tests are actually added.
-- The Dev Container provides Flutter/Dart, Java 17 and Linux desktop build dependencies. The full remote VS Code Workbench is available through GitHub Codespaces or local VS Code Dev Containers, with terminal, Git, extensions, debugger and 30+ Flutter/productivity tasks.
+- The Dev Container provides Flutter/Dart, Java 17 and Linux desktop build dependencies. The full remote VS Code Workbench is available through GitHub Codespaces or local VS Code Dev Containers, with terminal, Git, extensions, debugger and Flutter + Godot + Unity tasks (Godot/Unity executables remain separate installs).
 - Flutter cloud builds support test, Android APK/AAB, Web and Linux. iOS/macOS/Windows require matching host runners. Android SDK setup is interactive and requires the developer to review and accept licenses.
 
-## Run your own model (no Claude required)
+### Multi-engine VS Code workspace\n\nThe root VS Code workspace now recommends Godot Tools, Unity Visual Studio Tools, C# Dev Kit, C/C++ tooling and GitHub Actions alongside Flutter. Its task runner exposes guarded Godot validate/run/test/export and Unity launch/EditMode/PlayMode test tasks. Godot 4 and Unity 6 Editor are not bundled into the Flutter container; Unity also requires a valid license and matching modules. See [the multi-engine VS Code guide](docs/FLUTTER-VSCODE-ENGINES.md).\n\n## Run your own model (no Claude required)
 
 See [FORGE AI setup](docs/FORGE-AI.md). Configure `FORGE_MODEL_BASE_URL` and `FORGE_MODEL_NAME` for an OpenAI-compatible endpoint such as a local Ollama server. FORGE does not yet ship its own trained foundation-model weights.
 
