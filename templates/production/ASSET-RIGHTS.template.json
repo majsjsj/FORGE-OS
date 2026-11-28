@@ -1,0 +1,12 @@
+{
+  "schema": "forge.asset-rights.v1",
+  "assets": [
+    {
+      "path": "assets/example.png",
+      "source": "Replace with original creation or source URL",
+      "owner": "Replace with creator or rights holder",
+      "license": "Replace with exact license and version",
+      "attribution": "Required attribution text, or empty when none"
+    }
+  ]
+}
