@@ -175,3 +175,13 @@ The Game Lab links to `studio/world-studio.html`, a self-contained browser autho
 The exported `forge.world-studio.v1` JSON contains the height grid, biome grid, ordered path points, prop anchors, world seed and environment settings. The importer validates schema, dimensions, numeric height bounds, biome IDs and path/prop bounds before replacing the current in-memory world. The local save is browser-specific; export JSON to move a world between devices or sessions.
 
 **Preview boundary:** this is an interactive 2D planning/paint preview, not a 3D engine viewport. It does not render actual Godot/Unity meshes, terrain collision, navmesh, water simulation, lighting shaders, foliage assets, LOD, occlusion or runtime gameplay. PNG is a visual planning snapshot; JSON is the editable data artifact. The engine-native runtime helpers described above still require explicit integration and engine QA. The World Studio does not upload project data automatically.
+
+
+## Native World Studio data adapters
+
+World Studio JSON exports now include row-major `heights_flat` and `biomes_flat` arrays alongside the nested arrays used by the browser editor. All four native starter profiles include engine-specific import adapters:
+
+- **Godot:** `ForgeWorldStudioImporter.load_data(path)` validates the schema and normalized height/biome grid. `create_path_ribbons` creates authored-material road/river ribbons under a supplied parent, mapping grid coordinates to world coordinates using caller-supplied cell and height scales.
+- **Unity:** `ForgeWorldStudioImporter.Load(path)` validates the document; `ApplyHeightmap` bilinearly resamples the flat height grid into a selected TerrainData heightmap; `CreatePathRibbons` creates the road/river mesh strips; `InstantiateAuthoredProps` places only prefabs explicitly supplied in a type-to-prefab dictionary. `BiomeAt` resolves the authored biome ID at a grid cell.
+
+The adapters do not auto-select assets, overwrite scenes, create biome materials/TerrainLayers, generate navigation or bake colliders/occlusion. Confirm coordinate scale, terrain orientation, road material, prop catalog and scene backup before applying data. Native engine import/compile and runtime checks remain deferred to final QA.
