@@ -10,6 +10,7 @@ from forge_os.engines.quality import inspect_project_quality
 from forge_os.engines.vision import compare_images, image_info
 from forge_os.models.gateway import chat, model_status
 from forge_os.studios.ads import create_admob_plan
+from forge_os.studios.capabilities import audit_project_capabilities, capability_catalog
 from forge_os.studios.mobile import build_project, discover_toolchains, play_store_package
 from forge_os.studios.production import asset_vault, performance_budget, release_readiness
 from forge_os.studios.scaffold import scaffold
@@ -158,6 +159,20 @@ def forge_compare_screenshots(reference: str, rendered: str, output: str = "forg
 def forge_run_python_tests(root: str | None = None, timeout_seconds: int = 120) -> dict:
     """Run python -m pytest -q with a maximum 120-second timeout."""
     return run_python_tests(_root(root), timeout_seconds)
+
+
+
+@mcp.tool()
+def forge_studio_capabilities() -> dict:
+    """Return the local and remote FORGE MCP capability map and honest execution boundaries."""
+    return capability_catalog()
+
+
+@mcp.tool()
+def forge_project_capability_audit(relative_path: str = ".", root: str | None = None) -> dict:
+    """Audit generated FORGE feature files in a project; source inventory only, no engine import/tests/build."""
+    target = safe_path(_root(root), relative_path)
+    return audit_project_capabilities(str(target))
 
 
 def main() -> None:
