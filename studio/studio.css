@@ -50,3 +50,28 @@
 .gps-quality-row{display:flex;flex-direction:column;gap:5px;padding:11px;border:1px solid #30394a;border-radius:8px;background:#171c26}
 .gps-quality-row b{font-size:12px}.gps-quality-row b.pass{color:#82d6a7}.gps-quality-row b.needs-work{color:#efbd76}.gps-quality-row span{font-size:11px;color:#9da8bb;line-height:1.5}
 @media(max-width:720px){.gps-director-intro{align-items:flex-start;flex-direction:column}.gps-quality-checks{grid-template-columns:1fr}}
+
+
+/* FORGE Professional Game Workbench */
+.gwb-shell{display:grid;gap:13px}
+.gwb-top{display:flex;justify-content:space-between;gap:12px;align-items:center;padding:13px;border:1px solid #35445b;border-radius:9px;background:linear-gradient(120deg,#1b2c3b,#121a27)}
+.gwb-top b{color:#72e4db;font:800 11px ui-monospace,monospace;letter-spacing:.08em}
+.gwb-top p{margin:5px 0 0;color:#aab9ce;font-size:11px}
+.gwb-top span{color:#9babc1;font-size:10px}
+.gwb-nav{display:flex;gap:6px;overflow-x:auto;padding:3px 1px 9px;scrollbar-width:thin}
+.gwb-nav button{flex:0 0 auto;background:#151f2d;border:1px solid #394960;color:#b9c7da;border-radius:7px;padding:9px 11px;font-size:10px;font-weight:700;cursor:pointer}
+.gwb-nav button.active{background:#24464c;border-color:#72e4db;color:#eafffc}
+.gwb-group{display:grid;gap:12px}
+.gwb-group-head{padding:12px;border:1px solid #33445a;border-radius:8px;background:#151f2d}
+.gwb-group-head b{font-size:14px;color:#e5eefb}
+.gwb-group-head p{margin:5px 0 0;color:#91a2ba;font-size:11px;line-height:1.6}
+.gwb-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.gwb-fields label{display:grid;gap:6px;padding:10px;border:1px solid #2d3b50;border-radius:8px;background:#111a26;color:#c1cee0;font-size:11px}
+.gwb-fields textarea{width:100%;min-height:56px;resize:vertical;background:#0b131e;border:1px solid #3a4a61;border-radius:6px;color:#e3edf9;padding:9px;font:11px/1.6 inherit}
+.gwb-engine-defaults{display:grid;gap:9px;padding:13px;border:1px solid #3b4a60;border-radius:8px;background:#101925}
+.gwb-engine-defaults>b{font:800 10px ui-monospace,monospace;color:#72e4db;letter-spacing:.1em}
+.gwb-default-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.gwb-default-grid>div{display:grid;gap:4px;padding:9px;background:#182333;border:1px solid #2c3c52;border-radius:6px;min-width:0}
+.gwb-default-grid small{color:#72e4db;font-size:9px;text-transform:uppercase;letter-spacing:.08em}
+.gwb-default-grid span{color:#c4d0e2;font-size:10px;line-height:1.5;overflow-wrap:anywhere}
+@media(max-width:600px){.gwb-fields,.gwb-default-grid{grid-template-columns:1fr}.gwb-top{align-items:flex-start;flex-direction:column}.gwb-nav button{font-size:9px;padding:8px}}
