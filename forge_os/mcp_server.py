@@ -11,6 +11,7 @@ from forge_os.engines.vision import compare_images, image_info
 from forge_os.models.gateway import chat, model_status
 from forge_os.studios.ads import create_admob_plan
 from forge_os.studios.mobile import build_project, discover_toolchains, play_store_package
+from forge_os.studios.production import asset_vault, performance_budget, release_readiness
 from forge_os.studios.scaffold import scaffold
 from forge_os.tools.project import (
     inspect_project,
@@ -75,6 +76,28 @@ def forge_direct(brief: str, studio: str = "auto") -> dict:
 def forge_scaffold_studio(studio: str, destination: str, root: str | None = None) -> dict:
     """Create a non-overwriting starter for web, Android, Flutter, Unity, Godot, game, SaaS, or API."""
     return scaffold(_root(root), studio, destination)
+
+
+@mcp.tool()
+def forge_asset_vault(relative_path: str = ".", root: str | None = None) -> dict:
+    """Inventory project media/assets, compute hashes and report missing provenance; does not modify assets."""
+    target = safe_path(_root(root), relative_path)
+    return asset_vault(str(target))
+
+
+@mcp.tool()
+def forge_performance_budget(relative_path: str = ".", root: str | None = None) -> dict:
+    """Compare declared performance budgets with supplied measurements; never invents profiler data."""
+    target = safe_path(_root(root), relative_path)
+    return performance_budget(str(target))
+
+
+@mcp.tool()
+def forge_release_readiness(relative_path: str = ".", target_platforms: list[str] | None = None,
+                            root: str | None = None) -> dict:
+    """Assess release evidence gates; never builds, signs, uploads or publishes."""
+    target = safe_path(_root(root), relative_path)
+    return release_readiness(str(target), target_platforms)
 
 
 @mcp.tool()
