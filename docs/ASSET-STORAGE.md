@@ -235,3 +235,6 @@ This memory layer is deliberately decoupled from enemy locomotion. Wire the memo
 ## AI hearing and world-noise events
 
 The native starters now include dimension-specific `ForgeNoiseEmitter2D/3D` components for Godot and Unity. Call `emit_noise()/EmitNoise()` from footsteps, weapons, impacts, alarms or breakable props. Nearby AI memory components receive a lower-confidence noise report containing the event position and intensity. Radius, intensity and optional line-of-sight checks are configurable. Unity uses fixed-size non-alloc physics overlap buffers to avoid per-event allocation; increase the buffer if a single event may reach more than 128 colliders, and configure listenerLayers separately from obstacleLayers. This is a gameplay hearing-radius model, not physically accurate acoustic propagation, diffraction or material-based sound occlusion.
+
+
+Enemy controllers are now wired to their sibling `ForgeAIMemory2D/3D` component: while a target is visible, they refresh its last-known position and confidence automatically. Noise emitters update that same memory from world events. This wiring records information but deliberately does not change the existing return-home behavior; designers must add an investigation state/waypoint policy if the enemy should physically search the last-known location.
