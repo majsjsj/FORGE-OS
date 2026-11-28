@@ -77,10 +77,10 @@ FORGE Flutter Engine starter.
 
 ## Run
 1. Install Flutter SDK (stable channel) and platform toolchains.
-2. Run `flutter pub get`.
-3. Run `flutter analyze`.
-4. Run `flutter test`.
-5. Run `flutter run`.
+2. Run 'flutter pub get'.
+3. Run 'flutter analyze'.
+4. Run 'flutter test'.
+5. Run 'flutter run'.
 
 This is a clean starter scaffold, not a finished production app. Backend, auth, payment provider SDKs, signing, and platform-specific setup must be implemented and verified before release.
 `;
