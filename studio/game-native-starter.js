@@ -1160,7 +1160,8 @@ function addAdaptiveUtilityBridge(profile) {
    " difficulty_level = clampf(level, 0.65, 1.15)",
    " pressure_budget = clampf(pressure, 0.55, 1.12)",
    " recommendation_updated.emit(recommended_tactic, recommended_action_id, confidence, difficulty_level, pressure_budget)",
-   "func validate_action_mappings(utility_ai: ForgeUtilityAI) -> PackedStringArray:", " var invalid := PackedStringArray()", " for tactic in tactic_action_ids:", "  var action_id := String(tactic_action_ids[tactic])", "  if not utility_ai.has_action(action_id): invalid.append(action_id)", " return invalid",\n   "func adjust_utility_score(action_id: StringName, base_score: float) -> float:",
+   "func validate_action_mappings(utility_ai: ForgeUtilityAI) -> PackedStringArray:", " var invalid := PackedStringArray()", " for tactic in tactic_action_ids:", "  var action_id := String(tactic_action_ids[tactic])", "  if not utility_ai.has_action(action_id): invalid.append(action_id)", " return invalid",
+   "func adjust_utility_score(action_id: StringName, base_score: float) -> float:",
    " var score := clampf(base_score, 0.0, 1.0)",
    " if not recommended_action_id.is_empty() and action_id == recommended_action_id: score = minf(1.0, score + utility_score_boost * confidence)",
    " return score",
@@ -1186,7 +1187,8 @@ function addAdaptiveUtilityBridge(profile) {
    " void OnDisable(){if(controller)controller.CombatAdaptationUpdated-=OnAdaptation;}",
    " void OnAdaptation(string tactic,float level,float pressure){RecommendedTactic=tactic;RecommendedActionId=ResolveAction(tactic);Confidence=tactic==\"observe\"?0f:1f;DifficultyLevel=Mathf.Clamp(level,.65f,1.15f);PressureBudget=Mathf.Clamp(pressure,.55f,1.12f);RecommendationUpdated?.Invoke(RecommendedTactic,RecommendedActionId,Confidence,DifficultyLevel,PressureBudget);}",
    " string ResolveAction(string tactic){if(mappings!=null)foreach(var row in mappings)if(row.tactic==tactic)return row.actionId;return string.Empty;}",
-   " public string[] ValidateActionMappings(ForgeUtilityAI utilityAI){var invalid=new System.Collections.Generic.List<string>();if(utilityAI==null){invalid.Add(\"UtilityAI is null\");return invalid.ToArray();}if(mappings!=null)foreach(var row in mappings)if(!string.IsNullOrWhiteSpace(row.actionId)&&!utilityAI.HasAction(row.actionId))invalid.Add(row.actionId);return invalid.ToArray();}",\n   " public float AdjustUtilityScore(string actionId,float baseScore){float score=Mathf.Clamp01(baseScore);return !string.IsNullOrEmpty(RecommendedActionId)&&actionId==RecommendedActionId?Mathf.Min(1f,score+utilityScoreBoost*Confidence):score;}",
+   " public string[] ValidateActionMappings(ForgeUtilityAI utilityAI){var invalid=new System.Collections.Generic.List<string>();if(utilityAI==null){invalid.Add(\"UtilityAI is null\");return invalid.ToArray();}if(mappings!=null)foreach(var row in mappings)if(!string.IsNullOrWhiteSpace(row.actionId)&&!utilityAI.HasAction(row.actionId))invalid.Add(row.actionId);return invalid.ToArray();}",
+   " public float AdjustUtilityScore(string actionId,float baseScore){float score=Mathf.Clamp01(baseScore);return !string.IsNullOrEmpty(RecommendedActionId)&&actionId==RecommendedActionId?Mathf.Min(1f,score+utilityScoreBoost*Confidence):score;}",
    ' public void ClearRecommendation(){RecommendedTactic="observe";RecommendedActionId="";Confidence=0f;DifficultyLevel=1f;PressureBudget=1f;}',
    "}"
   ].join("\n") + "\n";
