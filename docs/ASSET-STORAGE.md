@@ -54,6 +54,16 @@ The single-request upload API accepts up to 32 MiB per file per call. Larger fil
 The batch operation validates all selected objects and destinations before committing. It creates one Git tree and one commit for the whole batch, including the updated integrity manifest; if validation or object retrieval fails, the project branch is not advanced. When a later engine workflow checks out the project, a shared pre-build step verifies every manifest path, size, and SHA-256 before tests or packaging. Projects without a FORGE asset manifest are unaffected. Unreferenced Git blobs may exist if GitHub accepts some blob uploads but a later API operation fails; they are not reachable from the project branch. The operation does not create an R2 bucket, change billing, start a build, or delete the source R2 objects.
 
 
+## Scene and Prefab production tools
+
+Every generated native Godot and Unity project now includes an engine-native scene workflow and a `FORGE-SCENE-PIPELINE.md` guide.
+
+- Godot includes `scripts/editor/forge_scene_tools.gd`, an EditorScript that creates a uniquely named starter Node2D scene under `scenes/generated`, opens it in the editor, and refreshes `FORGE-SCENE-CATALOG.json` with discovered `.tscn` files and their text-declared `res://` resource references. Run it deliberately from the Godot Script editor; it does not run during project generation.
+- Unity includes `Assets/Editor/ForgeSceneTools.cs` with menu commands to create a new scene under `Assets/Scenes/Generated` and to catalog scenes, prefabs, GUIDs, enabled Build Settings scenes and AssetDatabase dependencies. New scenes are deliberately not added to Build Settings automatically.
+- Both catalog workflows are explicit editor actions. They do not overwrite existing scene files; Unity uses a unique asset path and Godot increments the scene name when a file already exists.
+
+The catalog is an inventory aid, not a full semantic validator. Unity dependency lists are AssetDatabase-derived; Godot references are extracted from text-based scene resources. Neither guarantees that scripts, dynamically loaded assets, serialized object links, lighting, navigation, animation, or runtime scene transitions are correct. Open and inspect the scene in its engine before release.
+
 ## Read-only asset intelligence audit
 
 Every generated Godot and Unity starter now includes `tools/forge_asset_intelligence.py` and a VS Code task named **FORGE: Audit Asset References and Duplicates**. It scans text-based scene/resource references and Unity GUID metadata, reports missing resource paths or GUIDs, lists assets not found in scanned scene/resource references as *possibly unused*, and groups byte-identical assets by SHA-256. It writes `FORGE-ASSET-AUDIT.json` at the project root.
