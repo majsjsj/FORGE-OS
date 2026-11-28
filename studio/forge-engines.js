@@ -172,27 +172,32 @@ class HomeScreen extends StatelessWidget {
  "integration_test/app_test.dart":`import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
 import 'package:${title}/app/app.dart';
+import 'package:${title}/l10n/generated/app_localizations.dart';
 void main() {
   IntegrationTestWidgetsFlutterBinding.ensureInitialized();
   testWidgets('app launches and counter interaction works', (tester) async {
+    final strings = await AppLocalizations.delegate.load(${localeExpr});
     await tester.pumpWidget(const ForgeApp());
-    expect(find.text('Your app starts here'), findsOneWidget);
-    await tester.tap(find.text('Counter: 0'));
+    expect(find.text(strings.welcome), findsOneWidget);
+    expect(find.text(strings.counter(0)), findsOneWidget);
+    await tester.tap(find.text(strings.counter(0)));
     await tester.pump();
-    expect(find.text('Counter: 1'), findsOneWidget);
+    expect(find.text(strings.counter(1)), findsOneWidget);
   });
 }
 `,
  "test/widget_test.dart":`import 'package:flutter_test/flutter_test.dart';
 import 'package:${title}/app/app.dart';
+import 'package:${title}/l10n/generated/app_localizations.dart';
 void main() {
   testWidgets('starter app renders and responds', (tester) async {
+    final strings = await AppLocalizations.delegate.load(${localeExpr});
     await tester.pumpWidget(const ForgeApp());
-    expect(find.text('Your app starts here'), findsOneWidget);
-    expect(find.text('Counter: 0'), findsOneWidget);
-    await tester.tap(find.text('Counter: 0'));
+    expect(find.text(strings.welcome), findsOneWidget);
+    expect(find.text(strings.counter(0)), findsOneWidget);
+    await tester.tap(find.text(strings.counter(0)));
     await tester.pump();
-    expect(find.text('Counter: 1'), findsOneWidget);
+    expect(find.text(strings.counter(1)), findsOneWidget);
   });
 }
 `,
