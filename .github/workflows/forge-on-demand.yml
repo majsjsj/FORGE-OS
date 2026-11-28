@@ -679,6 +679,17 @@ jobs:
           if not (Path.cwd()/p/"project.godot").is_file(): raise SystemExit("project.godot not found")
           PY
           godot --headless --path "$PROJECT_PATH" --editor --import --quit
+      - name: Run native Godot smoke tests when supplied
+        if: inputs.output == 'test'
+        env:
+          PROJECT_PATH: ${{ inputs.project_path }}
+        run: |
+          set -euo pipefail
+          if [ -f "$PROJECT_PATH/tests/run_tests.gd" ]; then
+            godot --headless --path "$PROJECT_PATH" --script res://tests/run_tests.gd
+          else
+            echo "::notice::Godot import validation completed; no tests/run_tests.gd smoke runner was supplied."
+          fi
       - name: Install the matching Godot Android Gradle template
         if: inputs.output == 'aab'
         env:
