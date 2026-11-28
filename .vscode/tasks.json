@@ -1,0 +1,73 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "Flutter: Doctor",
+      "type": "shell",
+      "command": "flutter doctor -v",
+      "problemMatcher": []
+    },
+    {
+      "label": "Flutter: Pub Get",
+      "type": "shell",
+      "command": "flutter pub get",
+      "group": "build",
+      "problemMatcher": []
+    },
+    {
+      "label": "Flutter: Analyze",
+      "type": "shell",
+      "command": "flutter analyze --no-fatal-infos",
+      "group": "test",
+      "problemMatcher": []
+    },
+    {
+      "label": "Flutter: Test",
+      "type": "shell",
+      "command": "flutter test",
+      "group": "test",
+      "problemMatcher": []
+    },
+    {
+      "label": "Flutter: Run Web (Chrome)",
+      "type": "shell",
+      "command": "flutter run -d web-server --web-hostname 0.0.0.0 --web-port 8080",
+      "problemMatcher": []
+    },
+    {
+      "label": "Flutter: Build Web",
+      "type": "shell",
+      "command": "flutter build web --release",
+      "group": "build",
+      "problemMatcher": []
+    },
+    {
+      "label": "Flutter: Build Android APK",
+      "type": "shell",
+      "command": "flutter build apk --release",
+      "group": "build",
+      "problemMatcher": []
+    },
+    {
+      "label": "Flutter: Build Android AAB",
+      "type": "shell",
+      "command": "flutter build appbundle --release",
+      "group": "build",
+      "problemMatcher": []
+    },
+    {
+      "label": "Flutter: Build Linux",
+      "type": "shell",
+      "command": "flutter build linux --release",
+      "group": "build",
+      "problemMatcher": []
+    },
+    {
+      "label": "FORGE: Preview Studio",
+      "type": "shell",
+      "command": "python -m http.server 3000",
+      "problemMatcher": [],
+      "isBackground": true
+    }
+  ]
+}
