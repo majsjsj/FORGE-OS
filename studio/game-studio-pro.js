@@ -64,7 +64,8 @@ function render(root){
   function refresh(){remote.hidden=source.value!=="committed";if(source.value==="local")local();else if(source.value==="committed")remotePreview();else{frame.src="https://majsjsj.github.io/FORGE-OS/game-preview/";$("gpsPreviewAddress").textContent="LATEST PUBLISHED WEB GAME";status.textContent="آخر لعبة Web منشورة؛ قد تكون الصفحة فارغة إذا لم يوجد نشر."}}
   source.onchange=refresh;$("gpsRefresh").onclick=refresh;root.querySelectorAll("[data-gps-size]").forEach(b=>b.onclick=()=>setSize(b.dataset.gpsSize));window.addEventListener("forge-preview-updated",()=>{if(source.value==="local"&&root.isConnected)local()});refresh();setSize(previewSize);
  }
-\n function renderTech(){const a=architecture();$("gpsTech").innerHTML='<h3>'+esc(a.engine)+'</h3><p>'+esc(a.implementationNote)+'</p><h4>Project structure</h4><ul>'+a.projectStructure.map(x=>'<li><code>'+esc(x)+'</code></li>').join("")+'</ul><h4>Core systems</h4><ul>'+a.recommendedSystems.map(x=>'<li>'+esc(x)+'</li>').join("")+'</ul><p>'+esc(a.rendering)+'</p>'}
+
+ function renderTech(){const a=architecture();$("gpsTech").innerHTML='<h3>'+esc(a.engine)+'</h3><p>'+esc(a.implementationNote)+'</p><h4>Project structure</h4><ul>'+a.projectStructure.map(x=>'<li><code>'+esc(x)+'</code></li>').join("")+'</ul><h4>Core systems</h4><ul>'+a.recommendedSystems.map(x=>'<li>'+esc(x)+'</li>').join("")+'</ul><p>'+esc(a.rendering)+'</p>'}
  function renderQa(){$("gpsQa").innerHTML='<h3>Release gates</h3><ol>'+makeSpec().qa.gates.map(x=>'<li>'+esc(x)+'</li>').join("")+'</ol>'}
  function generate(){const spec=makeSpec();$("gpsOutput").textContent=JSON.stringify(spec,null,2);download("forge-game-production-spec.json",JSON.stringify(spec,null,2),"application/json");}
  $("gpsSpec").onclick=generate;$("gpsMd").onclick=()=>download("game-design-brief.md",markdown(makeSpec()),"text/markdown;charset=utf-8");
