@@ -143,11 +143,9 @@ class LocalHomeRepository implements HomeRepository {
  "lib/features/home/presentation/home_screen.dart":`import 'package:flutter/material.dart';
 import 'package:${title}/l10n/generated/app_localizations.dart';
 import '../../../core/state/app_controller.dart';
-import '../data/home_repository.dart';
 class HomeScreen extends StatelessWidget {
-  HomeScreen({super.key, required this.controller});
+  const HomeScreen({super.key, required this.controller});
   final AppController controller;
-  final HomeRepository repository = LocalHomeRepository();
   @override
   Widget build(BuildContext context) => Scaffold(
     appBar: AppBar(title: const Text(${dartTitle}), actions: [
