@@ -1341,6 +1341,14 @@ async function callTool(name, args, env) {
       if (!qualitySignals.tests) add("warning", "flutter_tests_missing", "No Flutter test files were found; add widget/unit tests before release.");
       if (!has(".vscode/tasks.json")) add("info", "flutter_ide_tasks_missing", "No project-level VS Code tasks were found; use the repository Dev Container tasks or add .vscode/tasks.json.");
       if (!has("analysis_options.yaml")) add("warning", "flutter_analysis_options_missing", "analysis_options.yaml is missing; add a lint baseline.");
+      const arbFiles = [...paths].filter(path => path.startsWith("lib/l10n/") && path.endsWith(".arb"));
+      qualitySignals.flutter_locales = arbFiles.length;
+      if (arbFiles.length && !has("l10n.yaml")) add("warning", "flutter_l10n_config_missing", "ARB localization files exist but l10n.yaml is missing.");
+      if (has("l10n.yaml") && !arbFiles.length) add("warning", "flutter_arb_files_missing", "l10n.yaml exists but no ARB translation files were found.");
+      if (!has("integration_test/app_test.dart")) add("info", "flutter_integration_test_missing", "No integration_test/app_test.dart was found; add device-level smoke coverage.");
+      const ideFiles = [".vscode/settings.json", ".vscode/launch.json", ".vscode/tasks.json"].filter(has);
+      qualitySignals.flutter_vscode_configs = ideFiles.length;
+      if (ideFiles.length < 3) add("info", "flutter_vscode_config_incomplete", "VS Code workspace settings, launch profiles and tasks are not all present.");
       const platformFolders = ["android", "ios", "web", "windows", "macos", "linux"].filter(folder =>
         [...paths].some(path => path.startsWith(folder + "/"))
       );
