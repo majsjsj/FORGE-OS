@@ -142,3 +142,16 @@ The streamers currently instantiate and unload chunks but do not pool objects, s
 Native templates now include Godot MultiMesh foliage scatter and Unity GPU-instanced foliage scatter (batches up to 1023), with deterministic seeds, ground raycasts and slope filtering. `ForgeBiomeClassifier` supplies starter height/slope/moisture rules for water, snow, desert, forest and grassland. `FORGE-BIOME-PROFILE.json` records the initial thresholds and density defaults.
 
 For 2D projects, Godot `ForgeTileWorldBuilder` fills a TileMapLayer from configured source/atlas coordinates; Unity `ForgeTileWorldBuilder` fills a Tilemap from assigned Tile assets. These are grid-generation foundations, not interactive paint editors or advanced autotiling. Foliage requires authored meshes/materials and terrain colliders; biome rules require measured terrain inputs and authored material/asset sets. Roads, rivers, sculpting brushes, wind shaders and automatic LOD generation are not included in this slice.
+
+
+## World Level Design: paths, sculpting data and biome regions
+
+Native Godot and Unity game starters now include three additional world-authoring foundations:
+
+- **Road/river path ribbons:** Godot `ForgePathRibbon3D` and Unity `ForgePathRibbon` build a two-sided mesh strip from ordered world-space points, with width, UV progression, vertical offset and optional closure. Assign authored road/river materials. Terrain conformance, colliders, navigation, spline editing, water simulation and terrain carving remain separate tasks.
+- **Terrain sculpting data:** `ForgeTerrainSculpt` applies bounded raise/lower/smooth brushes to caller-owned height arrays. Godot accepts a flat `PackedFloat32Array` plus resolution; Unity accepts a `float[,]` height grid. It returns modified data and deliberately does not mutate TerrainData or generated terrain automatically. The caller must handle normalized height ranges, terrain scale, persistence and undo/history.
+- **Biome region masks:** `ForgeBiomeRegions` tests XZ points against ordered polygon regions and returns the first matching biome ID. `FORGE-WORLD-REGIONS.json` records the authoring contract. Polygon priority, valid non-self-intersecting geometry and material/foliage bindings must be authored.
+
+The generated `FORGE-WORLD-LOD-PROFILE.json` records near/mid/far/cull distances, visibility and chunk budgets, and engine-specific configuration guidance. These are configuration targets, not generated LOD meshes or measured performance results. Configure actual Unity LODGroups or Godot visibility ranges/mesh LOD resources, and bake/verify occlusion in the engine.
+
+This slice does not claim a visual terrain brush editor, spline editor, automatic road/river terrain carving, volumetric cloud simulation, occlusion baking, automatic LOD generation or a live world-composition viewport. The helpers are source-generated only; engine import, compilation, visual review and performance profiling remain deferred to final QA.
