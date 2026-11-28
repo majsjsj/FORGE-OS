@@ -238,3 +238,10 @@ The native starters now include dimension-specific `ForgeNoiseEmitter2D/3D` comp
 
 
 Enemy controllers are now wired to their sibling `ForgeAIMemory2D/3D` component: while a target is visible, they refresh its last-known position and confidence automatically. Noise emitters update that same memory from world events. This wiring records information but deliberately does not change the existing return-home behavior; designers must add an investigation state/waypoint policy if the enemy should physically search the last-known location.
+
+
+## Investigation AI and behavior-tree runtime
+
+The native Godot/Unity starters now generate dimension-specific investigation drivers. When the attached AI memory reports an actionable last-known position, the driver navigates to that point and then visits a configurable set of nearby search waypoints for a bounded duration. Godot uses NavigationAgent2D/3D; Unity 2D uses Rigidbody2D movement, while Unity 3D uses NavMeshAgent and requires a valid baked NavMesh. The driver clears the memory when its search ends. It is optional and should not compete with another component that also controls the same navigation agent.
+
+The starters also include a compact behavior-tree runtime with Sequence, Selector, Condition, Action and Wait nodes, and explicit RUNNING/SUCCESS/FAILURE statuses. Godot nodes use RefCounted and a Dictionary context; Unity nodes are runtime C# objects driven by ForgeBehaviorTreeRunner. This is a reusable execution core, not a visual editor or serialized graph authoring system. Decorators, parallel nodes, visual debugging and editor tooling remain future work.
