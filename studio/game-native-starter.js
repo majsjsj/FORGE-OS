@@ -741,6 +741,86 @@ function addSquadTacticalPosture(profile){
 Object.values(profiles).forEach(addSquadTacticalPosture);
 
 
+
+function addFairDifficultyDirector(profile) {
+ const original = profile.files;
+ profile.files = function(name) {
+  const files = original(name);
+  const gd = (dim) => [
+   'extends Node',
+   'class_name ForgeFairDifficultyDirector' + dim.toUpperCase(),
+   'signal difficulty_changed(level: float, pressure_budget: float, reason: StringName)',
+   '@export_range(0.0, 1.0) var minimum_confidence := 0.35',
+   '@export_range(0.0, 1.0) var target_performance := 0.62',
+   '@export_range(0.0, 1.0) var adjustment_strength := 0.18',
+   '@export_range(0.01, 1.0) var smoothing := 0.12',
+   '@export_range(0.05, 1.0) var minimum_level := 0.65',
+   '@export_range(1.0, 1.5) var maximum_level := 1.15',
+   '@export_range(0.01, 0.5) var hysteresis := 0.06',
+   '@export_range(0.1, 10.0) var update_interval := 2.0',
+   'var difficulty_level := 1.0',
+   'var pressure_budget := 1.0',
+   'var _elapsed := 0.0',
+   'var _last_direction := 0',
+   'func _process(delta: float) -> void:',
+   ' _elapsed += delta',
+   ' if _elapsed < update_interval: return',
+   ' _elapsed = 0.0',
+   'func evaluate(profile: Dictionary, player_health_ratio: float = 1.0, recent_deaths: int = 0) -> Dictionary:',
+   ' var samples := int(profile.get("samples", 0))',
+   ' var confidence := float(profile.get("confidence", 0.0))',
+   ' if samples < 8 or confidence < minimum_confidence: return _result("insufficient_evidence")',
+   ' var dodge := float(profile.get("dodge", 0.0))',
+   ' var block := float(profile.get("block", 0.0))',
+   ' var heal := float(profile.get("heal", 0.0))',
+   ' var retreat := float(profile.get("retreat", 0.0))',
+   ' var performance := clampf(0.55 + float(profile.get("attack", 0.0)) * 0.18 + float(profile.get("approach", 0.0)) * 0.12 - dodge * 0.10 - block * 0.08, 0.0, 1.0)',
+   ' var stress := clampf((1.0 - clampf(player_health_ratio, 0.0, 1.0)) * 0.65 + minf(float(recent_deaths), 3.0) * 0.12, 0.0, 1.0)',
+   ' var error := performance - target_performance',
+   ' var target := clampf(1.0 + error * adjustment_strength - stress * 0.25, minimum_level, maximum_level)',
+   ' var direction := 1 if target > difficulty_level + hysteresis else (-1 if target < difficulty_level - hysteresis else 0)',
+   ' if direction != 0:',
+   '  difficulty_level = lerpf(difficulty_level, target, smoothing)',
+   '  _last_direction = direction',
+   ' pressure_budget = clampf(1.0 + (difficulty_level - 1.0) * 0.7 - stress * 0.35, 0.55, 1.12)',
+   ' difficulty_changed.emit(difficulty_level, pressure_budget, &"performance_and_stress")',
+   ' return _result("adapted")',
+   'func _result(reason: String) -> Dictionary:',
+   ' return {"difficulty_level": difficulty_level, "pressure_budget": pressure_budget, "reason": reason}',
+   'func reset() -> void:',
+   ' difficulty_level = 1.0; pressure_budget = 1.0; _elapsed = 0.0; _last_direction = 0'
+  ].join('\n') + '\n';
+  const cs = (dim) => [
+   'using System;',
+   'using System.Collections.Generic;',
+   'using UnityEngine;',
+   'public sealed class ForgeFairDifficultyDirector' + dim.toUpperCase() + ' : MonoBehaviour {',
+   ' public event Action<float,float,string> DifficultyChanged;',
+   ' [SerializeField,Range(0f,1f)] float minimumConfidence=.35f,targetPerformance=.62f,adjustmentStrength=.18f,smoothing=.12f,hysteresis=.06f;',
+   ' [SerializeField,Range(.05f,1f)] float minimumLevel=.65f;',
+   ' [SerializeField,Range(1f,1.5f)] float maximumLevel=1.15f;',
+   ' [SerializeField,Min(.1f)] float updateInterval=2f;',
+   ' public float DifficultyLevel {get;private set;}=1f;',
+   ' public float PressureBudget {get;private set;}=1f;',
+   ' float elapsed;',
+   ' void Update(){elapsed+=Time.deltaTime;if(elapsed>=updateInterval)elapsed=0f;}',
+   ' public (float difficulty,float pressure,string reason) Evaluate(IReadOnlyDictionary<string,float> p,float playerHealthRatio=1f,int recentDeaths=0){if(p==null||!p.ContainsKey("samples")||p["samples"]<8||!p.ContainsKey("confidence")||p["confidence"]<minimumConfidence)return (DifficultyLevel,PressureBudget,"insufficient_evidence");float dodge=Get(p,"dodge"),block=Get(p,"block");float performance=Mathf.Clamp(.55f+Get(p,"attack")*.18f+Get(p,"approach")*.12f-dodge*.10f-block*.08f,0f,1f);float stress=Mathf.Clamp01((1f-Mathf.Clamp01(playerHealthRatio))*.65f+Mathf.Min(Mathf.Max(0,recentDeaths),3)*.12f);float target=Mathf.Clamp(1f+(performance-targetPerformance)*adjustmentStrength-stress*.25f,minimumLevel,maximumLevel);if(target>DifficultyLevel+hysteresis||target<DifficultyLevel-hysteresis)DifficultyLevel=Mathf.Lerp(DifficultyLevel,target,smoothing);PressureBudget=Mathf.Clamp(1f+(DifficultyLevel-1f)*.7f-stress*.35f,.55f,1.12f);DifficultyChanged?.Invoke(DifficultyLevel,PressureBudget,"performance_and_stress");return (DifficultyLevel,PressureBudget,"adapted");}',
+   ' static float Get(IReadOnlyDictionary<string,float> p,string key)=>p!=null&&p.TryGetValue(key,out float v)?Mathf.Clamp01(v):0f;',
+   ' public void Reset(){DifficultyLevel=1f;PressureBudget=1f;elapsed=0f;}',
+   '}'
+  ].join('\n') + '\n';
+  for (const dim of ['2d','3d']) {
+   files['scripts/ai/forge_fair_difficulty_director_'+dim+'.gd'] = gd(dim);
+   files['Assets/Scripts/AI/ForgeFairDifficultyDirector'+dim.toUpperCase()+'.cs'] = cs(dim);
+  }
+  const manifest = JSON.parse(files['FORGE-AI-PROFILE.json']);
+  manifest.fair_difficulty_director = {minimum_behavior_samples:8,minimum_confidence:0.35,base_level:1.0,level_bounds:[0.65,1.15],pressure_budget_bounds:[0.55,1.12],smoothing:true,hysteresis:true,player_health_and_death_stress:true,automatic_damage_scaling:false,automatic_spawn_scaling:false};
+  files['FORGE-AI-PROFILE.json'] = JSON.stringify(manifest,null,2) + '\n';
+  files['FORGE-AI-SYSTEMS.md'] += '\n\n## Fair adaptive difficulty director\n\nForgeFairDifficultyDirector2D/3D consumes the behavior analyzer profile plus caller-supplied player health and recent-death count. It waits for at least eight observations and sufficient confidence, then computes a bounded difficulty level and pressure budget with smoothing and hysteresis. Values remain within conservative configurable bounds; low health/death stress reduces pressure. The director emits recommendations only: it does not silently change damage, enemy health, spawn counts, input timing or accessibility settings. Game code must apply the pressure budget to authored encounter controls and provide a clear player-facing difficulty option.\n';
+  return files;
+ };
+}
+Object.values(profiles).forEach(addFairDifficultyDirector);
 function addAdaptivePlayerIntelligence(profile) {
  const original = profile.files;
  profile.files = function(name) {
