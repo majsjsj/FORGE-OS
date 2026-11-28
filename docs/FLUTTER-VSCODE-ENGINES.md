@@ -1,23 +1,46 @@
 # FORGE Flutter and VS Code Engines
 
-## Flutter Engine
+## One Flutter Engine
 
-The Studio exposes one Flutter Engine for a single Flutter project targeting selected platforms (Android, iOS, Web, Windows, macOS, and Linux). The configuration panel captures app identity, organization ID, platforms, locale, Material 3 color theme, backend choice, authentication, payment provider choice, and requested features.
+FORGE maintains one Flutter Engine and one Flutter project per app. The generator creates a downloadable source ZIP with:
 
-The browser-side starter generator creates a ZIP containing:
-- `pubspec.yaml` with Flutter, Flutter localization, Material icons, and lint/test dependencies.
-- `lib/main.dart` with a Material 3 app shell and localized locale configuration.
-- `test/widget_test.dart` starter widget test.
-- `analysis_options.yaml`, `.gitignore`, README, and `FORGE_PROJECT_SPEC.json`.
+- A valid Dart MaterialApp starter, Material 3 theme and selected locale (English, Arabic, or Arabic-Egypt).
+- A validated Dart package identifier, pubspec.yaml, Flutter localization, lint configuration and a widget smoke test.
+- .vscode workspace settings, Dart/Flutter extension recommendations, launch profiles and runnable tasks.
+- A project specification that records the requested platforms, identity, backend/auth/payment choices and explicit verification status.
 
-The ZIP is a source starter, not a completed application. It must be opened with a compatible Flutter SDK, then dependencies fetched and `flutter analyze` / `flutter test` run. Native platform folders, signing, plugins, backend services, payment SDKs, production auth, and release builds require implementation and platform toolchains. Payment credentials are not generated or embedded; live payment actions are not performed.
+The generated archive is a real source project, not a finished production app. The user/agent generates native platform folders using Flutter CLI and then implements the product-specific screens, domain logic, persistence, API, authentication, payments, permissions, privacy, accessibility and release configuration. The generator does not invent backend credentials or claim that a selected payment provider has been integrated.
 
-## VS Code Engine
+### Real execution environments
 
-The VS Code Engine is a single IDE integration over the existing Monaco-based browser editor. It adds a project Explorer for the current HTML/CSS/JS workspace, file tabs, project-wide search and replace, a command palette, keyboard shortcut, and links to VS Code Web and GitHub.dev.
+The repository Dev Container installs the same pinned Flutter stable version used by the cloud workflow (3.50.1), Dart, Git and the Flutter/Dart VS Code extensions. Open the repository in GitHub Codespaces or VS Code Dev Containers to get a real VS Code session with terminal, Git, extension host, Dart analyzer and debugger. The container definition includes tasks for flutter doctor, pub get, analyze, test, Web, APK, AAB and Linux builds.
 
-Monaco is the editor component also used by VS Code; this browser panel is not the full VS Code application. It does not claim to provide a real OS terminal, extension host, language server, debugger, local Git process, or Flutter SDK. Those capabilities require a supported remote development environment or a full VS Code installation.
+Android SDK/platform packages and Android license acceptance are separate setup requirements in an interactive developer environment. iOS/macOS builds require macOS with Xcode; Windows builds require Windows. A Linux Codespace cannot provide an iOS simulator or Windows toolchain.
+
+### FORGE cloud build support
+
+| Output | Real command | Artifact |
+|---|---|---|
+| Test | flutter pub get, flutter analyze, flutter test when tests exist | Logs/test result |
+| APK | flutter build apk --release | Android APK |
+| AAB | flutter build appbundle --release | Android App Bundle |
+| Web | flutter build web --release | Deployable build/web |
+| Linux | flutter build linux --release | Linux release bundle |
+
+Every successful build artifact includes a SHA-256 integrity manifest. A workflow dispatch consumes GitHub Actions quota. Dispatch is not automatic; the user must explicitly request the specific test/build, and the run and artifact must be inspected before reporting success. Signing secrets are required where applicable and must never be committed into source.
+
+## One VS Code Engine
+
+FORGE has one IDE engine with two clearly separated surfaces:
+
+1. **Embedded Studio editor:** Monaco for editing the current browser workspace, local drafts, live preview and lightweight project search/replace. It is not the full VS Code application and does not fake an OS terminal or debugger.
+2. **Full remote IDE:** the repository Dev Container can be opened in GitHub Codespaces or a local VS Code Dev Containers installation. This is the actual VS Code workbench with Explorer, tabs, command palette, integrated terminal, Git, extensions, language services, Flutter/Dart debugging, tasks and launch configurations.
+
+The Codespaces link is user-triggered. Creating a Codespace provisions remote compute and may consume the user's included quota or incur charges depending on their GitHub plan and settings. FORGE never creates one automatically. GitHub.dev and vscode.dev are lightweight browser editors and do not replace Codespaces when a terminal, debugger or full extension host is required.
 
 ## Verification boundaries
 
-Static JavaScript parsing and browser-side ZIP structure checks can validate the generator code and package container. They do not replace running Flutter SDK, analyzer, widget tests, native builds, emulators, or device tests.
+- JavaScript syntax was checked after the generator changes.
+- The generator's ZIP structure must be validated independently; ZIP creation does not mean the Flutter SDK has compiled the project.
+- No Flutter SDK command, analyzer, widget test, emulator, device build or Codespaces session is claimed as run unless a corresponding execution log is available.
+- No GitHub Actions workflow was dispatched, no Codespace was created, and no paid service was activated during this change.
