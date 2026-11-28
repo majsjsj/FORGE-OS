@@ -83,12 +83,12 @@ FORGE Flutter Engine starter.
 
 ## Run
 1. Install Flutter 3.50.1 stable and the platform toolchains required by your target.
-2. Generate native platform folders once: `flutter create --platforms=android,ios,web,windows,macos,linux --org ${org} .` (iOS/macOS builds require macOS).
-3. Run `flutter pub get`.
-4. Run `flutter analyze --no-fatal-infos`.
-5. Run `flutter test`.
-6. Run `flutter run -d chrome` for Web, or `flutter run` for a connected device.
-7. Release builds: `flutter build web --release`, `flutter build apk --release`, `flutter build appbundle --release`, or `flutter build linux --release`.
+2. Generate native platform folders once: \`flutter create --platforms=android,ios,web,windows,macos,linux --org ${org} .\` (iOS/macOS builds require macOS).
+3. Run \`flutter pub get\`.
+4. Run \`flutter analyze --no-fatal-infos\`.
+5. Run \`flutter test\`.
+6. Run \`flutter run -d chrome\` for Web, or \`flutter run\` for a connected device.
+7. Release builds: \`flutter build web --release\`, \`flutter build apk --release\`, \`flutter build appbundle --release\`, or \`flutter build linux --release\`.
 
 The generated archive is an executable starter source project, not a completed production product. Implement and test requested backend, auth, payment provider SDKs, data models, signing, privacy and platform-specific setup before release. The FORGE cloud workflow supports test, APK, AAB, Web and Linux; iOS/macOS/Windows require the corresponding host runner.
 `;
