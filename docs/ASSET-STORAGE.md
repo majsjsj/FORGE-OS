@@ -128,3 +128,10 @@ These are lightweight sequencer and facial-control foundations, not a replacemen
 Native game templates now include analytic two-bone IK helpers (`ForgeTwoBoneIK`), ground-raycast foot placement (`ForgeFootPlacement`) and a viseme input driver (`ForgeVisemeDriver`) for Godot and Unity. The IK solver requires correctly assigned upper/lower/end-effector joints, target and pole; foot placement requires configured ray origins and collision masks. `FORGE-RETARGET-PROFILE.json` provides a source/target bone map and validation gates for hierarchy, rest pose, scale, twist and root motion.
 
 These are foundational helpers, not a full-body IK package, automatic clip retargeter, stride-warping/foot-lock system, phoneme recognizer or audio-to-lip-sync engine. Viseme weights must be supplied by an authored phoneme timeline or external speech pipeline and mapped to blend shapes present on the character. Validate bone axes, joint limits, collisions and motion on the target engine before release. Engine builds and tests remain deferred to final QA.
+
+
+## Procedural world, terrain streaming and day/night
+
+Native game templates now include Godot `ForgeWorldTerrain3D` (FastNoiseLite mesh generation), Unity `ForgeWorldTerrain` (seeded TerrainData heightmaps), chunk streamers for both engines, and day/night plus fog controllers. `FORGE-WORLD-PROFILE.json` defines chunk radius, creation budgets, terrain defaults and LOD distance targets. Chunk scenes/prefabs and materials must be authored and assigned; collision is opt-in for generated Godot terrain.
+
+The streamers currently instantiate and unload chunks but do not pool objects, stream assets asynchronously, persist world edits or guarantee seamless terrain borders. Day/night and fog are implemented; rain particles, clouds, lightning, wet shaders and audio need authored effects. LOD distances are a contract only: configure Unity LODGroups or Godot visibility/mesh LOD on actual assets. The 3D terrain scripts are included in 2D templates but are not 2D terrain editors; use TileMapLayer/Tilemap chunks there. No engine validation or performance profiling has run; final QA remains deferred.
