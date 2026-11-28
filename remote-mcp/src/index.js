@@ -414,6 +414,19 @@ function validateProjectMemoryTarget(projectPath, branch) {
 
 const TOOLS = [
   {
+    name: "forge_project_resume",
+    description: "Resume an existing FORGE project in one read-only operation. Checks the selected isolated branch, inspects project files, restores FORGE_CONTEXT.md decisions and TODOs, reads the saved plan/task statuses when present, and lists available backups. Call this before continuing work. Does not write, build, delete, or publish.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        project_path: { type: "string", description: "Project directory such as workspace/my-game." },
+        branch: { type: "string", description: "Exact existing forge/projects/ branch." }
+      },
+      required: ["project_path", "branch"],
+      additionalProperties: false
+    }
+  },
+  {
     name: "forge_project_plan_read",
     description: "Read the saved FORGE_PLAN.json roadmap and task statuses from an isolated project branch. Read-only.",
     inputSchema: {
@@ -910,6 +923,34 @@ const TOOLS = [
 ];
 
 async function callTool(name, args, env) {
+  if (name === "forge_project_resume") {
+    const branch = validateProjectBranch(args.branch);
+    if (branch === "main") throw new Error("Resume requires an isolated forge/projects/ branch.");
+    const projectPath = validateWorkspacePath(args.project_path, true);
+    if (projectPath === "workspace") throw new Error("Choose a project directory inside workspace/.");
+    const headSha = await branchHead(env, branch);
+    const inventory = await callTool("forge_project_inspect", { project_path: projectPath, branch }, env);
+    const optionalRead = async name => {
+      try { return await callTool(name, { project_path: projectPath, branch }, env); }
+      catch (error) {
+        if (String(error?.message || error).includes("GitHub API 404")) return null;
+        throw error;
+      }
+    };
+    const [context, plan, backups] = await Promise.all([
+      optionalRead("forge_project_context_read"),
+      optionalRead("forge_project_plan_read"),
+      callTool("forge_project_backup_list", { branch }, env)
+    ]);
+    return {
+      resumed: true, branch, head_sha: headSha, project_path: projectPath,
+      inventory, saved_context: context, saved_plan: plan,
+      backups,
+      next_step: "Continue from the saved context and TODOs. Inspect relevant files before editing. Preserve existing architecture and never overwrite the original project with a backup restore.",
+      note: "Read-only resume snapshot. No files were changed and no build or test was run."
+    };
+  }
+
   if (name === "forge_project_plan_read") {
     const target = validateProjectMemoryTarget(args.project_path, args.branch);
     const file = await callTool("forge_workspace_read", { path: target.path, branch: target.branch }, env);
