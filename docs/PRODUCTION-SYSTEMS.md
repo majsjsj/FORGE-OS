@@ -51,3 +51,8 @@ Use assembly boundaries, data-driven configuration, deterministic scene/bootstra
 - release_ready: all required gates and human approvals are complete.
 
 Never collapse these states into a generic "done".
+
+## Project Workspace and persistent project context
+The Studio's **PROJECT WORKSPACE** panel reads the public FORGE-OS repository through GitHub's public REST API. It lists existing branches, reads a recursive repository tree, filters files under a validated `workspace/` path, and opens small text files in a text-only viewer. It does not execute project files, render untrusted HTML/SVG, or expose binary/oversized files in the viewer. GitHub API rate limits and truncated trees may limit discovery.
+
+The project context and decision log are stored in browser local storage on that device. **Copy Claude sync request** packages them as `FORGE-PROJECT-CONTEXT.json` for the existing MCP batch-write workflow. This is a handoff only: the user must send it to Claude with FORGE MCP connected; no repository write occurs from the browser. Writes remain restricted to the specified existing `forge/projects/` branch and require the MCP tool's explicit confirmation. The browser explorer is read-only and is not a private-repository credential client.
