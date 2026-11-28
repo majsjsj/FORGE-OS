@@ -166,3 +166,12 @@ Native Godot and Unity starters now also include an environment director and aut
 - **Profiles:** `FORGE-WORLD-ENVIRONMENT.json` and `FORGE-WORLD-COMPOSITION.json` record authored dependencies, placement rules and review gates.
 
 The composition tools require authored assets and carefully placed anchors. They do not infer biome suitability, generate original art, bake occlusion, build navigation, or perform runtime collision/layout optimization. Environment and composition source files are generated into all four native templates, but these 3D helpers are intended for 3D scenes. Engine import, compilation, runtime review and target-device profiling remain deferred to final QA.
+
+
+## Interactive browser World Studio
+
+The Game Lab links to `studio/world-studio.html`, a self-contained browser authoring surface with no engine download or external runtime dependency. It provides a 32×24 top-down planning grid, raise/lower/smooth height brushes, biome painting, road/river path strokes, authored prop markers, deterministic prop scattering, day/time/fog/weather preview controls, undo/redo, browser-local save, validated JSON import, JSON export and PNG preview export.
+
+The exported `forge.world-studio.v1` JSON contains the height grid, biome grid, ordered path points, prop anchors, world seed and environment settings. The importer validates schema, dimensions, numeric height bounds, biome IDs and path/prop bounds before replacing the current in-memory world. The local save is browser-specific; export JSON to move a world between devices or sessions.
+
+**Preview boundary:** this is an interactive 2D planning/paint preview, not a 3D engine viewport. It does not render actual Godot/Unity meshes, terrain collision, navmesh, water simulation, lighting shaders, foliage assets, LOD, occlusion or runtime gameplay. PNG is a visual planning snapshot; JSON is the editable data artifact. The engine-native runtime helpers described above still require explicit integration and engine QA. The World Studio does not upload project data automatically.
