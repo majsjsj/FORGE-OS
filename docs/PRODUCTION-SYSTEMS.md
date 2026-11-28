@@ -29,6 +29,13 @@ Local MCP tool `forge_performance_budget` and remote Claude MCP tool `forge_proj
 ## Release Center
 Local MCP tool `forge_release_readiness` and remote Claude MCP tool `forge_project_release_readiness` read `FORGE-RELEASE.json` and report evidence gates. Start from `templates/production/FORGE-RELEASE.template.json`. Each gate remains `not_run` until actual evidence is reviewed and explicitly recorded as `passed` or `failed`. The tool never builds, signs, uploads or publishes. Publishing, production credentials and deployment require separate human approval.
 
+## Evidence-based task lifecycle
+Remote MCP exposes `forge_project_plan_read`, `forge_project_plan_save` and `forge_project_task_update` for persistent roadmap tracking in `FORGE_PLAN.json`. Updates require the latest plan blob SHA (`expected_sha`) to prevent stale concurrent writes, and every update requires explicit `confirm=true`. Each task retains a bounded status-update history.
+
+A task cannot be marked `completed` unless all declared dependencies are already completed, an acceptance summary is supplied, and at least one evidence path is provided. Each evidence path must point to an existing file inside `workspace/` on the same project branch; the tool reads it and records its Git blob SHA and verification time. This confirms that the referenced file exists and is pinned to a version, not that its contents prove the acceptance claim. The responsible agent must inspect the evidence and judge the acceptance criteria. Reopening or blocking a task clears its previous completion stamp/evidence while retaining the update history. A stale plan SHA is rejected; reread before retrying.
+
+Task status updates do not execute tasks, tests, builds or deployments. Keep the final QA task last and do not mark it complete until actual final QA evidence exists.
+
 ## VS Code
 Use the real VS Code Workbench through local VS Code or Dev Containers/Codespaces for terminal, Git, extension host, debugging and language servers. Monaco is an editor component, not a full VS Code runtime. Workspace quality checks validate tasks, launch profiles, extension recommendations, settings and Dev Container JSON when present.
 
