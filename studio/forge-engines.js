@@ -126,7 +126,7 @@ void main() {
 }
 `,
  "README.md":readme,
- ".gitignore":".dart_tool/\n.packages\n.pub-cache/\n.pub/\nbuild/\n.flutter-plugins\n.flutter-plugins-dependencies\n*.iml\n.idea/\n.vscode/\n",
+ ".gitignore":".dart_tool/\n.packages\n.pub-cache/\n.pub/\nbuild/\n.flutter-plugins\n.flutter-plugins-dependencies\n*.iml\n.idea/\n",
  ".vscode/settings.json":JSON.stringify({"editor.formatOnSave":true,"editor.rulers":[100],"dart.lineLength":100,"files.trimTrailingWhitespace":true},null,2)+"\n",
  ".vscode/extensions.json":JSON.stringify({recommendations:["dart-code.dart-code","dart-code.flutter","usernamehw.errorlens","eamodio.gitlens"]},null,2)+"\n",
  ".vscode/launch.json":JSON.stringify({version:"0.2.0",configurations:[{name:"Flutter",request:"launch",type:"dart",program:"lib/main.dart"},{name:"Flutter Web",request:"launch",type:"dart",program:"lib/main.dart",deviceId:"chrome"}]},null,2)+"\n",
