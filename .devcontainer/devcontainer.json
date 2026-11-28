@@ -1,5 +1,5 @@
 {
-  "name": "FORGE-OS Full VS Code + Flutter Dev Environment",
+  "name": "FORGE-OS Multi-Engine VS Code Workbench",
   "build": {
     "dockerfile": "Dockerfile",
     "args": {
@@ -49,7 +49,17 @@
         "dart.showTodos": true,
         "dart.openDevTools": "flutter",
         "terminal.integrated.scrollback": 10000,
-        "debug.console.fontSize": 13
+        "debug.console.fontSize": 13,
+        "files.associations": {
+          "*.gd": "gdscript",
+          "project.godot": "ini",
+          "*.tscn": "ini",
+          "*.tres": "ini",
+          "*.shader": "shaderlab",
+          "*.compute": "hlsl"
+        },
+        "dotnet.defaultSolution": "**/*.sln",
+        "C_Cpp.default.cppStandard": "c++20"
       },
       "extensions": [
         "dart-code.dart-code",
@@ -76,7 +86,16 @@
         "ms-vscode.cpptools",
         "redhat.java",
         "vscjava.vscode-java-pack",
-        "ms-vscode.hexeditor"
+        "ms-vscode.hexeditor",
+        "geequlim.godot-tools",
+        "ms-dotnettools.csdevkit",
+        "ms-dotnettools.csharp",
+        "visualstudiotoolsforunity.vstuc",
+        "ms-vscode.cpptools-extension-pack",
+        "tamasfe.even-better-toml",
+        "GitHub.vscode-github-actions",
+        "ms-vscode.test-adapter-converter",
+        "hbenl.vscode-test-explorer"
       ]
     }
   },
