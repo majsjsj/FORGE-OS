@@ -324,3 +324,9 @@ Godot and Unity 2D/3D starter profiles include a fair difficulty director that c
 ### Adaptive combat controller integration
 
 The native Godot and Unity 2D/3D templates include a controller that connects behavior-analyzer updates to the adaptive counter-tactic evaluator and fair difficulty director. Game code supplies normalized player health and recent-death count. The controller emits a combined recommendation event containing tactic, difficulty multiplier and pressure budget; it does not execute attacks, change damage, spawn enemies or silently alter game balance. Connect its output to authored Utility AI and encounter-budget systems. Reset clears the connected modules.
+
+
+
+### Adaptive recommendations connected to Utility AI scoring
+
+The generated Godot and Unity 2D/3D profiles now include `ForgeAdaptiveUtilityBridge`. It subscribes to the adaptive combat controller, maps each of the six counter-tactic recommendations to a configurable Utility AI action ID, and exposes a bounded score adjustment plus the recommended difficulty and encounter pressure values. In the scorer callback for a registered action, call `adjust_utility_score(action_id, base_score)` or `AdjustUtilityScore(actionId, baseScore)`; the bridge boosts only the mapped action and never calls its executor. Replace the default IDs (`counter_feint`, `guard_break`, `healing_pressure`, `flank_retreat`, `close_gap`, `maintain_range`) with IDs actually registered by the game. Action scorers must still validate range, line of sight, weapon/resource availability, cooldowns and animation/combat state. The bridge's confidence value is an upstream evidence-gate availability flag, not a calibrated probability. Difficulty and pressure remain recommendations until explicitly applied by game encounter logic. Engine import, compilation and runtime integration remain deferred to final QA.
