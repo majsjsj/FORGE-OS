@@ -213,7 +213,7 @@
     {
       "label": "Godot: Validate Current Project",
       "type": "shell",
-      "command": "if ! command -v godot >/dev/null 2>&1; then echo 'Godot 4 CLI not found. Install Godot 4 and add godot to PATH.'; exit 127; fi; if [ ! -f project.godot ]; then echo 'Open a Godot project root (project.godot missing).'; exit 2; fi; godot --headless --path . --editor --quit",
+      "command": "godot_bin=\"${GODOT_BIN:-$(command -v godot || command -v godot4)}\"; if [ -z \"$godot_bin\" ]; then echo \"Godot 4 CLI not found. Set GODOT_BIN or add godot/godot4 to PATH.\"; exit 127; fi; if [ ! -f project.godot ]; then echo 'Open a Godot project root (project.godot missing).'; exit 2; fi; \"$godot_bin\" --headless --path . --editor --quit",
       "problemMatcher": [],
       "presentation": {
         "reveal": "always",
@@ -224,7 +224,7 @@
     {
       "label": "Godot: Run Current Project",
       "type": "shell",
-      "command": "if ! command -v godot >/dev/null 2>&1; then echo 'Godot 4 CLI not found. Install Godot 4 and add godot to PATH.'; exit 127; fi; godot --path .",
+      "command": "godot_bin=\"${GODOT_BIN:-$(command -v godot || command -v godot4)}\"; if [ -z \"$godot_bin\" ]; then echo \"Godot 4 CLI not found. Set GODOT_BIN or add godot/godot4 to PATH.\"; exit 127; fi; \"$godot_bin\" --path .",
       "problemMatcher": [],
       "presentation": {
         "reveal": "always",
@@ -235,7 +235,7 @@
     {
       "label": "Godot: Headless Smoke Tests",
       "type": "shell",
-      "command": "if ! command -v godot >/dev/null 2>&1; then echo 'Godot 4 CLI not found.'; exit 127; fi; if [ ! -f project.godot ]; then echo 'project.godot missing.'; exit 2; fi; godot --headless --path . --script res://tests/run_tests.gd",
+      "command": "godot_bin=\"${GODOT_BIN:-$(command -v godot || command -v godot4)}\"; if [ -z \"$godot_bin\" ]; then echo \"Godot 4 CLI not found. Set GODOT_BIN or add godot/godot4 to PATH.\"; exit 127; fi; if [ ! -f project.godot ]; then echo 'project.godot missing.'; exit 2; fi; \"$godot_bin\" --headless --path . --script res://tests/run_tests.gd",
       "problemMatcher": [],
       "presentation": {
         "reveal": "always",
@@ -246,7 +246,7 @@
     {
       "label": "Godot: Export Web",
       "type": "shell",
-      "command": "if ! command -v godot >/dev/null 2>&1; then echo 'Godot 4 CLI not found.'; exit 127; fi; mkdir -p build/web; godot --headless --path . --export-release Web build/web/index.html",
+      "command": "godot_bin=\"${GODOT_BIN:-$(command -v godot || command -v godot4)}\"; if [ -z \"$godot_bin\" ]; then echo \"Godot 4 CLI not found. Set GODOT_BIN or add godot/godot4 to PATH.\"; exit 127; fi; mkdir -p build/web; \"$godot_bin\" --headless --path . --export-release Web build/web/index.html",
       "problemMatcher": [],
       "presentation": {
         "reveal": "always",
@@ -257,7 +257,7 @@
     {
       "label": "Godot: Export Linux",
       "type": "shell",
-      "command": "if ! command -v godot >/dev/null 2>&1; then echo 'Godot 4 CLI not found.'; exit 127; fi; mkdir -p build; godot --headless --path . --export-release Linux build/forge-linux.x86_64",
+      "command": "godot_bin=\"${GODOT_BIN:-$(command -v godot || command -v godot4)}\"; if [ -z \"$godot_bin\" ]; then echo \"Godot 4 CLI not found. Set GODOT_BIN or add godot/godot4 to PATH.\"; exit 127; fi; mkdir -p build; \"$godot_bin\" --headless --path . --export-release Linux build/forge-linux.x86_64",
       "problemMatcher": [],
       "presentation": {
         "reveal": "always",
@@ -301,7 +301,7 @@
     {
       "label": "Godot: Export Android APK",
       "type": "shell",
-      "command": "if ! command -v godot >/dev/null 2>&1; then echo 'Godot 4 CLI not found.'; exit 127; fi; mkdir -p build; godot --headless --path . --export-debug Android build/forge-android-debug.apk",
+      "command": "godot_bin=\"${GODOT_BIN:-$(command -v godot || command -v godot4)}\"; if [ -z \"$godot_bin\" ]; then echo \"Godot 4 CLI not found. Set GODOT_BIN or add godot/godot4 to PATH.\"; exit 127; fi; mkdir -p build; \"$godot_bin\" --headless --path . --export-debug Android build/forge-android-debug.apk",
       "group": "build",
       "problemMatcher": [],
       "presentation": {
@@ -313,7 +313,7 @@
     {
       "label": "Godot: Export Android AAB",
       "type": "shell",
-      "command": "if ! command -v godot >/dev/null 2>&1; then echo 'Godot 4 CLI not found.'; exit 127; fi; mkdir -p build; godot --headless --path . --export-release 'Android AAB' build/forge-release.aab",
+      "command": "godot_bin=\"${GODOT_BIN:-$(command -v godot || command -v godot4)}\"; if [ -z \"$godot_bin\" ]; then echo \"Godot 4 CLI not found. Set GODOT_BIN or add godot/godot4 to PATH.\"; exit 127; fi; mkdir -p build; \"$godot_bin\" --headless --path . --export-release 'Android AAB' build/forge-release.aab",
       "group": "build",
       "problemMatcher": [],
       "presentation": {
