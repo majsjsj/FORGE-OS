@@ -269,3 +269,8 @@ Each native game profile now includes a 2D/3D boss phase controller. Feed it a n
 ## Tactical cover query and reservation
 
 All four native profiles now include dimension-specific cover markers and a cover query. Place authored cover markers behind geometry, configure the obstacle collision mask, and call FindCover/find_cover with threat and seeker positions. The query selects the nearest candidate with an obstruction between threat and marker, skipping disabled or already reserved points. Reserve the returned point before sending a navigation destination, then release it when leaving cover. This is a lightweight line-of-sight heuristic: it does not inspect cover height, crouch clearance, destructibility, multiple threat directions, ballistic penetration or navigation reachability. Markers must be placed and reviewed by the level designer.
+
+
+### Optional cover-seeking movement adapters
+
+Optional ForgeCoverSeekDriver2D/3D components now connect cover selection to engine navigation. Assign the threat transform, matching cover query and NavigationAgent; Unity 2D uses Rigidbody2D movement and Unity 3D uses NavMeshAgent. The driver periodically refreshes its selected cover when the threat moves, reserves the point to reduce duplicate assignments, and exposes SetThreat/StopSeeking controls in Unity or stop_seeking in Godot. Put one query component on each agent so reservation ownership remains unique. Cover markers should be non-colliding locator nodes placed behind real obstacle geometry; collision masks must include only intended cover obstacles. These adapters seek a point but do not implement peek/shoot behavior, crouch animation or combat-state arbitration.
