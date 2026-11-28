@@ -12,7 +12,11 @@ function zip(files){
 }
 function flutterFiles(cfg){
  const title=cfg.name.replace(/[^A-Za-z0-9_]/g,"_").replace(/^[^A-Za-z_]/,"app_").toLowerCase()||"forge_app";
- const pkg=cfg.org+"."+title;
+ const org=/^[A-Za-z][A-Za-z0-9_]*(\.[A-Za-z][A-Za-z0-9_]*)+$/.test(cfg.org)?cfg.org:"com.forgeos";
+ const pkg=org+"."+title;
+ const localeExpr=cfg.locale==="ar_EG"?"const Locale('ar', 'EG')":cfg.locale==="ar"?"const Locale('ar')":"const Locale('en')";
+ const dartTitle=JSON.stringify(cfg.name);
+ const yamlDescription=JSON.stringify(cfg.description.replace(/\n/g," ").slice(0,140));
  const features=cfg.features.split(",").map(x=>x.trim()).filter(Boolean);
  const main=`import 'package:flutter/material.dart';\nimport 'package:flutter_localizations/flutter_localizations.dart';
 
@@ -24,14 +28,14 @@ class ForgeApp extends StatelessWidget {
   Widget build(BuildContext context) {
     const seed = Color(0xFF${cfg.color.replace("#","")});
     return MaterialApp(
-      title: '${cfg.name.replace(/'/g,"\\'")}',
+      title: ${dartTitle},
       debugShowCheckedModeBanner: false,
       theme: ThemeData(
         useMaterial3: true,
         colorScheme: ColorScheme.fromSeed(seedColor: seed, brightness: Brightness.${cfg.brightness}),
         fontFamily: null,
       ),
-      locale: const Locale('${cfg.locale}'.split('_')[0], '${cfg.locale}'.contains('_') ? '${cfg.locale}'.split('_')[1] : ''),\n      supportedLocales: const [Locale('en'), Locale('ar'), Locale('ar', 'EG')],\n      localizationsDelegates: GlobalMaterialLocalizations.delegates,
+      locale: ${localeExpr},\n      supportedLocales: const [Locale('en'), Locale('ar'), Locale('ar', 'EG')],\n      localizationsDelegates: GlobalMaterialLocalizations.delegates,
       home: const HomeScreen(),
     );
   }
@@ -46,7 +50,7 @@ class _HomeScreenState extends State<HomeScreen> {
   int _counter = 0;
   @override
   Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: const Text('${cfg.name.replace(/'/g,"\\'")}')),
+    appBar: AppBar(title: const Text(${dartTitle})),
     body: SafeArea(child: Center(child: Padding(
       padding: const EdgeInsets.all(24),
       child: Column(mainAxisSize: MainAxisSize.min, children: [
@@ -73,20 +77,24 @@ FORGE Flutter Engine starter.
 - Backend: ${cfg.backend}
 - Authentication: ${cfg.auth}
 - Payments: ${cfg.payments}
+- Dart package: ${pkg}
+- Flutter SDK: 3.50.1 stable (matches FORGE cloud runner)
 - Planned features: ${features.join(", ")||"Not specified"}
 
 ## Run
-1. Install Flutter SDK (stable channel) and platform toolchains.
-2. Run 'flutter pub get'.
-3. Run 'flutter analyze'.
-4. Run 'flutter test'.
-5. Run 'flutter run'.
+1. Install Flutter 3.50.1 stable and the platform toolchains required by your target.
+2. Generate native platform folders once: `flutter create --platforms=android,ios,web,windows,macos,linux --org ${org} .` (iOS/macOS builds require macOS).
+3. Run `flutter pub get`.
+4. Run `flutter analyze --no-fatal-infos`.
+5. Run `flutter test`.
+6. Run `flutter run -d chrome` for Web, or `flutter run` for a connected device.
+7. Release builds: `flutter build web --release`, `flutter build apk --release`, `flutter build appbundle --release`, or `flutter build linux --release`.
 
-This is a clean starter scaffold, not a finished production app. Backend, auth, payment provider SDKs, signing, and platform-specific setup must be implemented and verified before release.
+The generated archive is an executable starter source project, not a completed production product. Implement and test requested backend, auth, payment provider SDKs, data models, signing, privacy and platform-specific setup before release. The FORGE cloud workflow supports test, APK, AAB, Web and Linux; iOS/macOS/Windows require the corresponding host runner.
 `;
  return {
  "pubspec.yaml":`name: ${title}
-description: ${cfg.description.replace(/\n/g," ").slice(0,140)}
+description: ${yamlDescription}
 publish_to: 'none'
 version: 1.0.0+1
 environment:
@@ -118,7 +126,11 @@ void main() {
 `,
  "README.md":readme,
  ".gitignore":".dart_tool/\n.packages\n.pub-cache/\n.pub/\nbuild/\n.flutter-plugins\n.flutter-plugins-dependencies\n*.iml\n.idea/\n.vscode/\n",
- "FORGE_PROJECT_SPEC.json":JSON.stringify({format:"forge.flutter.project.v1",createdAt:new Date().toISOString(),...cfg,packageName:pkg,features},null,2)
+ ".vscode/settings.json":JSON.stringify({"editor.formatOnSave":true,"editor.rulers":[100],"dart.lineLength":100,"files.trimTrailingWhitespace":true},null,2)+"\n",
+ ".vscode/extensions.json":JSON.stringify({recommendations:["dart-code.dart-code","dart-code.flutter","usernamehw.errorlens","eamodio.gitlens"]},null,2)+"\n",
+ ".vscode/launch.json":JSON.stringify({version:"0.2.0",configurations:[{name:"Flutter",request:"launch",type:"dart",program:"lib/main.dart"},{name:"Flutter Web",request:"launch",type:"dart",program:"lib/main.dart",deviceId:"chrome"}]},null,2)+"\n",
+ ".vscode/tasks.json":JSON.stringify({version:"2.0.0",tasks:[{label:"Flutter: Pub Get",type:"shell",command:"flutter pub get",problemMatcher:[]},{label:"Flutter: Analyze",type:"shell",command:"flutter analyze --no-fatal-infos",problemMatcher:[]},{label:"Flutter: Test",type:"shell",command:"flutter test",problemMatcher:[]},{label:"Flutter: Build Web",type:"shell",command:"flutter build web --release",problemMatcher:[]},{label:"Flutter: Build APK",type:"shell",command:"flutter build apk --release",problemMatcher:[]},{label:"Flutter: Build AAB",type:"shell",command:"flutter build appbundle --release",problemMatcher:[]}]},null,2)+"\n",
+ "FORGE_PROJECT_SPEC.json":JSON.stringify({format:"forge.flutter.project.v2",createdAt:new Date().toISOString(),...cfg,organization:org,packageName:pkg,features,verification:{sdkTarget:"3.50.1",analyze:"not_run",tests:"not_run",nativeBuilds:"not_run"}},null,2)
  };
 }
 function flutterPanel(root){
