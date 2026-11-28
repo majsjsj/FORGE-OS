@@ -193,3 +193,10 @@ The same import contract supports 2D world projects. Godot's `apply_biome_tiles`
 
 
 World Studio also includes a planning-data validation action that exports `FORGE-WORLD-VALIDATION.json`. It checks normalized terrain values, path structure and bounds, road points crossing painted water, prop bounds/overlaps, spawn-marker presence, and basic path/prop count warnings. Its result is a planning audit only: it cannot verify engine colliders, navigation, visual intersections, imported materials or target-device performance.
+
+
+## Native gameplay foundation systems
+
+Godot and Unity native game starters now include reusable gameplay modules for stack-aware inventory, data-driven quest objectives, authored dialogue sequences, damage/health, camera-forward raycast combat, interactables and checkpoints/respawn. The generated `FORGE-GAMEPLAY-PROFILE.json` records the available systems and production gates.
+
+These modules are foundational code, not a finished game loop. Item databases, inventory/equipment UI, quest graph authoring, rewards/prerequisites, dialogue localization/voice sync, hitbox/animation timing, team/faction rules, multiplayer authority, anti-cheat, save migration and gameplay balance remain project-specific. Connect the systems to the selected game's save architecture and validate them in-engine before release.
