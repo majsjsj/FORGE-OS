@@ -7,7 +7,7 @@ const defaults={hook:"",playerFantasy:"",signatureMechanic:"",emotion:"",difficu
 let state={...defaults};
 try{state={...defaults,...JSON.parse(localStorage.getItem(KEY)||"{}")}}catch{}
 let lastPlan=null;
-function getProject(){const p={};document.querySelectorAll("#forgeFeatureModal [data-field]").forEach(x=>p[x.dataset.field]=x.value);return p}
+function getProject(){const p={};document.querySelectorAll(".gps-shell [data-field]").forEach(x=>p[x.dataset.field]=x.value);return p}
 function directorMarkup(){return `
 <section class="gps-pane" data-pane="director" hidden>
  <div class="gps-director-intro"><b>AI GAME DIRECTOR</b><span>حوّل الفكرة إلى خطة إخراج وإنتاج قابلة للتنفيذ</span></div>
