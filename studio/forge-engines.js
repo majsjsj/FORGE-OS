@@ -17,6 +17,7 @@ function flutterFiles(cfg){
  const localeExpr=cfg.locale==="ar_EG"?"const Locale('ar', 'EG')":cfg.locale==="ar"?"const Locale('ar')":"const Locale('en')";
  const dartTitle=JSON.stringify(cfg.name);
  const yamlDescription=JSON.stringify(cfg.description.replace(/\n/g," ").slice(0,140));
+ const platformArgs=cfg.platforms.map(x=>({Android:"android",iOS:"ios",Web:"web",Windows:"windows",macOS:"macos",Linux:"linux"}[x])).filter(Boolean).join(",")||"android,web";
  const features=cfg.features.split(",").map(x=>x.trim()).filter(Boolean);
  const main=`import 'package:flutter/material.dart';\nimport 'package:flutter_localizations/flutter_localizations.dart';
 
@@ -83,7 +84,7 @@ FORGE Flutter Engine starter.
 
 ## Run
 1. Install Flutter 3.50.1 stable and the platform toolchains required by your target.
-2. Generate native platform folders once: \`flutter create --platforms=android,ios,web,windows,macos,linux --org ${org} .\` (iOS/macOS builds require macOS).
+2. Generate native platform folders once: \`flutter create --platforms=${platformArgs} --org ${org} .\` (iOS/macOS builds require macOS).
 3. Run \`flutter pub get\`.
 4. Run \`flutter analyze --no-fatal-infos\`.
 5. Run \`flutter test\`.
@@ -129,7 +130,7 @@ void main() {
  ".vscode/settings.json":JSON.stringify({"editor.formatOnSave":true,"editor.rulers":[100],"dart.lineLength":100,"files.trimTrailingWhitespace":true},null,2)+"\n",
  ".vscode/extensions.json":JSON.stringify({recommendations:["dart-code.dart-code","dart-code.flutter","usernamehw.errorlens","eamodio.gitlens"]},null,2)+"\n",
  ".vscode/launch.json":JSON.stringify({version:"0.2.0",configurations:[{name:"Flutter",request:"launch",type:"dart",program:"lib/main.dart"},{name:"Flutter Web",request:"launch",type:"dart",program:"lib/main.dart",deviceId:"chrome"}]},null,2)+"\n",
- ".vscode/tasks.json":JSON.stringify({version:"2.0.0",tasks:[{label:"Flutter: Pub Get",type:"shell",command:"flutter pub get",problemMatcher:[]},{label:"Flutter: Analyze",type:"shell",command:"flutter analyze --no-fatal-infos",problemMatcher:[]},{label:"Flutter: Test",type:"shell",command:"flutter test",problemMatcher:[]},{label:"Flutter: Build Web",type:"shell",command:"flutter build web --release",problemMatcher:[]},{label:"Flutter: Build APK",type:"shell",command:"flutter build apk --release",problemMatcher:[]},{label:"Flutter: Build AAB",type:"shell",command:"flutter build appbundle --release",problemMatcher:[]}]},null,2)+"\n",
+ ".vscode/tasks.json":JSON.stringify({version:"2.0.0",tasks:[{label:"Flutter: Pub Get",type:"shell",command:"flutter pub get",problemMatcher:[]},{label:"Flutter: Analyze",type:"shell",command:"flutter analyze --no-fatal-infos",problemMatcher:[]},{label:"Flutter: Test",type:"shell",command:"flutter test",problemMatcher:[]},{label:"Flutter: Build Web",type:"shell",command:"flutter build web --release",problemMatcher:[]},{label:"Flutter: Build APK",type:"shell",command:"flutter build apk --release",problemMatcher:[]},{label:"Flutter: Build AAB",type:"shell",command:"flutter build appbundle --release",problemMatcher:[]},{label:"Flutter: Build Linux",type:"shell",command:"flutter build linux --release",problemMatcher:[]}]},null,2)+"\n",
  "FORGE_PROJECT_SPEC.json":JSON.stringify({format:"forge.flutter.project.v2",createdAt:new Date().toISOString(),...cfg,organization:org,packageName:pkg,features,verification:{sdkTarget:"3.50.1",analyze:"not_run",tests:"not_run",nativeBuilds:"not_run"}},null,2)
  };
 }
