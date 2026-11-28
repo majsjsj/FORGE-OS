@@ -210,3 +210,10 @@ The gameplay package also includes dedicated 2D adapters: Godot `ForgeCombat2D`,
 All four native game starter profiles now include engine-native foundations for bounded object pooling, music/SFX playback and an explicit Boot → Menu → Playing → Paused/GameOver state machine. The pool tracks leased instances and guards duplicate release; audio directors provide music fades and one-shot playback; game-flow managers reject invalid state transitions and coordinate engine pause state.
 
 These modules still require project-specific reset hooks for pooled gameplay objects, authored audio assets and mixer/bus routing, pause-safe UI processing, scene-transition ownership, and target-device profiling. Unity's current one-shot SFX helper creates transient AudioSources; use a dedicated pooled voice system for high-frequency effects. No adaptive music, full mixer UI, global event bus or multiplayer authority is implied.
+
+
+## Native AI and navigation foundations
+
+All four native game starter profiles now include a 2D- or 3D-specific enemy controller with Patrol, Chase, Attack and Return states, configurable detection/attack radii, cooldowns, state events and attack-request events. Godot profiles include optional NavigationAgent2D/3D movement and separate perception components with target-acquired/lost signals and optional line-of-sight raycasts. Unity 3D uses NavMeshAgent and requires an authored/baked NavMesh; Unity 2D uses direct Rigidbody2D steering with authored patrol waypoints and does not claim to provide a 2D NavMesh.
+
+Connect the enemy's attack event to the combat/damage modules, add player actors to the configured Godot group or Unity Player tag, set collision layers and sight masks, assign patrol points and bake navigation data. Animation, audio, hearing, cover, squad coordination, behavior trees, tactical planning, perception memory, difficulty adaptation and multiplayer authority are not generated. Profile agent counts and sensing costs on target devices before release.
