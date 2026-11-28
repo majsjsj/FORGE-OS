@@ -294,3 +294,8 @@ Godot and Unity starter generation now includes Inverter, bounded RepeatUntilSuc
 ### Squad tactical posture evaluator
 
 Godot and Unity native starters now include ForgeSquadTacticalEvaluator. It scores Balanced, Retreat, Hold and Aggressive postures from normalized average health, ammunition, squad strength, threat strength, nearby allies, cover availability and threat distance. The selected posture can be applied to the matching squad coordinator with set_tactical_posture/SetTacticalPosture, adjusting formation spacing. Game code must collect and refresh these context values; the evaluator does not inspect character components, automatically issue combat orders, select reachable cover, or synchronize posture across a network. Tune weights against the actual game and level design during engine QA.
+
+
+### Squad combat director and coordinated target selection
+
+The Godot and Unity 2D/3D starter profiles now generate ForgeSquadCombatDirector. Supply candidate targets with normalized objective priority, threat, exposure and recent-damage values. The director adds a distance factor, applies a configurable target-switch hysteresis margin to reduce focus-fire oscillation, and broadcasts the selected target position to the matching squad coordinator. The game must supply valid candidate references and refresh their metadata. The director does not discover targets, perform line-of-sight checks, validate weapon range, issue attacks, or provide network authority; connect it to perception, combat and navigation systems explicitly.
