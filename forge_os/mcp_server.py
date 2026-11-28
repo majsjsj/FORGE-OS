@@ -6,6 +6,7 @@ from mcp.server.fastmcp import FastMCP
 from forge_os.core.director import direct
 from forge_os.core.planner import create_plan
 from forge_os.core.safety import resolve_workspace
+from forge_os.engines.quality import inspect_project_quality
 from forge_os.engines.vision import compare_images, image_info
 from forge_os.models.gateway import chat, model_status
 from forge_os.studios.ads import create_admob_plan
@@ -31,6 +32,12 @@ def _root(root: str | None) -> str:
 def forge_inspect_project(root: str | None = None) -> dict:
     """Inspect project structure and detect common stacks without changing files."""
     return inspect_project(_root(root))
+
+
+@mcp.tool()
+def forge_project_quality(root: str | None = None) -> dict:
+    """Run non-executing static quality checks; does not import, test, build or certify the native project."""
+    return inspect_project_quality(_root(root))
 
 
 @mcp.tool()
