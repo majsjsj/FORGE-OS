@@ -54,6 +54,12 @@ The single-request upload API accepts up to 32 MiB per file per call. Larger fil
 The batch operation validates all selected objects and destinations before committing. It creates one Git tree and one commit for the whole batch, including the updated integrity manifest; if validation or object retrieval fails, the project branch is not advanced. When a later engine workflow checks out the project, a shared pre-build step verifies every manifest path, size, and SHA-256 before tests or packaging. Projects without a FORGE asset manifest are unaffected. Unreferenced Git blobs may exist if GitHub accepts some blob uploads but a later API operation fails; they are not reachable from the project branch. The operation does not create an R2 bucket, change billing, start a build, or delete the source R2 objects.
 
 
+## Materials and character production metadata
+
+Every generated native game starter now includes an engine-specific material helper. Godot receives a `ForgeMaterialFactory` for creating a StandardMaterial3D from albedo/normal textures and safely applying it to a mesh surface. Unity receives a FORGE editor command to create a Lit/Standard material from a selected Texture2D and optionally assign it to the selected Renderer. These are authoring helpers; they do not automatically infer PBR channel packing, shader graphs, UV layouts or platform-specific shader compatibility.
+
+The starter also includes `FORGE-CHARACTERS.json` and a character/rig workflow covering model import, skeleton inspection, skin-weight validation, retargeting, animation state mapping, root-motion policy and LOD references. This is production metadata and a review checklist, not a generated character model, skeleton, rig, animation set or verified engine import. Populate entries only after inspecting the actual assets in the engine.
+
 ## Native Godot and Unity asset catalog
 
 New Godot 2D/3D and Unity 2D/3D starter archives include a project-scoped asset catalog, an `ASSET-RIGHTS.json` template, recommended asset folder conventions, and an engine-native SHA-256 verifier for `forge-assets-manifest.json`. The generated VS Code task list includes a manual asset-integrity verification task for each engine. These tasks are available to the developer but are not run during ZIP generation.
