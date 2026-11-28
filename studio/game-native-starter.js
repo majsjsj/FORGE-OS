@@ -1125,6 +1125,84 @@ function addSquadCombatDirector(profile){
 }
 Object.values(profiles).forEach(addSquadCombatDirector);
 
+
+function addAdaptiveUtilityBridge(profile) {
+ const original = profile.files;
+ profile.files = function(name) {
+  const files = original(name);
+  const gd = (dim) => [
+   "extends Node",
+   "class_name ForgeAdaptiveUtilityBridge" + dim.toUpperCase(),
+   "signal recommendation_updated(tactic: StringName, action_id: StringName, confidence: float, difficulty_level: float, pressure_budget: float)",
+   "@export var controller: ForgeAdaptiveCombatController" + dim.toUpperCase(),
+   "@export_range(0.0, 1.0) var utility_score_boost := 0.22",
+   "@export var tactic_action_ids: Dictionary = {",
+   ' &"anti_dodge_feint": &"counter_feint",',
+   ' &"anti_block_pressure": &"guard_break",',
+   ' &"anti_heal_pressure": &"healing_pressure",',
+   ' &"anti_retreat_flank": &"flank_retreat",',
+   ' &"anti_ranged_advance": &"close_gap",',
+   ' &"anti_melee_spacing": &"maintain_range"',
+   "}",
+   'var recommended_tactic: StringName = &"observe"',
+   'var recommended_action_id: StringName = &""',
+   "var confidence := 0.0",
+   "var difficulty_level := 1.0",
+   "var pressure_budget := 1.0",
+   "func _ready() -> void:",
+   " if controller and not controller.combat_adaptation_updated.is_connected(_on_adaptation): controller.combat_adaptation_updated.connect(_on_adaptation)",
+   "func _exit_tree() -> void:",
+   " if controller and controller.combat_adaptation_updated.is_connected(_on_adaptation): controller.combat_adaptation_updated.disconnect(_on_adaptation)",
+   "func _on_adaptation(tactic: StringName, level: float, pressure: float) -> void:",
+   " recommended_tactic = tactic",
+   " recommended_action_id = StringName(tactic_action_ids.get(tactic, &\"\"))",
+   " confidence = 0.0 if tactic == &\"observe\" else 1.0",
+   " difficulty_level = clampf(level, 0.65, 1.15)",
+   " pressure_budget = clampf(pressure, 0.55, 1.12)",
+   " recommendation_updated.emit(recommended_tactic, recommended_action_id, confidence, difficulty_level, pressure_budget)",
+   "func adjust_utility_score(action_id: StringName, base_score: float) -> float:",
+   " var score := clampf(base_score, 0.0, 1.0)",
+   " if not recommended_action_id.is_empty() and action_id == recommended_action_id: score = minf(1.0, score + utility_score_boost * confidence)",
+   " return score",
+   "func clear_recommendation() -> void:",
+   ' recommended_tactic = &"observe"; recommended_action_id = &""; confidence = 0.0; difficulty_level = 1.0; pressure_budget = 1.0'
+  ].join("\\n") + "\\n";
+  const cs = (dim) => [
+   "using System;",
+   "using UnityEngine;",
+   "public sealed class ForgeAdaptiveUtilityBridge" + dim.toUpperCase() + " : MonoBehaviour",
+   "{",
+   " [Serializable] public struct TacticAction { public string tactic; public string actionId; }",
+   " [SerializeField] ForgeAdaptiveCombatController" + dim.toUpperCase() + " controller;",
+   " [SerializeField,Range(0f,1f)] float utilityScoreBoost=0.22f;",
+   ' [SerializeField] TacticAction[] mappings = { new TacticAction{tactic="anti_dodge_feint",actionId="counter_feint"}, new TacticAction{tactic="anti_block_pressure",actionId="guard_break"}, new TacticAction{tactic="anti_heal_pressure",actionId="healing_pressure"}, new TacticAction{tactic="anti_retreat_flank",actionId="flank_retreat"}, new TacticAction{tactic="anti_ranged_advance",actionId="close_gap"}, new TacticAction{tactic="anti_melee_spacing",actionId="maintain_range"} };',
+   " public event Action<string,string,float,float,float> RecommendationUpdated;",
+   ' public string RecommendedTactic {get;private set;}="observe";',
+   ' public string RecommendedActionId {get;private set;}="";',
+   " public float Confidence {get;private set;}",
+   " public float DifficultyLevel {get;private set;}=1f;",
+   " public float PressureBudget {get;private set;}=1f;",
+   " void OnEnable(){if(controller)controller.CombatAdaptationUpdated+=OnAdaptation;}",
+   " void OnDisable(){if(controller)controller.CombatAdaptationUpdated-=OnAdaptation;}",
+   " void OnAdaptation(string tactic,float level,float pressure){RecommendedTactic=tactic;RecommendedActionId=ResolveAction(tactic);Confidence=tactic==\"observe\"?0f:1f;DifficultyLevel=Mathf.Clamp(level,.65f,1.15f);PressureBudget=Mathf.Clamp(pressure,.55f,1.12f);RecommendationUpdated?.Invoke(RecommendedTactic,RecommendedActionId,Confidence,DifficultyLevel,PressureBudget);}",
+   " string ResolveAction(string tactic){if(mappings!=null)foreach(var row in mappings)if(row.tactic==tactic)return row.actionId;return string.Empty;}",
+   " public float AdjustUtilityScore(string actionId,float baseScore){float score=Mathf.Clamp01(baseScore);return !string.IsNullOrEmpty(RecommendedActionId)&&actionId==RecommendedActionId?Mathf.Min(1f,score+utilityScoreBoost*Confidence):score;}",
+   ' public void ClearRecommendation(){RecommendedTactic="observe";RecommendedActionId="";Confidence=0f;DifficultyLevel=1f;PressureBudget=1f;}',
+   "}"
+  ].join("\\n") + "\\n";
+  for (const dim of ["2d","3d"]) {
+   files["scripts/ai/forge_adaptive_utility_bridge_"+dim+".gd"] = gd(dim);
+   files["Assets/Scripts/AI/ForgeAdaptiveUtilityBridge"+dim.toUpperCase()+".cs"] = cs(dim);
+  }
+  const manifest = JSON.parse(files["FORGE-AI-PROFILE.json"]);
+  manifest.adaptive_utility_bridge = {maps_six_counter_tactics_to_authored_action_ids:true,utility_score_boost:0.22,score_adjustment_only:true,action_execution_by_utility_ai:false,pressure_budget_exposed:true,action_ids_configurable:true};
+  files["FORGE-AI-PROFILE.json"] = JSON.stringify(manifest,null,2) + "\\n";
+  files["FORGE-AI-SYSTEMS.md"] += "\\n\\n## Adaptive recommendations to Utility AI bridge\\n\\nForgeAdaptiveUtilityBridge2D/3D subscribes to the adaptive combat controller and maps its six counter-tactic recommendations to configurable, authored Utility AI action IDs. In each registered Utility AI scorer, call adjust_utility_score(action_id, base_score)/AdjustUtilityScore(actionId, baseScore) to apply a bounded recommendation boost; the bridge never invokes an action executor itself. It also exposes the recommended difficulty level and encounter pressure budget for the game's explicitly authored encounter controls. Replace the default action IDs with IDs actually registered by the project, and keep the action scorer responsible for checking range, line of sight, cooldown, resources and animation/combat state. The recommendation confidence is an availability flag from the upstream evidence gate, not a calibrated probability.\\n";
+  return files;
+ };
+}
+Object.values(profiles).forEach(addAdaptiveUtilityBridge);
+
 function generate(){const engine=$("gsgEngine").value,name=$("gsgName").value.trim()||"FORGE Game",p=profiles[engine],files=p.files(name);files["FORGE-PROJECT-MANIFEST.json"]=JSON.stringify({schema:"forge.native-starter.v2",name,engine,engineVersion:engine.startsWith("Godot")?"4.4.1":"6000.0.23f1",createdAt:new Date().toISOString(),files:Object.keys(files),productionContract:{qualityTarget:"professional production target; not certified",requiredSystems:["modular architecture","data-driven gameplay","input and controls","scene/state flow","save/load and migration","animation and rigging","AI and navigation","camera and cinematics","UI/UX and accessibility","audio and VFX","performance budgets","automated QA","release and signing"],assetPolicy:"original, owned, or appropriately licensed assets only",requiredGates:["engine import and compile","unit and gameplay tests","desktop/mobile/Web smoke tests","performance profiling on target hardware","security and privacy review","release artifact verification"]},verification:{sourceGenerated:true,engineImport:"not_run",automatedTests:"not_run",builds:"not_run",runtimePreview:"not_run"},status:"source-generated-not-engine-tested"},null,2)+"\n";const blob=zip(files),a=document.createElement("a"),url=URL.createObjectURL(blob);a.href=url;const fileBase=name.toLowerCase().replace(/[^a-z0-9-_]+/g,"-").replace(/^-+|-+$/g,"")||"forge-game";a.download=fileBase+"-"+p.folder+".zip";a.click();setTimeout(()=>URL.revokeObjectURL(url),30000);$("gsgStatus").textContent="Generated "+Object.keys(files).length+" source files for "+engine+". Engine execution and build were not run."}
 function init(root){const shell=root.querySelector(".gps-shell"),tabs=shell?.querySelector(".gps-tabs"),actions=shell?.querySelector(".gps-actions");if(!shell||!tabs||!actions||shell.dataset.starterReady)return;shell.dataset.starterReady="1";const fields=Array.from(shell.querySelectorAll("[data-field]")),projectEngine=fields.find(el=>el.dataset.field==="engine"),projectName=fields.find(el=>el.dataset.field==="name");tabs.insertAdjacentHTML("beforeend",'<button data-tab="starter">Native Starter</button>');actions.insertAdjacentHTML("beforebegin",'<section class="gps-pane gsg-pane" data-pane="starter" hidden><div class="gsg-head"><b>NATIVE ENGINE STARTER GENERATOR</b><p>إنشاء ملفات أصلية قابلة للفتح داخل المحرك، دون Build أو خدمات مدفوعة.</p></div><div class="gsg-fields"><label>المحرك<select id="gsgEngine">'+Object.keys(profiles).map(x=>'<option>'+esc(x)+'</option>').join("")+'</select></label><label>اسم المشروع<input id="gsgName" maxlength="60" value="My Forge Game"></label></div><div class="gsg-profile" id="gsgProfile"></div><button type="button" class="feature-btn" id="gsgGenerate">Generate Native Starter ZIP</button><p class="gsg-status" id="gsgStatus">Choose engine and 2D/3D mode.</p><p class="gps-desc">Godot: project.godot + main scene + GDScript. Unity: C# bootstrap and controller. This is a native starter, not a complete production game; engine execution and build are not claimed.</p></section>');const pane=shell.querySelector('[data-pane="starter"]'),tab=shell.querySelector('[data-tab="starter"]'),sel=$("gsgEngine");function update(){const p=profiles[sel.value];$("gsgProfile").innerHTML="<b>"+esc(p.folder)+"</b><p>"+esc(p.desc)+"</p>"}sel.onchange=update;$("gsgGenerate").onclick=generate;tab.onclick=()=>{tabs.querySelectorAll("[data-tab]").forEach(x=>x.classList.toggle("active",x===tab));shell.querySelectorAll("[data-pane]").forEach(x=>x.hidden=x!==pane);if(projectEngine&&profiles[projectEngine.value])sel.value=projectEngine.value;if(projectName&&projectName.value.trim())nameInput.value=projectName.value.trim();projectEngine?.addEventListener("change",()=>{if(profiles[projectEngine.value])sel.value=projectEngine.value;update()});projectName?.addEventListener("input",()=>{if(nameInput.dataset.manual!=="true")nameInput.value=projectName.value.trim()});nameInput.addEventListener("input",()=>{nameInput.dataset.manual="true"});update()};update()}
 const prev=window.ForgeGameStudioPro?.render;if(typeof prev==="function")window.ForgeGameStudioPro.render=function(root){prev(root);init(root)};
