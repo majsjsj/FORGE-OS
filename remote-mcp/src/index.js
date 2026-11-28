@@ -377,7 +377,11 @@ function validateProjectPlanDocument(plan) {
   for (const task of plan.tasks) {
     if (!task || typeof task.id !== "string" || !/^[A-Za-z0-9_-]{1,24}$/.test(task.id) ||
         ids.has(task.id) || typeof task.title !== "string" || !task.title.trim() ||
-        !Array.isArray(task.depends_on) || (task.agent !== undefined && !agentIds.has(task.agent))) {
+        task.title.length > 240 || !Array.isArray(task.depends_on) || task.depends_on.length > 20 ||
+        (task.description !== undefined && (typeof task.description !== "string" || task.description.length > 4000)) ||
+        (task.acceptance !== undefined && (!Array.isArray(task.acceptance) || task.acceptance.length > 30 || task.acceptance.some(item => typeof item !== "string" || item.length > 500))) ||
+        (task.deliverables !== undefined && (!Array.isArray(task.deliverables) || task.deliverables.length > 30 || task.deliverables.some(item => typeof item !== "string" || item.length > 500))) ||
+        (task.agent !== undefined && !agentIds.has(task.agent))) {
       throw new Error("Invalid project plan task, agent assignment, or duplicate task ID.");
     }
     ids.add(task.id);
@@ -462,7 +466,7 @@ const TOOLS = [
   },
   {
     name: "forge_project_task_update",
-    description: "Update one saved task's status and append a bounded progress note in FORGE_PLAN.json. Requires confirm=true and expected_sha from the latest forge_project_plan_read; stale updates are rejected.",
+    description: "Update one saved task status with optimistic concurrency. A task can be marked completed only when all dependencies are completed and an acceptance summary plus at least one existing workspace evidence file are supplied; evidence file paths are read and their Git blob SHAs are recorded. Requires confirm=true and expected_sha from the latest forge_project_plan_read.",
     inputSchema: {
       type: "object",
       properties: {
