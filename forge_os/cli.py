@@ -2,6 +2,7 @@
 import argparse
 import json
 
+from forge_os.engines.quality import inspect_project_quality
 from forge_os.core.director import direct
 from forge_os.core.planner import create_plan
 from forge_os.models.gateway import model_status
@@ -26,6 +27,8 @@ def main() -> None:
     director.add_argument("--studio", default="auto", choices=["auto", "web", "android", "flutter", "game", "godot", "unity", "saas", "api"])
     inspect = commands.add_parser("inspect")
     inspect.add_argument("path")
+    qa = commands.add_parser("qa", help="Run non-executing static project quality checks")
+    qa.add_argument("path")
     create = commands.add_parser("scaffold")
     create.add_argument("studio", choices=["web", "android", "flutter", "game", "godot", "unity", "saas", "api"])
     create.add_argument("destination")
@@ -53,6 +56,8 @@ def main() -> None:
         result = direct(args.brief, args.studio)
     elif args.command == "inspect":
         result = inspect_project(args.path)
+    elif args.command == "qa":
+        result = inspect_project_quality(args.path)
     elif args.command == "scaffold":
         result = scaffold(".", args.studio, args.destination)
     elif args.command == "build":
