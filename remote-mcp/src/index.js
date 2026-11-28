@@ -1930,7 +1930,7 @@ export default {
       // Project HTML is untrusted. Give each preview document an opaque origin while
       // allowing its game/application scripts to run; never grant allow-same-origin.
       if (ext === "html" || ext === "htm") {
-        headers.set("content-security-policy", "sandbox allow-scripts");
+        headers.set("content-security-policy", "sandbox allow-scripts allow-pointer-lock");
       }
       if (lowerPath.endsWith(".br")) headers.set("content-encoding", "br");
       else if (lowerPath.endsWith(".gz")) headers.set("content-encoding", "gzip");
