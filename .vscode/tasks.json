@@ -92,6 +92,90 @@
       "type": "shell",
       "command": "flutter build windows --release",
       "problemMatcher": []
+    },
+    {
+      "label": "Flutter: Generate Localizations",
+      "type": "shell",
+      "command": "flutter gen-l10n",
+      "group": "build",
+      "problemMatcher": []
+    },
+    {
+      "label": "Flutter: Format",
+      "type": "shell",
+      "command": "dart format lib test",
+      "group": "build",
+      "problemMatcher": []
+    },
+    {
+      "label": "Flutter: Fix Safe Lints",
+      "type": "shell",
+      "command": "dart fix --apply",
+      "group": "build",
+      "problemMatcher": []
+    },
+    {
+      "label": "Flutter: Test with Coverage",
+      "type": "shell",
+      "command": "flutter test --coverage",
+      "group": "test",
+      "problemMatcher": []
+    },
+    {
+      "label": "Flutter: Integration Tests",
+      "type": "shell",
+      "command": "flutter test integration_test",
+      "group": "test",
+      "problemMatcher": []
+    },
+    {
+      "label": "Flutter: Dependency Audit",
+      "type": "shell",
+      "command": "flutter pub outdated",
+      "group": "test",
+      "problemMatcher": []
+    },
+    {
+      "label": "Flutter: Dependency Tree",
+      "type": "shell",
+      "command": "flutter pub deps",
+      "group": "test",
+      "problemMatcher": []
+    },
+    {
+      "label": "Flutter: Clean",
+      "type": "shell",
+      "command": "flutter clean",
+      "group": "build",
+      "problemMatcher": []
+    },
+    {
+      "label": "Flutter: Build APK Split per ABI",
+      "type": "shell",
+      "command": "flutter build apk --release --split-per-abi",
+      "group": "build",
+      "problemMatcher": []
+    },
+    {
+      "label": "Flutter: Build App Bundle",
+      "type": "shell",
+      "command": "flutter build appbundle --release",
+      "group": "build",
+      "problemMatcher": []
+    },
+    {
+      "label": "Flutter: Run Profile Mode",
+      "type": "shell",
+      "command": "flutter run --profile",
+      "group": "build",
+      "problemMatcher": []
+    },
+    {
+      "label": "Flutter: Run Release Mode",
+      "type": "shell",
+      "command": "flutter run --release",
+      "group": "build",
+      "problemMatcher": []
     }
   ]
 }
