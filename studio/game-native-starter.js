@@ -1166,7 +1166,7 @@ function addAdaptiveUtilityBridge(profile) {
    " return score",
    "func clear_recommendation() -> void:",
    ' recommended_tactic = &"observe"; recommended_action_id = &""; confidence = 0.0; difficulty_level = 1.0; pressure_budget = 1.0'
-  ].join("\\n") + "\\n";
+  ].join("\n") + "\n";
   const cs = (dim) => [
    "using System;",
    "using UnityEngine;",
@@ -1189,15 +1189,15 @@ function addAdaptiveUtilityBridge(profile) {
    " public float AdjustUtilityScore(string actionId,float baseScore){float score=Mathf.Clamp01(baseScore);return !string.IsNullOrEmpty(RecommendedActionId)&&actionId==RecommendedActionId?Mathf.Min(1f,score+utilityScoreBoost*Confidence):score;}",
    ' public void ClearRecommendation(){RecommendedTactic="observe";RecommendedActionId="";Confidence=0f;DifficultyLevel=1f;PressureBudget=1f;}',
    "}"
-  ].join("\\n") + "\\n";
+  ].join("\n") + "\n";
   for (const dim of ["2d","3d"]) {
    files["scripts/ai/forge_adaptive_utility_bridge_"+dim+".gd"] = gd(dim);
    files["Assets/Scripts/AI/ForgeAdaptiveUtilityBridge"+dim.toUpperCase()+".cs"] = cs(dim);
   }
   const manifest = JSON.parse(files["FORGE-AI-PROFILE.json"]);
   manifest.adaptive_utility_bridge = {maps_six_counter_tactics_to_authored_action_ids:true,utility_score_boost:0.22,score_adjustment_only:true,action_execution_by_utility_ai:false,pressure_budget_exposed:true,action_ids_configurable:true};
-  files["FORGE-AI-PROFILE.json"] = JSON.stringify(manifest,null,2) + "\\n";
-  files["FORGE-AI-SYSTEMS.md"] += "\\n\\n## Adaptive recommendations to Utility AI bridge\\n\\nForgeAdaptiveUtilityBridge2D/3D subscribes to the adaptive combat controller and maps its six counter-tactic recommendations to configurable, authored Utility AI action IDs. In each registered Utility AI scorer, call adjust_utility_score(action_id, base_score)/AdjustUtilityScore(actionId, baseScore) to apply a bounded recommendation boost; the bridge never invokes an action executor itself. It also exposes the recommended difficulty level and encounter pressure budget for the game's explicitly authored encounter controls. Replace the default action IDs with IDs actually registered by the project, and keep the action scorer responsible for checking range, line of sight, cooldown, resources and animation/combat state. The recommendation confidence is an availability flag from the upstream evidence gate, not a calibrated probability.\\n";
+  files["FORGE-AI-PROFILE.json"] = JSON.stringify(manifest,null,2) + "\n";
+  files["FORGE-AI-SYSTEMS.md"] += "\n\n## Adaptive recommendations to Utility AI bridge\n\nForgeAdaptiveUtilityBridge2D/3D subscribes to the adaptive combat controller and maps its six counter-tactic recommendations to configurable, authored Utility AI action IDs. In each registered Utility AI scorer, call adjust_utility_score(action_id, base_score)/AdjustUtilityScore(actionId, baseScore) to apply a bounded recommendation boost; the bridge never invokes an action executor itself. It also exposes the recommended difficulty level and encounter pressure budget for the game's explicitly authored encounter controls. Replace the default action IDs with IDs actually registered by the project, and keep the action scorer responsible for checking range, line of sight, cooldown, resources and animation/combat state. The recommendation confidence is an availability flag from the upstream evidence gate, not a calibrated probability.\n";
   return files;
  };
 }
