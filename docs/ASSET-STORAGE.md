@@ -114,3 +114,10 @@ Generated native projects now include a separate authoring scaffold in addition 
 - Unity: `FORGE > Animation and Cinematics > Create Production Controller` creates an AnimatorController with Speed/Grounded/Attack/Hit/Death parameters, a 1D locomotion BlendTree, action states and transitions, then assigns it to the selected character Animator. `ForgeAnimationDriver.cs` exposes methods to update locomotion and trigger actions. `ForgeCameraRig.cs` provides smoothed target follow, look-ahead and trauma-based shake.
 
 These tools create editable graph/controller scaffolding and empty placeholder clips only. They do not synthesize animation keyframes, skeletal performances, facial animation, motion capture, root-motion curves, Cinemachine rigs or Timeline cinematics. Replace placeholders with original or appropriately licensed animation assets and verify graph behavior, blend quality, root motion and camera composition in the actual engine. No engine import, compilation, tests or builds are claimed.
+
+
+## Cinematic timeline and facial blend-shape helpers
+
+Native game templates now also include `ForgeCinematicDirector` for Godot and Unity. It consumes an ordered cue list with `marker`, `camera_cut`, and `camera_move` cue types; camera moves interpolate position and rotation. Cue start/finish notifications let gameplay, audio and VFX systems subscribe without hard dependencies. Godot uses NodePaths for camera/target references; Unity uses Transform references. `ForgeFacialBlendshapeDriver` in each engine provides named blend-shape weight control and reset methods for meshes that already contain authored blend shapes.
+
+These are lightweight sequencer and facial-control foundations, not a replacement for Unity Timeline/Cinemachine or Godot's full animation authoring workflow. They do not generate facial geometry, lip-sync, motion capture, retargeted clips, skeleton rigs or IK solutions. Retargeting, two-bone IK, foot locking, pole vectors, camera collision and cinematic audio mixing remain engine-specific production/QA gates. Engine compilation and runtime verification are still not_run until final QA.
