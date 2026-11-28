@@ -4,12 +4,14 @@
 
 FORGE maintains one Flutter Engine and one Flutter project per app. The generator creates a downloadable source ZIP with:
 
-- A valid Dart MaterialApp starter, Material 3 theme and selected locale (English, Arabic, or Arabic-Egypt).
+- A runnable Flutter app with `app/`, `core/`, and `features/home/{data,presentation}` layers; Material 3 Light/Dark themes; and a native ChangeNotifier controller.
+- ARB localization files for English, Arabic, and Egyptian Arabic, with `l10n.yaml` and generated localization output configuration.
+- Widget and Integration test starters, a repository contract/local implementation, and a generated project specification.
 - A validated Dart package identifier, pubspec.yaml, Flutter localization, lint configuration and a widget smoke test.
 - .vscode workspace settings, Dart/Flutter extension recommendations, launch profiles and runnable tasks.
 - A project specification that records the requested platforms, identity, backend/auth/payment choices and explicit verification status.
 
-The generated archive is a real source project, not a finished production app. The user/agent generates native platform folders using Flutter CLI and then implements the product-specific screens, domain logic, persistence, API, authentication, payments, permissions, privacy, accessibility and release configuration. The generator does not invent backend credentials or claim that a selected payment provider has been integrated.
+The generated archive is a real layered source project, not a finished production app. The user/agent generates native platform folders using Flutter CLI and then implements the product-specific screens, domain logic, persistence, API, authentication, payments, permissions, privacy, accessibility and release configuration. State-management/navigation/API/storage choices other than the included native ChangeNotifier + Navigator starter are captured as implementation requirements; they are not silently represented as installed integrations. The generator does not invent backend credentials or claim that a selected payment provider has been integrated.
 
 ### Real execution environments
 
