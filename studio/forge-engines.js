@@ -36,7 +36,7 @@ import 'core/logging/app_logger.dart';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
-  AppLogger.debug('Starting FORGE app in ${AppConfig.environment}');
+  AppLogger.debug('Starting FORGE app in \${AppConfig.environment}');
   runApp(const ForgeApp());
 }
 `;
