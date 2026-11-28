@@ -75,3 +75,18 @@
 .gwb-default-grid small{color:#72e4db;font-size:9px;text-transform:uppercase;letter-spacing:.08em}
 .gwb-default-grid span{color:#c4d0e2;font-size:10px;line-height:1.5;overflow-wrap:anywhere}
 @media(max-width:600px){.gwb-fields,.gwb-default-grid{grid-template-columns:1fr}.gwb-top{align-items:flex-start;flex-direction:column}.gwb-nav button{font-size:9px;padding:8px}}
+
+
+/* Native engine starter generator */
+.gsg-pane{display:grid;gap:13px}
+.gsg-head{padding:14px;border:1px solid #35465d;border-radius:9px;background:linear-gradient(120deg,#1a2d3a,#111b28)}
+.gsg-head b{color:#72e4db;font:800 11px ui-monospace,monospace;letter-spacing:.09em}
+.gsg-head p{color:#a9b9cc;font-size:11px;line-height:1.6;margin:7px 0 0}
+.gsg-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.gsg-fields label{display:grid;gap:6px;color:#c7d3e3;font-size:11px}
+.gsg-fields input,.gsg-fields select{width:100%;background:#111b28;border:1px solid #3b4b61;border-radius:7px;color:#edf4ff;padding:10px}
+.gsg-profile{padding:12px;border:1px solid #35465d;border-radius:8px;background:#121d2a}
+.gsg-profile b{color:#72e4db;font-size:12px}
+.gsg-profile p{color:#c3cede;font-size:11px;line-height:1.6}
+.gsg-status{padding:10px;border-left:3px solid #72e4db;background:#15232e;color:#c4d1e1;font-size:11px;line-height:1.6}
+@media(max-width:600px){.gsg-fields{grid-template-columns:1fr}}
