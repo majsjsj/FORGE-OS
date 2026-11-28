@@ -95,11 +95,23 @@ def inspect_project_quality(root: str) -> dict:
         if any(pattern.search(content) for pattern in SECRET_PATTERNS):
             secret_hits.append(rel)
     check("secret_hygiene", not secret_hits, "No obvious secret files or private-key patterns found." if not secret_hits else "Review possible secrets: " + ", ".join(secret_hits[:20]), "error")
-    tasks_path = base / ".vscode" / "tasks.json"
-    if tasks_path.exists():
-        tasks = _read_json(tasks_path, findings, ".vscode/tasks.json")
-        valid_tasks = tasks is not None and isinstance(tasks.get("tasks"), list)
-        check("vscode_tasks", valid_tasks, "VS Code tasks are valid." if valid_tasks else "Fix .vscode/tasks.json.")
+    vscode_configs = {
+        "tasks": ("tasks.json", lambda value: isinstance(value.get("tasks"), list)),
+        "launch": ("launch.json", lambda value: isinstance(value.get("configurations"), list)),
+        "extensions": ("extensions.json", lambda value: isinstance(value.get("recommendations", []), list)),
+        "settings": ("settings.json", lambda value: isinstance(value, dict)),
+    }
+    for label, (filename, validator) in vscode_configs.items():
+        config_path = base / ".vscode" / filename
+        if config_path.exists():
+            config = _read_json(config_path, findings, f".vscode/{filename}")
+            valid = config is not None and validator(config)
+            check(f"vscode_{label}", valid, f"VS Code {label} configuration is valid." if valid else f"Fix .vscode/{filename}.")
+    devcontainer_path = base / ".devcontainer" / "devcontainer.json"
+    if devcontainer_path.exists():
+        devcontainer = _read_json(devcontainer_path, findings, ".devcontainer/devcontainer.json")
+        valid = devcontainer is not None and isinstance(devcontainer.get("image") or devcontainer.get("build"), (str, dict))
+        check("vscode_devcontainer", valid, "Dev Container definition is valid JSON with image/build." if valid else "Fix .devcontainer/devcontainer.json.")
     errors = sum(x["level"] == "error" for x in findings)
     warnings = sum(x["level"] == "warning" for x in findings)
     passed = errors == 0 and engine != "unknown"
