@@ -867,7 +867,7 @@ function addAdaptiveCombatController(profile) {
    ' void OnEnable(){if(analyzer)analyzer.ProfileUpdated+=OnProfileUpdated;}',
    ' void OnDisable(){if(analyzer)analyzer.ProfileUpdated-=OnProfileUpdated;}',
    ' public void SetPlayerState(float healthRatio,int deaths){playerHealthRatio=Mathf.Clamp01(healthRatio);recentDeaths=Mathf.Max(0,deaths);}',
-   ' void OnProfileUpdated(Dictionary<string,float> profile){string tactic=response?response.Evaluate(profile):"observe";var result=difficulty?difficulty.Evaluate(profile,playerHealthRatio,recentDeaths):(1f,1f,"unavailable");CombatAdaptationUpdated?.Invoke(tactic,result.difficulty,result.pressure);}',
+   ' void OnProfileUpdated(Dictionary<string,float> profile){string tactic=response?response.Evaluate(profile):"observe";var result=difficulty?difficulty.Evaluate(profile,playerHealthRatio,recentDeaths):(difficulty:1f,pressure:1f,reason:"unavailable");CombatAdaptationUpdated?.Invoke(tactic,result.difficulty,result.pressure);}',
    ' public void Reset(){if(analyzer)analyzer.Reset();if(response)response.Reset();if(difficulty)difficulty.Reset();playerHealthRatio=1f;recentDeaths=0;}',
    '}'
   ].join('\n') + '\n';
