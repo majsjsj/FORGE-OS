@@ -484,33 +484,68 @@ jobs:
             flutter create --platforms=android --org com.forgeos --project-name "$PROJECT_NAME" /tmp/forge-android-scaffold
             cp -a /tmp/forge-android-scaffold/android "$PROJECT_PATH/android"
           fi
+      - name: Generate requested Web or Linux platform when missing
+        if: inputs.output == 'web' || inputs.output == 'linux'
+        env:
+          PROJECT_PATH: ${{ inputs.project_path }}
+          OUTPUT: ${{ inputs.output }}
+        run: |
+          set -euo pipefail
+          PROJECT_NAME="$(sed -n 's/^name:[[:space:]]*//p' "$PROJECT_PATH/pubspec.yaml" | head -n1 | tr -d "\"'")"
+          if ! [[ "$PROJECT_NAME" =~ ^[a-z][a-z0-9_]*$ ]]; then PROJECT_NAME="forge_app"; fi
+          if [ "$OUTPUT" = web ] && [ ! -d "$PROJECT_PATH/web" ]; then
+            flutter create --platforms=web --org com.forgeos --project-name "$PROJECT_NAME" /tmp/forge-web-scaffold
+            cp -a /tmp/forge-web-scaffold/web "$PROJECT_PATH/web"
+          elif [ "$OUTPUT" = linux ] && [ ! -d "$PROJECT_PATH/linux" ]; then
+            flutter create --platforms=linux --org com.forgeos --project-name "$PROJECT_NAME" /tmp/forge-linux-scaffold
+            cp -a /tmp/forge-linux-scaffold/linux "$PROJECT_PATH/linux"
+          fi
+      - name: Install Linux desktop build dependencies
+        if: inputs.output == 'linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends clang cmake ninja-build pkg-config libgtk-3-dev liblzma-dev
       - name: Test and build
         env:
           PROJECT_PATH: ${{ inputs.project_path }}
           OUTPUT: ${{ inputs.output }}
         run: |
+          set -euo pipefail
           cd "$PROJECT_PATH"
           flutter pub get
           flutter analyze --no-fatal-infos
           if find test -type f -name '*_test.dart' -print -quit 2>/dev/null | grep -q .; then
             flutter test
           else
-            echo "No Dart test files found; skipping flutter test."
+            echo "::notice::No Dart test files found; flutter test was skipped."
           fi
-          if [ "$OUTPUT" = apk ]; then flutter build apk --release;
-          elif [ "$OUTPUT" = aab ]; then flutter build appbundle --release;
-          elif [ "$OUTPUT" != test ]; then echo "Flutter output must be test, apk, or aab"; exit 1; fi
+          case "$OUTPUT" in
+            test) ;;
+            apk) flutter build apk --release ;;
+            aab) flutter build appbundle --release ;;
+            web) flutter build web --release ;;
+            linux) flutter build linux --release ;;
+            *) echo "::error::Unsupported Flutter output: $OUTPUT"; exit 1 ;;
+          esac
       - name: Create artifact integrity manifest
-        if: success() && (inputs.output == 'apk' || inputs.output == 'aab')
+        if: success() && inputs.output != 'test'
         env:
-          ARTIFACT_ROOT: ${{ inputs.project_path }}/build/app/outputs
-          ENGINE: flutter
+          PROJECT_PATH: ${{ inputs.project_path }}
           OUTPUT: ${{ inputs.output }}
+          ENGINE: flutter
         run: |
           python - <<'PY'
           import hashlib, json, os
           from pathlib import Path
-          root = Path(os.environ["ARTIFACT_ROOT"]).resolve()
+          project = Path(os.environ["PROJECT_PATH"])
+          output = os.environ["OUTPUT"]
+          relative = {
+              "apk": "build/app/outputs",
+              "aab": "build/app/outputs",
+              "web": "build/web",
+              "linux": "build/linux/x64/release/bundle",
+          }[output]
+          root = (project / relative).resolve()
           if not root.is_dir():
               raise SystemExit(f"Artifact directory missing: {root}")
           files = []
@@ -524,7 +559,7 @@ jobs:
               files.append({"path": path.relative_to(root).as_posix(), "size": path.stat().st_size, "sha256": digest.hexdigest()})
           if not files:
               raise SystemExit("No files found to include in the artifact integrity manifest.")
-          manifest = {"format": "forge-artifact-manifest-v1", "engine": os.environ["ENGINE"], "output": os.environ["OUTPUT"], "files": files}
+          manifest = {"format": "forge-artifact-manifest-v1", "engine": os.environ["ENGINE"], "output": output, "files": files}
           (root / "forge-artifact-manifest.json").write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
           print(f"Manifest created for {len(files)} files.")
           PY
@@ -533,6 +568,20 @@ jobs:
         with:
           name: forge-flutter-${{ inputs.output }}
           path: ${{ inputs.project_path }}/build/app/outputs/**
+          if-no-files-found: error
+          retention-days: 3
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: success() && inputs.output == 'web'
+        with:
+          name: forge-flutter-web
+          path: ${{ inputs.project_path }}/build/web/**
+          if-no-files-found: error
+          retention-days: 3
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: success() && inputs.output == 'linux'
+        with:
+          name: forge-flutter-linux
+          path: ${{ inputs.project_path }}/build/linux/x64/release/bundle/**
           if-no-files-found: error
           retention-days: 3
 
