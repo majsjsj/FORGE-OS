@@ -1,0 +1,13 @@
+{
+  "schema": "forge.performance.v1",
+  "device": "Record exact target device and OS",
+  "build": "Record build type, resolution and quality settings",
+  "budget": {
+    "fps_min": 60,
+    "frame_time_ms": 16.67,
+    "memory_mb": 1024,
+    "startup_seconds": 5,
+    "scene_load_seconds": 3
+  },
+  "measurements": {}
+}
