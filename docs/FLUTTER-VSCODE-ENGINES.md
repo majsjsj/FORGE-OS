@@ -16,7 +16,7 @@ The generated archive is a real layered source project, not a finished productio
 
 ### Real execution environments
 
-The repository Dev Container installs the same pinned Flutter stable version used by the cloud workflow (3.50.1), Dart, Git and the Flutter/Dart VS Code extensions. Open the repository in GitHub Codespaces or VS Code Dev Containers to get a real VS Code session with terminal, Git, extension host, Dart analyzer and debugger. The container definition includes tasks for flutter doctor, pub get, analyze, test, Web, APK, AAB and Linux builds.
+The repository Dev Container installs the same pinned Flutter stable version used by the cloud workflow (3.50.1), Dart, Git and the Flutter/Dart VS Code extensions. It also recommends Godot Tools, C# Dev Kit, the Unity Visual Studio Tools extension, C/C++ tooling, GitHub Actions, Docker and container development extensions. The container does not silently download Godot or Unity Editor binaries; these are large/separately licensed toolchains and must be installed on an appropriate host. Open the repository in GitHub Codespaces or VS Code Dev Containers to get a real VS Code session with terminal, Git, extension host, Dart analyzer and debugger. The repository `.vscode/tasks.json` includes Flutter doctor, dependency, analyze, unit/widget/integration test, coverage, Web, APK, AAB and Linux tasks, plus guarded Godot validation/run/headless-smoke-test/Web/Linux export tasks and Unity Editor launch/EditMode/PlayMode test tasks. Godot tasks require a Godot 4 CLI on PATH. Unity tasks require Unity 6 Editor installed and licensed, exposed as `UNITY_EDITOR` or on PATH. These tasks execute only when a developer explicitly starts them.
 
 Android SDK/platform packages and Android license acceptance are separate setup requirements in an interactive developer environment. Run `bash .devcontainer/setup-android-sdk.sh` from the repository terminal to install the pinned command-line tools and SDK platform/build-tools; the script verifies Google's published SHA-256 and presents the license prompt for the developer to review and accept. It is not run automatically. iOS/macOS builds require macOS with Xcode; Windows builds require Windows. A Linux Codespace cannot provide an iOS simulator or Windows toolchain.
 
@@ -47,3 +47,19 @@ The Codespaces link is user-triggered. Creating a Codespace provisions remote co
 - The generator's ZIP structure must be validated independently; ZIP creation does not mean the Flutter SDK has compiled the project.
 - No Flutter SDK command, analyzer, widget test, emulator, device build or Codespaces session is claimed as run unless a corresponding execution log is available.
 - No GitHub Actions workflow was dispatched, no Codespace was created, and no paid service was activated during this change.
+
+
+## Multi-engine VS Code workspace
+
+The root VS Code workspace is the common engineering cockpit, not a fake engine editor:
+
+- **Flutter/Dart:** pinned Flutter SDK in the Dev Container, Dart analyzer, Flutter extension, launch profiles and test/build tasks.
+- **Godot:** GDScript language tooling and tasks for project validation, running, headless smoke tests and Web/Linux export. The actual Godot 4 executable and matching export templates must be installed separately.
+- **Unity:** C# Dev Kit and Unity editor tooling recommendations, plus Editor launch and EditMode/PlayMode test tasks. Unity Editor installation, license activation, modules and project version must match the project's `ProjectVersion.txt`.
+- **Cross-engine:** Git, Docker/Dev Containers, GitHub Actions, YAML/JSON, code diagnostics, formatting and test explorer recommendations.
+
+The container remains Flutter-first because Unity Editor is separately licensed and not suitable for automatic installation in this general-purpose image. Godot and Unity tasks fail with actionable setup messages when their executables are absent. Android/iOS/desktop export still requires the corresponding SDK, templates, signing setup and host platform.
+
+### Workspace verification status
+
+The VS Code JSON files are configuration, not proof that an extension host or native engine is running. Validate them with JSON parsing and inspect the task definitions; then run the relevant engine task on a host with the SDK installed. Do not call a missing SDK an integration failure in the workspace configuration, and do not call a configured task a successful build.
