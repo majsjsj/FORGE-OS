@@ -9,7 +9,7 @@ The Studio supports four native starter profiles:
 - Unity 2D
 - Unity 3D
 
-The PRO Workbench creates an engine-specific production contract covering architecture, gameplay, rendering, animation, AI, audio, UI/UX, networking, optimization, QA and release.
+The PRO Workbench creates an engine-specific production contract covering architecture, gameplay, rendering, animation, AI, audio, UI/UX, networking, optimization, QA and release. Each native starter ZIP also carries a versioned project manifest with required systems, asset-rights policy, quality gates and explicit engine/test/build verification states.
 
 ## Native starter contents
 
