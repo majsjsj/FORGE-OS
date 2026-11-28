@@ -223,3 +223,10 @@ AI controllers now also have an animation bridge. Godot's `ForgeAIAnimationBridg
 
 
 The generated dialogue runners now support branching: Godot dialogue lines may provide a `next` index and choice dictionaries with their own `next` target; Unity lines provide `nextLineIndex` and per-choice `choiceTargets`. Use `-1` to finish the conversation and the default sequential route when no branch is authored. Validate target indices in content authoring and keep localization keys separate from displayed text in shipped projects.
+
+
+## AI perception memory and investigation
+
+All four native starter profiles now generate an engine- and dimension-specific `ForgeAIMemory` component. It stores the last known target position, confidence and alert levels; sighting reports refresh strong evidence, noise reports create weaker evidence, and both confidence and alert decay over time until memory expires. The component exposes a clear investigation predicate and a reset method.
+
+This memory layer is deliberately decoupled from enemy locomotion. Wire the memory component to the enemy's perception signals, use its last-known position as an investigation waypoint while confidence remains above threshold, and return to patrol after the investigation is complete or memory expires. Configure memory duration and decay for the game's pacing. The module does not automatically alter the existing enemy state machine, generate search patterns, propagate sound through geometry, or provide squad-wide shared memory.
