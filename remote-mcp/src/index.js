@@ -490,6 +490,20 @@ const TOOLS = [
     }
   },
   {
+    name: "forge_project_branch_delete",
+    description: "Delete one exact isolated project branch only after at least one point-in-time backup exists. Requires the exact current head SHA and confirm=true. Keeps all backup refs; never deletes main or backup refs.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        branch: { type: "string", description: "Exact existing forge/projects/ branch selected by the user." },
+        expected_head_sha: { type: "string", pattern: "^[a-fA-F0-9]{40}$", description: "Current commit SHA returned by forge_project_branch_list; prevents deleting a branch that changed after review." },
+        confirm: { type: "boolean", description: "Must be true only after the user confirms deletion of this exact branch." }
+      },
+      required: ["branch", "expected_head_sha", "confirm"],
+      additionalProperties: false
+    }
+  },
+  {
     name: "forge_project_branch_compare",
     description: "Compare an isolated project branch with main without merging. Returns ahead/behind counts, changed-file summary, and a GitHub compare URL for review. Read-only.",
     inputSchema: {
@@ -1020,6 +1034,26 @@ async function callTool(name, args, env) {
     return (data || []).filter(item => item.name.startsWith("forge/projects/"))
       .map(item => ({ branch: item.name, commit_sha: item.commit.sha, protected: item.protected }));
   }
+  if (name === "forge_project_branch_delete") {
+    if (args.confirm !== true) throw new Error("Project deletion not performed: confirm=true is required after the user confirms the exact branch.");
+    const branch = validateProjectBranch(args.branch);
+    if (branch === "main") throw new Error("The main branch can never be deleted by the FORGE Vault.");
+    if (typeof args.expected_head_sha !== "string" || !/^[a-f0-9]{40}$/i.test(args.expected_head_sha))
+      throw new Error("A valid expected_head_sha from the latest project list is required.");
+    const currentSha = await branchHead(env, branch);
+    if (currentSha.toLowerCase() !== args.expected_head_sha.toLowerCase())
+      throw new Error("Project branch changed after review. Refresh the project list and confirm again; nothing was deleted.");
+    const backups = await listProjectBackups(env, branch);
+    if (backups.length < 1)
+      throw new Error("Deletion blocked: create at least one point-in-time backup first. The live project was not changed.");
+    await github(env, "git/refs/heads/" + branch, { method: "DELETE" });
+    return {
+      deleted: true, branch, deleted_head_sha: currentSha,
+      retained_backups: backups.length, backups,
+      note: "Only the live project branch ref was deleted. Its backup refs and commits remain available for restoration into a new branch."
+    };
+  }
+
   if (name === "forge_project_backup_create") {
     if (args.confirm !== true) throw new Error("Backup not created: confirm=true is required after the user explicitly asks for a project snapshot.");
     const projectBranch = validateProjectBranch(args.branch);
