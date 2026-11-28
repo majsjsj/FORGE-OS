@@ -950,10 +950,84 @@ const TOOLS = [
       required: ["run_id", "job_id"],
       additionalProperties: false,
     },
+  },,
+
+  {
+    name: "forge_studio_capabilities",
+    description: "Return the complete FORGE studio capability map, the MCP tools that operate each domain, and honest execution/verification boundaries. Read-only; does not start jobs or modify files.",
+    inputSchema: { type: "object", properties: {}, additionalProperties: false },
+  },
+  {
+    name: "forge_project_capability_audit",
+    description: "Audit a committed project against FORGE's generated production systems: VS Code, asset/character/animation/cinematic, world, gameplay/runtime, AI/adaptive AI, test scaffolding, and release manifests. Reports source presence and gaps only; does not import engines, run tests, or build.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        project_path: { type: "string", description: "Project directory under workspace/." },
+        branch: { type: "string", description: "Existing isolated forge/projects/ branch." }
+      },
+      required: ["project_path", "branch"],
+      additionalProperties: false
+    },
   },
 ];
 
 async function callTool(name, args, env) {
+
+  if (name === "forge_studio_capabilities") {
+    return {
+      service: "FORGE-OS Remote MCP",
+      catalog_version: "1.0",
+      domains: [
+        { id:"web_app", label:"Websites and web apps", capabilities:["workspace editing","project inspection","structural preflight","committed browser preview","on-demand web build","artifact download"], tools:["forge_project_plan","forge_workspace_list","forge_workspace_read","forge_workspace_write","forge_workspace_batch_write","forge_project_inspect","forge_project_preflight","forge_preview_url","forge_dispatch_build","forge_build_details","forge_artifact_download"] },
+        { id:"flutter", label:"Flutter applications", capabilities:["source delivery","project inspection","preflight","cloud test/APK/AAB/Web/Linux jobs","artifact tracking"], tools:["forge_workspace_batch_write","forge_project_inspect","forge_project_preflight","forge_dispatch_build","forge_build_details","forge_build_logs","forge_artifact_download"] },
+        { id:"godot_unity", label:"Godot and Unity games", capabilities:["native source handoff","asset and character pipelines","animation/IK/retarget/visemes","cinematics","world and level design","gameplay/runtime systems","enemy/squad/adaptive AI","headless engine test/import and exports when explicitly dispatched","published Web game preview"], tools:["forge_workspace_batch_write","forge_project_inspect","forge_project_preflight","forge_project_asset_vault","forge_project_performance_budget","forge_project_release_readiness","forge_game_preview_url","forge_dispatch_build","forge_build_details","forge_build_logs"] },
+        { id:"vscode", label:"VS Code workspace", capabilities:["workspace settings","tasks","launch profiles","extensions","Dev Container configuration"], tools:["forge_workspace_read","forge_workspace_write","forge_workspace_batch_write","forge_project_inspect","forge_project_preflight"] },
+        { id:"ui_ux", label:"UI/UX and visual design", capabilities:["design-system source","responsive UI implementation","accessibility/RTL source handoff","committed browser preview"], tools:["forge_workspace_batch_write","forge_preview_url","forge_project_preflight"] },
+        { id:"motion_video", label:"Motion and video production", capabilities:["motion project source/data handoff","scene/shot/voice/post-production manifests","asset storage and retrieval","web preview of supported HTML deliverables"], tools:["forge_workspace_batch_write","forge_asset_upload","forge_asset_list","forge_asset_download_url","forge_asset_import","forge_asset_import_batch","forge_preview_url"] , limitations:["The browser Motion Studio and its motion-plan endpoint are not a remote video-rendering engine. MP4 rendering/export is not certified by this MCP catalog."] },
+        { id:"production", label:"Production, assets, performance and release", capabilities:["project memory and plans","branching/backups","asset provenance","performance budget review","release evidence gates","artifact storage"], tools:["forge_project_resume","forge_project_plan_read","forge_project_plan_save","forge_project_task_update","forge_project_context_read","forge_project_context_save","forge_project_branch_create","forge_project_branch_list","forge_project_branch_compare","forge_project_backup_create","forge_project_backup_list","forge_project_backup_restore","forge_project_asset_vault","forge_project_performance_budget","forge_project_release_readiness","forge_studio_artifact_save"] },
+        { id:"execution_qa", label:"Execution and final QA", capabilities:["read-only preflight","ephemeral terminal","cloud sessions","on-demand builds/tests","run/job/log inspection","artifact verification"], tools:["forge_project_preflight","forge_terminal_run","forge_terminal_latest","forge_terminal_details","forge_terminal_logs","forge_cloud_run","forge_cloud_latest","forge_cloud_details","forge_cloud_logs","forge_dispatch_build","forge_latest_build","forge_build_details","forge_build_logs","forge_artifact_download"] }
+      ],
+      safety: { writes_require_isolated_branch:true, writes_require_confirm:true, existing_file_updates_require_expected_sha:true, builds_require_explicit_confirmation:true, r2_sync_is_opt_in:true, tests_remain_final_phase:true },
+      limitations: ["MCP exposes project operations and source handoff; it does not autonomously spawn specialist models.","Browser-only authoring panels are not callable as remote engine APIs; their project output must be committed through workspace tools.","Native runtime preview, engine import, tests and builds require the relevant explicit on-demand job and are not inferred from source presence."]
+    };
+  }
+
+  if (name === "forge_project_capability_audit") {
+    const projectPath = validateWorkspacePath(args.project_path, true);
+    const branch = validateProjectBranch(args.branch);
+    if (projectPath === "workspace") throw new Error("Choose a project directory inside workspace/.");
+    const report = await callTool("forge_project_inspect", { project_path: projectPath, branch }, env);
+    const paths = new Set(report.files.map(file => file.path.slice(projectPath.length + 1)));
+    const groups = [
+      ["vscode","VS Code workspace",[".vscode/tasks.json",".vscode/settings.json",".vscode/launch.json",".vscode/extensions.json",".devcontainer/devcontainer.json"]],
+      ["assets","Asset provenance and integrity",["ASSET-RIGHTS.json","FORGE-ASSET-CATALOG.json","FORGE-ASSET-PIPELINE.md","forge-assets-manifest.json"]],
+      ["characters","Character and rig pipeline",["FORGE-CHARACTERS.json","FORGE-CHARACTER-PIPELINE.md","FORGE-CHARACTER-STUDIO.md"]],
+      ["animation","Animation, IK and retargeting",["FORGE-CHARACTER-IK-RETARGET-VISEMES.md","FORGE-RETARGET-PROFILE.json"]],
+      ["cinematics","Cinematic timeline",["FORGE-CINEMATIC-TIMELINE.md"]],
+      ["world","World generation and level design",["FORGE-WORLD-PROFILE.json","FORGE-BIOME-PROFILE.json","FORGE-WORLD-STUDIO-IMPORT.md","FORGE-WORLD-ARTIST-STUDIO.md"]],
+      ["gameplay","Gameplay and runtime foundations",["FORGE-GAMEPLAY-PROFILE.json","FORGE-RUNTIME-PROFILE.json","FORGE-GAMEPLAY-SYSTEMS.md","FORGE-RUNTIME-FOUNDATIONS.md"]],
+      ["ai","Enemy, squad and adaptive AI",["FORGE-AI-PROFILE.json","FORGE-AI-SYSTEMS.md"]],
+      ["scene","Scene and prefab tools",["FORGE-SCENE-PIPELINE.md"]],
+      ["production","Production quality gates",["FORGE-PROJECT-MANIFEST.json","FORGE-PERFORMANCE.json","FORGE-RELEASE.json"]],
+      ["tests","Automated test scaffolding",["tests","integration_test","Assets/Tests","scripts/tests","test"]]
+    ];
+    const features = groups.map(([id,label,markers]) => {
+      const found = markers.filter(marker => paths.has(marker) || [...paths].some(path => path.startsWith(marker + "/")));
+      return { id,label,status:found.length?"source_present":"not_detected",found,missing:markers.filter(marker=>!found.includes(marker)) };
+    });
+    const sourcePresent = features.filter(item=>item.status==="source_present").length;
+    return {
+      project_path:projectPath,branch,engine:report.engine,framework:report.framework,
+      source_files:report.file_count,total_source_bytes:report.total_source_bytes,
+      features,summary:{groups_detected:sourcePresent,groups_total:features.length,groups_missing:features.length-sourcePresent},
+      verification:{source_inventory:"completed",native_engine_import:"not_run",automated_tests:"not_run",runtime_preview:"not_run",builds:"not_run"},
+      next_step:"Resolve missing source groups as required by the project brief, then run forge_project_preflight. Keep engine import, automated tests, runtime smoke tests and builds for the explicitly authorized final QA phase.",
+      note:"This is a committed-file capability audit only. File presence does not prove successful compilation, runtime integration, behavior, performance or release readiness."
+    };
+  }
+
+
   if (name === "forge_project_resume") {
     const branch = validateProjectBranch(args.branch);
     if (branch === "main") throw new Error("Resume requires an isolated forge/projects/ branch.");
