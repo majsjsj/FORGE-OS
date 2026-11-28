@@ -821,6 +821,68 @@ function addFairDifficultyDirector(profile) {
  };
 }
 Object.values(profiles).forEach(addFairDifficultyDirector);
+
+function addAdaptiveCombatController(profile) {
+ const original = profile.files;
+ profile.files = function(name) {
+  const files = original(name);
+  const gd = (dim) => [
+   'extends Node',
+   'class_name ForgeAdaptiveCombatController' + dim.toUpperCase(),
+   'signal combat_adaptation_updated(tactic: StringName, difficulty_level: float, pressure_budget: float)',
+   '@export var analyzer: ForgePlayerBehaviorAnalyzer' + dim.toUpperCase(),
+   '@export var response: ForgeAdaptiveEnemyResponse' + dim.toUpperCase(),
+   '@export var difficulty: ForgeFairDifficultyDirector' + dim.toUpperCase(),
+   'var player_health_ratio := 1.0',
+   'var recent_deaths := 0',
+   'func _ready() -> void:',
+   ' if analyzer and not analyzer.behavior_profile_updated.is_connected(_on_profile_updated): analyzer.behavior_profile_updated.connect(_on_profile_updated)',
+   'func _exit_tree() -> void:',
+   ' if analyzer and analyzer.behavior_profile_updated.is_connected(_on_profile_updated): analyzer.behavior_profile_updated.disconnect(_on_profile_updated)',
+   'func set_player_state(health_ratio: float, deaths: int) -> void:',
+   ' player_health_ratio = clampf(health_ratio, 0.0, 1.0)',
+   ' recent_deaths = maxi(0, deaths)',
+   'func _on_profile_updated(profile: Dictionary) -> void:',
+   ' var tactic := "observe"',
+   ' if response: tactic = String(response.evaluate(profile).get("response", "observe"))',
+   ' var result := {"difficulty_level": 1.0, "pressure_budget": 1.0}',
+   ' if difficulty: result = difficulty.evaluate(profile, player_health_ratio, recent_deaths)',
+   ' combat_adaptation_updated.emit(StringName(tactic), float(result.get("difficulty_level", 1.0)), float(result.get("pressure_budget", 1.0)))',
+   'func reset() -> void:',
+   ' if analyzer: analyzer.reset()',
+   ' if response: response.reset()',
+   ' if difficulty: difficulty.reset()',
+   ' player_health_ratio = 1.0; recent_deaths = 0'
+  ].join('\n') + '\n';
+  const cs = (dim) => [
+   'using System;',
+   'using System.Collections.Generic;',
+   'using UnityEngine;',
+   'public sealed class ForgeAdaptiveCombatController' + dim.toUpperCase() + ' : MonoBehaviour {',
+   ' public event Action<string,float,float> CombatAdaptationUpdated;',
+   ' [SerializeField] ForgePlayerBehaviorAnalyzer' + dim.toUpperCase() + ' analyzer;',
+   ' [SerializeField] ForgeAdaptiveEnemyResponse' + dim.toUpperCase() + ' response;',
+   ' [SerializeField] ForgeFairDifficultyDirector' + dim.toUpperCase() + ' difficulty;',
+   ' float playerHealthRatio=1f; int recentDeaths;',
+   ' void OnEnable(){if(analyzer)analyzer.ProfileUpdated+=OnProfileUpdated;}',
+   ' void OnDisable(){if(analyzer)analyzer.ProfileUpdated-=OnProfileUpdated;}',
+   ' public void SetPlayerState(float healthRatio,int deaths){playerHealthRatio=Mathf.Clamp01(healthRatio);recentDeaths=Mathf.Max(0,deaths);}',
+   ' void OnProfileUpdated(Dictionary<string,float> profile){string tactic=response?response.Evaluate(profile):"observe";var result=difficulty?difficulty.Evaluate(profile,playerHealthRatio,recentDeaths):(1f,1f,"unavailable");CombatAdaptationUpdated?.Invoke(tactic,result.difficulty,result.pressure);}',
+   ' public void Reset(){if(analyzer)analyzer.Reset();if(response)response.Reset();if(difficulty)difficulty.Reset();playerHealthRatio=1f;recentDeaths=0;}',
+   '}'
+  ].join('\n') + '\n';
+  for (const dim of ['2d','3d']) {
+   files['scripts/ai/forge_adaptive_combat_controller_'+dim+'.gd'] = gd(dim);
+   files['Assets/Scripts/AI/ForgeAdaptiveCombatController'+dim.toUpperCase()+'.cs'] = cs(dim);
+  }
+  const manifest = JSON.parse(files['FORGE-AI-PROFILE.json']);
+  manifest.adaptive_combat_controller = {connects_behavior_analyzer:true,adaptive_response:true,fair_difficulty:true,player_state_supplied_by_game:true,decision_event_only:true};
+  files['FORGE-AI-PROFILE.json'] = JSON.stringify(manifest,null,2) + '\n';
+  files['FORGE-AI-SYSTEMS.md'] += '\n\n## Adaptive combat controller integration\n\nForgeAdaptiveCombatController2D/3D wires the behavior analyzer profile event into the adaptive response evaluator and fair difficulty director. The game supplies player health ratio and recent-death count; the controller emits a single adaptation event containing the recommended counter-tactic, difficulty level and pressure budget. It does not execute attacks, alter damage or spawn enemies. Connect the output to authored Utility AI and encounter-budget systems. Reset clears the three modules and supplied player-state context.\n';
+  return files;
+ };
+}
+Object.values(profiles).forEach(addAdaptiveCombatController);
 function addAdaptivePlayerIntelligence(profile) {
  const original = profile.files;
  profile.files = function(name) {
