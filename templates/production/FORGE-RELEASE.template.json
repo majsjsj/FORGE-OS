@@ -1,0 +1,16 @@
+{
+  "schema": "forge.release-evidence.v1",
+  "version": "0.1.0",
+  "target_platforms": ["android"],
+  "evidence": {
+    "native_engine_validation": "not_run",
+    "automated_tests": "not_run",
+    "target_runtime_smoke_tests": "not_run",
+    "security_privacy_review": "not_run",
+    "asset_rights_review": "not_run",
+    "performance_profile": "not_run",
+    "artifact_integrity_and_install": "not_run",
+    "signing_configuration": "not_run",
+    "human_release_approval": "not_run"
+  }
+}
