@@ -274,3 +274,8 @@ All four native profiles now include dimension-specific cover markers and a cove
 ### Optional cover-seeking movement adapters
 
 Optional ForgeCoverSeekDriver2D/3D components now connect cover selection to engine navigation. Assign the threat transform, matching cover query and NavigationAgent; Unity 2D uses Rigidbody2D movement and Unity 3D uses NavMeshAgent. The driver periodically refreshes its selected cover when the threat moves, reserves the point to reduce duplicate assignments, and exposes SetThreat/StopSeeking controls in Unity or stop_seeking in Godot. Put one query component on each agent so reservation ownership remains unique. Cover markers should be non-colliding locator nodes placed behind real obstacle geometry; collision masks must include only intended cover obstacles. These adapters seek a point but do not implement peek/shoot behavior, crouch animation or combat-state arbitration.
+
+
+### Squad formation movement adapters
+
+ForgeSquadFollower2D/3D now consume the coordinator's role-based destination suggestions and update movement at a bounded configurable interval. Godot followers use NavigationAgent2D/3D; Unity 2D uses Rigidbody2D.MovePosition and Unity 3D uses NavMeshAgent. Assign a unique member_index/index per squad member and the same coordinator/target. The coordinator still does not choose tactical roles based on weapon, health, line of sight or cover availability; its four-role cycle is a deterministic starter policy that can be replaced by Utility AI or game-specific squad logic.
