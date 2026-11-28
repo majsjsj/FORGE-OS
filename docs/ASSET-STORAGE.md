@@ -319,3 +319,8 @@ The Godot and Unity 2D/3D starter profiles generate a bounded player-behavior an
 ### Fair adaptive difficulty director
 
 Godot and Unity 2D/3D starter profiles include a fair difficulty director that consumes the behavior analyzer's normalized profile plus game-supplied player health and recent-death context. It requires at least eight observations and a confidence threshold, applies smoothing and hysteresis, and returns a bounded difficulty multiplier and encounter pressure budget. Low health and repeated deaths reduce pressure. This component emits recommendations only; it does not silently alter damage, health, spawn counts, input timing or accessibility settings. Connect the pressure budget to authored encounter controls and retain player-facing difficulty choices.
+
+
+### Adaptive combat controller integration
+
+The native Godot and Unity 2D/3D templates include a controller that connects behavior-analyzer updates to the adaptive counter-tactic evaluator and fair difficulty director. Game code supplies normalized player health and recent-death count. The controller emits a combined recommendation event containing tactic, difficulty multiplier and pressure budget; it does not execute attacks, change damage, spawn enemies or silently alter game balance. Connect its output to authored Utility AI and encounter-budget systems. Reset clears the connected modules.
