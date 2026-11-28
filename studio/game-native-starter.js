@@ -797,7 +797,7 @@ function addAdaptivePlayerIntelligence(profile){
   const csAnalyzer=(dim)=>[
    "using System;","using System.Collections.Generic;","using UnityEngine;","public sealed class ForgePlayerBehaviorAnalyzer"+dim.toUpperCase()+" : MonoBehaviour","{",
    " public event Action<Dictionary<string,float>> ProfileUpdated;[SerializeField,Min(1f)] float memoryWindow=30f;[SerializeField,Min(.05f)] float updateInterval=.5f;[SerializeField,Range(1,512)] int maxEvents=128;",
-   " struct Sample{public string Kind;public float Weight,Time;public Sample(string k,float w,float t){Kind=k;Weight=w;Time=t;}}readonly List<Sample> eventsList=new List<Sample>();float elapsed;Dictionary<string,float> profile=new Dictionary<string,float>();
+   " struct Sample{public string Kind;public float Weight,Time;public Sample(string k,float w,float t){Kind=k;Weight=w;Time=t;}}readonly List<Sample> eventsList=new List<Sample>();float elapsed;Dictionary<string,float> profile=new Dictionary<string,float>();"
    " static readonly string[] Kinds={\"attack\",\"dodge\",\"block\",\"heal\",\"retreat\",\"approach\",\"ranged\",\"melee\"};",
    " public void RecordBehavior(string kind,float intensity=1f){if(Array.IndexOf(Kinds,kind)<0)return;eventsList.Add(new Sample(kind,Mathf.Clamp01(intensity),Time.time));while(eventsList.Count>Mathf.Max(1,maxEvents))eventsList.RemoveAt(0);}",
    " void Update(){elapsed+=Time.deltaTime;float cutoff=Time.time-memoryWindow;while(eventsList.Count>0&&eventsList[0].Time<cutoff)eventsList.RemoveAt(0);if(elapsed<updateInterval)return;elapsed=0f;profile=Calculate();ProfileUpdated?.Invoke(new Dictionary<string,float>(profile));}",
