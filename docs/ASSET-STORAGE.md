@@ -279,3 +279,8 @@ Optional ForgeCoverSeekDriver2D/3D components now connect cover selection to eng
 ### Squad formation movement adapters
 
 ForgeSquadFollower2D/3D now consume the coordinator's role-based destination suggestions and update movement at a bounded configurable interval. Godot followers use NavigationAgent2D/3D; Unity 2D uses Rigidbody2D.MovePosition and Unity 3D uses NavMeshAgent. Assign a unique member_index/index per squad member and the same coordinator/target. The coordinator still does not choose tactical roles based on weapon, health, line of sight or cover availability; its four-role cycle is a deterministic starter policy that can be replaced by Utility AI or game-specific squad logic.
+
+
+### Dynamic squad role allocation
+
+The native starter generator now emits ForgeSquadRoleAllocator for Godot and Unity. Supply normalized 0–1 member profiles for health, mobility, support capability, ranged capability, ammunition, leadership and suppression. The allocator greedily assigns distinct Leader, Flanker, Support and Suppressor roles while four unique slots remain, then cycles the role set for larger squads. Apply each returned role to the matching member index through the squad coordinator's set_member_role/SetMemberRole API; existing follower adapters then consume the updated tactical destination. The system does not collect stats from gameplay components, inspect weapons or equipment, optimize assignments globally, or synchronize role changes over a network. Refresh profiles and assignments when squad state changes. Engine import, compilation and runtime behavior remain unverified until final QA.
