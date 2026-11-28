@@ -36,3 +36,17 @@
 \n
 /* Live game and application preview */
 .gps-preview-toolbar{display:grid;gap:9px}.gps-preview-actions{display:flex;gap:6px;flex-wrap:wrap;align-items:center}.gps-preview-actions button{background:#151e2a;color:#b9c8dc;border:1px solid #3b4a61;border-radius:6px;padding:8px 11px;font-size:10px;cursor:pointer}.gps-preview-actions button.active{background:#72e4db;color:#101b20;border-color:#72e4db;font-weight:800}.gps-preview-frame{border:1px solid #3b4a61;border-radius:8px;overflow:auto;background:#080d14;min-height:390px}.gps-preview-address{padding:8px 10px;background:#172231;color:#9eafc5;font:10px ui-monospace,monospace;border-bottom:1px solid #344258}.gps-preview-frame iframe{display:block;width:100%;height:390px;border:0;background:white;transition:width .2s,height .2s}.gps-preview-frame iframe.gps-mobile{width:390px;max-width:100%;height:690px;margin:0 auto}.gps-preview-frame iframe.gps-tablet{width:768px;max-width:100%;height:620px;margin:0 auto}.app-preview-actions{margin:10px 0}.app-live-frame{min-height:360px}.app-live-frame iframe{height:360px}.gps-preview-actions button:focus-visible{outline:2px solid #72e4db;outline-offset:2px}
+
+
+/* FORGE Game Director + Quality Engine */
+.gps-director-intro{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:2px 0 18px;padding:14px 16px;border:1px solid #394457;border-radius:10px;background:linear-gradient(120deg,#1b2932,#1c202c)}
+.gps-director-intro b{color:#82e5d9;letter-spacing:.12em;font-size:11px}.gps-director-intro span{color:#aeb8ca;font-size:12px}
+.gps-director-intro+ .gps-grid label,.gps-pane[data-pane="director"]>.gps-wide{min-width:0}
+.gps-pane[data-pane="director"] textarea{min-height:64px;resize:vertical}
+.gps-quality-score{padding:18px;border:1px solid #394457;border-radius:10px;background:#191f2a;margin-bottom:14px}
+.gps-quality-score>div:first-child{display:flex;align-items:baseline;gap:14px}.gps-quality-score strong{font-size:38px;color:#82e5d9}.gps-quality-score span,.gps-quality-score small{color:#aeb8ca}
+.gps-quality-meter{height:8px;border-radius:8px;background:#30394a;overflow:hidden;margin:12px 0}.gps-quality-meter i{display:block;height:100%;background:linear-gradient(90deg,#4cae9e,#82e5d9);border-radius:8px}
+.gps-quality-checks{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.gps-quality-row{display:flex;flex-direction:column;gap:5px;padding:11px;border:1px solid #30394a;border-radius:8px;background:#171c26}
+.gps-quality-row b{font-size:12px}.gps-quality-row b.pass{color:#82d6a7}.gps-quality-row b.needs-work{color:#efbd76}.gps-quality-row span{font-size:11px;color:#9da8bb;line-height:1.5}
+@media(max-width:720px){.gps-director-intro{align-items:flex-start;flex-direction:column}.gps-quality-checks{grid-template-columns:1fr}}
