@@ -1,0 +1,29 @@
+{
+  "editor.formatOnSave": true,
+  "editor.formatOnPaste": true,
+  "editor.minimap.enabled": true,
+  "editor.rulers": [
+    100
+  ],
+  "editor.wordWrap": "on",
+  "editor.renderWhitespace": "selection",
+  "editor.bracketPairColorization.enabled": true,
+  "editor.guides.bracketPairs": "active",
+  "files.trimTrailingWhitespace": true,
+  "files.insertFinalNewline": true,
+  "files.autoSave": "afterDelay",
+  "files.autoSaveDelay": 1000,
+  "dart.flutterSdkPath": "/opt/flutter",
+  "dart.lineLength": 100,
+  "dart.previewFlutterUiGuides": true,
+  "dart.showTodos": true,
+  "terminal.integrated.defaultProfile.linux": "bash",
+  "terminal.integrated.scrollback": 10000,
+  "git.autofetch": true,
+  "git.confirmSync": true,
+  "explorer.compactFolders": false,
+  "search.useIgnoreFiles": true,
+  "workbench.iconTheme": "material-icon-theme",
+  "debug.console.fontSize": 13,
+  "yaml.validate": true
+}
