@@ -93,3 +93,14 @@ The native verifier checks the manifest format, safe relative paths, duplicate e
 ## Asset integrity verification in builds
 
 Assets staged with `forge_asset_import_batch` are recorded in `workspace/<project>/forge-assets-manifest.json`. The manifest is scoped to the exact isolated branch and project path. Each selected engine job (Web, Flutter, Godot, Unity) runs the shared `verify-forge-assets` action immediately after checkout. If the manifest exists, the action rejects unsafe paths, missing files, symlinks, size mismatches, duplicate entries, branch/project mismatches, and SHA-256 mismatches before engine setup or project execution. If no manifest exists, the step exits successfully without changing the project. This is an integrity check, not a digital signature or malware scan. Single-file `forge_asset_import` now adds entries to this manifest. The optional OIDC workflow sync also writes manifest entries and verifies them before engine execution.
+
+
+## Animation and Cinematic Director audit
+
+Generated Godot and Unity native starters include a read-only Animation and Cinematic Director audit plus `FORGE-ANIMATION-CINEMATIC-DIRECTOR.md`.
+
+- Godot: select scene/character roots and run `scripts/editor/forge_animation_cinematic_audit.gd`. It inventories AnimationPlayer clips, AnimationTree state-machine states/transitions, root-motion track configuration and Camera2D/Camera3D properties.
+- Unity: select roots and run `FORGE > Animation and Cinematics > Audit Selected Roots`. It inventories editable AnimatorController states/transitions/parameters, Animator root-motion flags and child Camera components.
+- Both write `FORGE-ANIMATION-CINEMATIC-AUDIT.json` and flag missing conventional states (idle, walk, run, jump, attack, hit, death).
+
+This is a read-only audit scaffold, not an animation or cinematic generator. Conventional state names can produce false positives for projects with custom naming. Unity controllers that are not editable AnimatorController assets are not expanded. The audit cannot establish transition reachability, animation quality, correct root-motion extraction, camera composition or runtime behavior. It does not create animation clips, rigs, blend trees, Cinemachine setups, Timeline sequences or camera shake. Validate playback and cinematic timing manually in the engine.
