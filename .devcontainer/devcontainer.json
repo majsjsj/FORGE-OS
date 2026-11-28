@@ -65,5 +65,9 @@
     }
   },
   "postCreateCommand": "python -m pip install --upgrade pip && pip install -e '.[dev]'",
-  "remoteUser": "vscode"
+  "remoteUser": "vscode",
+  "containerEnv": {
+    "ANDROID_HOME": "/home/vscode/Android/Sdk",
+    "ANDROID_SDK_ROOT": "/home/vscode/Android/Sdk"
+  }
 }
