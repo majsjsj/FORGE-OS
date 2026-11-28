@@ -776,7 +776,7 @@ function addBossEncounterDirector(profile){
    " elapsed -= delta",
    " if elapsed > 0.0: return",
    " elapsed = decision_interval",
-   " var distance := global_position.distance_to(player.global_position)",
+   " var distance := boss.global_position.distance_to(player.global_position)",
    ' var band := "close" if distance <= close_range else ("far" if distance >= far_range else "mid")',
    " var phase := clampi(boss.phase + 1, 1, 3)",
    ' var signature := str(phase) + ":" + band',
