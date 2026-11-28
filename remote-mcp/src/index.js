@@ -621,7 +621,7 @@ const TOOLS = [
   },
   {
     name: "forge_project_preflight",
-    description: "Run a read-only release-readiness preflight against committed project files. Detects missing engine manifests and likely entry points, reports structural warnings, and recommends the next safe action. Does not execute code, install dependencies, consume Actions quota, or build.",
+    description: "Run a read-only, engine-aware release preflight. For Godot it resolves the configured main scene and checks export presets; for Unity it parses the pinned editor version, package manifest, scene/build settings and test presence. Returns static quality signals only; does not execute code, install dependencies, consume Actions quota, or build.",
     inputSchema: {
       type: "object",
       properties: {
@@ -1272,13 +1272,50 @@ async function callTool(name, args, env) {
     const has = path => paths.has(path);
     const findings = [];
     const add = (severity, code, message) => findings.push({ severity, code, message });
+    const readProjectText = async relativePath => {
+      const item = report.files.find(file => file.path === report.project_path + "/" + relativePath);
+      if (!item || item.size > 256 * 1024) return null;
+      const result = await github(env, "contents/" + report.project_path + "/" + relativePath + "?ref=" + encodeURIComponent(report.branch));
+      return result.encoding === "base64" && typeof result.content === "string" ? decodeBase64Utf8(result.content) : null;
+    };
+    const qualitySignals = {
+      scripts: [...paths].filter(path => /\\.(gd|cs|js|ts|tsx|jsx)$/i.test(path)).length,
+      scenes: [...paths].filter(path => /\\.(tscn|unity)$/i.test(path)).length,
+      prefabs: [...paths].filter(path => /\\.prefab$/i.test(path)).length,
+      tests: [...paths].filter(path => /(^|\\/)(tests?|__tests__)(\\/|$)|(_test|Tests?)\\.(gd|cs|js|ts)$/i.test(path)).length,
+      export_presets: has("export_presets.cfg")
+    };
     if (report.engine === "Godot") {
       if (!has("project.godot")) add("blocker", "godot_manifest_missing", "project.godot is missing.");
-      else add("info", "godot_manifest_found", "Godot project manifest is present; verify the configured main scene and export presets in an engine run.");
+      else {
+        const manifest = await readProjectText("project.godot");
+        add("info", "godot_manifest_found", "Godot project manifest is present.");
+        const mainScene = manifest?.match(/^run\\/main_scene="res:\/\/([^"]+)"$/m)?.[1];
+        if (!mainScene) add("warning", "godot_main_scene_unresolved", "Could not resolve a run/main_scene path from project.godot.");
+        else if (!has(mainScene)) add("blocker", "godot_main_scene_missing", "Configured main scene is missing: " + mainScene);
+        else add("info", "godot_main_scene_found", "Configured main scene exists: " + mainScene);
+        if (!has("export_presets.cfg")) add("warning", "godot_export_presets_missing", "No export_presets.cfg was found; platform exports need to be configured in Godot.");
+      }
+      if (!qualitySignals.scripts) add("warning", "godot_scripts_missing", "No GDScript or source modules were found.");
+      if (!qualitySignals.tests) add("warning", "godot_tests_missing", "No obvious automated test files were found.");
     } else if (report.engine === "Unity") {
       if (!has("ProjectSettings/ProjectVersion.txt")) add("warning", "unity_version_missing", "ProjectSettings/ProjectVersion.txt was not found; Unity version detection may be unreliable.");
+      else {
+        const versionText = await readProjectText("ProjectSettings/ProjectVersion.txt");
+        const version = versionText?.match(/^m_EditorVersion:\\s*(\\S+)/m)?.[1];
+        if (!version) add("warning", "unity_version_unreadable", "Unity editor version could not be parsed from ProjectVersion.txt.");
+        else add("info", "unity_version_found", "Pinned Unity editor version: " + version);
+      }
       if (![...paths].some(path => path.startsWith("Assets/"))) add("blocker", "unity_assets_missing", "No Assets/ project content was found.");
       else add("info", "unity_assets_found", "Unity Assets/ content is present.");
+      if (!qualitySignals.scenes) add("warning", "unity_scenes_missing", "No Unity scene asset was found yet. Open the project so the FORGE editor bootstrap can create its starter scene, or add an authored scene.");
+      if (!has("ProjectSettings/EditorBuildSettings.asset")) add("warning", "unity_build_scenes_unconfigured", "EditorBuildSettings.asset is absent; confirm at least one enabled scene before building.");
+      if (!qualitySignals.tests) add("warning", "unity_tests_missing", "No obvious EditMode or PlayMode test files were found.");
+      if (has("Packages/manifest.json")) {
+        const packageText = await readProjectText("Packages/manifest.json");
+        try { JSON.parse(packageText || ""); add("info", "unity_packages_manifest_valid", "Packages/manifest.json contains valid JSON."); }
+        catch { add("blocker", "unity_packages_manifest_invalid", "Packages/manifest.json is not valid JSON."); }
+      } else add("warning", "unity_packages_manifest_missing", "Packages/manifest.json is missing; Unity will use project defaults and dependencies may not be reproducible.");
     } else if (report.engine === "Flutter") {
       if (!has("pubspec.yaml")) add("blocker", "flutter_manifest_missing", "pubspec.yaml is missing.");
       if (!has("lib/main.dart")) add("blocker", "flutter_entry_missing", "lib/main.dart is missing.");
@@ -1306,6 +1343,7 @@ async function callTool(name, args, env) {
       blockers,
       warnings,
       findings,
+      quality_signals: qualitySignals,
       next_actions: blockers
         ? ["Resolve all blocker findings, commit the fixes, then run preflight again."]
         : ["Run the engine-specific test workflow on explicit request.", "Review warnings and verify the application in a real browser or device before release."],
