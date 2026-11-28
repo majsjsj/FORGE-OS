@@ -91,3 +91,7 @@ See [mobile and game pipeline](docs/MOBILE-GAME-PIPELINE.md), [architecture](doc
 ## Unified Flutter and VS Code Engines
 
 See [Flutter and VS Code Engines](docs/FLUTTER-VSCODE-ENGINES.md). FORGE Studio now includes one Flutter project configurator/starter generator and one Monaco-based IDE integration. Their actual SDK/build boundaries are documented explicitly.
+
+## Production systems added on the development branch
+
+The production toolset includes the FORGE Production Director, specialist Claude skills for VS Code/Flutter/Godot/Unity, static project quality inspection (`forge qa` / `forge_project_quality`), asset provenance inventory (`forge_asset_vault`), evidence-based performance budget comparison (`forge_performance_budget`) and release evidence assessment (`forge_release_readiness`). Templates live in `templates/production/`; details are in [Production Systems](docs/PRODUCTION-SYSTEMS.md). The project planner now sequences final QA after implementation, integrations, assets/performance and release preparation. These are committed on the feature branch; they are not yet merged or deployed.
