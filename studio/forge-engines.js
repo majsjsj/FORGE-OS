@@ -53,12 +53,7 @@ FORGE Flutter Engine starter.
 - Payments: ${cfg.payments}
 - Dart package: ${pkg}
 - Flutter SDK: 3.50.1 stable (matches FORGE cloud runner)
-- Architecture: ${cfg.architecture}
-- State management: ${cfg.stateManagement}
-- Navigation: ${cfg.navigation}
-- API client: ${cfg.apiClient}
-- Offline storage: ${cfg.storage}
-- Runtime config: FORGE_ENV / API_BASE_URL / ENABLE_DEBUG_LOGS via --dart-define
+- Requested architecture: ${cfg.architecture}\n- Implemented architecture baseline: Feature-first (app/core/features)\n- Requested state management: ${cfg.stateManagement}\n- Active state management: ChangeNotifier (implemented)\n- Requested navigation: ${cfg.navigation}\n- Active navigation: Navigator 1.0 starter (single home route)\n- Requested API client: ${cfg.apiClient}\n- Active API client: none\n- Requested offline storage: ${cfg.storage}\n- Active offline storage: none\n- Runtime config: FORGE_ENV / API_BASE_URL / ENABLE_DEBUG_LOGS via --dart-define
 - Planned integrations: auth=${cfg.auth}; payments=${cfg.payments}; backend=${cfg.backend}
 - Planned features: ${features.join(", ")||"Not specified"}
 
@@ -286,11 +281,11 @@ function flutterPanel(root){
  <label>اللغة الأساسية<select id="flLocale"><option value="en">English</option><option value="ar">العربية (RTL)</option><option value="ar_EG">العربية المصرية</option></select></label>
  <label>لون الهوية<input id="flColor" type="color" value="#72e4db"></label>
  <label>نمط السطوع<select id="flBrightness"><option value="light">Light</option><option value="dark">Dark</option></select></label>
- <label>Architecture<select id="flArchitecture"><option>Feature-first Clean Architecture</option><option>Feature-first Modular</option><option>Layered Architecture</option><option>MVVM</option></select></label>
- <label>State Management<select id="flState"><option>ChangeNotifier (implemented, Flutter SDK)</option><option>Riverpod (planned integration)</option><option>Bloc/Cubit (planned integration)</option></select></label>
- <label>Navigation<select id="flNavigation"><option>Navigator 1.0 (starter)</option><option>go_router (planned integration)</option></select></label>
- <label>API Client<select id="flApi"><option>Not configured</option><option>Dio (planned integration)</option><option>package:http (planned integration)</option></select></label>
- <label>Offline Storage<select id="flStorage"><option>Not configured</option><option>SharedPreferences (planned integration)</option><option>Hive (planned integration)</option><option>SQLite / Drift (planned integration)</option></select></label>
+ <label>Architecture target<select id="flArchitecture"><option>Feature-first Clean Architecture</option><option>Feature-first Modular</option><option>Layered Architecture</option><option>MVVM</option></select></label>
+ <label>State Management target<select id="flState"><option>ChangeNotifier (implemented, Flutter SDK)</option><option>Riverpod (planned integration)</option><option>Bloc/Cubit (planned integration)</option></select></label>
+ <label>Navigation target<select id="flNavigation"><option>Navigator 1.0 (starter)</option><option>go_router (planned integration)</option></select></label>
+ <label>API Client target<select id="flApi"><option>Not configured</option><option>Dio (planned integration)</option><option>package:http (planned integration)</option></select></label>
+ <label>Offline Storage target<select id="flStorage"><option>Not configured</option><option>SharedPreferences (planned integration)</option><option>Hive (planned integration)</option><option>SQLite / Drift (planned integration)</option></select></label>
  <label>Backend<select id="flBackend"><option>None / local-first</option><option>REST API</option><option>Firebase</option><option>Supabase</option><option>Custom backend</option></select></label>
  <label>Authentication<select id="flAuth"><option>Not required</option><option>Email / Password</option><option>Google / Apple / Social</option><option>Phone OTP</option><option>Custom identity provider</option></select></label>
  <label>Payments<select id="flPayments"><option>Not required</option><option>Stripe</option><option>PayPal</option><option>Paymob</option><option>Other / decide later</option></select></label>
@@ -300,7 +295,7 @@ function flutterPanel(root){
  <label class="fe-wide">المزايا المطلوبة (افصل بينها بفواصل)<textarea id="flFeatures" rows="3" placeholder="Onboarding, dashboard, notifications, offline mode..."></textarea></label>
  </div>
  <div class="fe-actions"><button class="feature-btn" id="flGenerate">إنشاء مشروع Flutter ZIP</button><button class="feature-btn secondary" id="flPrompt">نسخ موجّه Claude</button><button class="feature-btn secondary" id="flSpec">تنزيل المواصفات JSON</button></div>
- <div class="feature-report" id="flReport">ينشئ المشروع طبقات app/core/features، وثيمات Light/Dark، وترجمات ARB عربية وإنجليزية، واختبارات Widget وIntegration وملفات VS Code. تكاملات الدفع والخدمات الخارجية تُنفّذ وتُختبر منفصلة ولا تُعتبر مفعّلة بمجرد اختيارها.</div>
+ <div class="feature-report" id="flReport">ينشئ المشروع طبقات app/core/features، وثيمات Light/Dark، وترجمات ARB عربية وإنجليزية، واختبارات Widget وIntegration وملفات VS Code. اختيارات المعمارية البديلة وإدارة الحالة والتنقل وAPI والتخزين تُسجل كأهداف؛ النسخة الأساسية المنفذة تستخدم Feature-first + ChangeNotifier + Navigator 1.0، ولا ندّعي تفعيل أي بديل قبل إضافة الكود والحزم والاختبارات.</div>
  <div class="fe-note"><b>تشغيل حقيقي:</b> افتح المستودع في Codespaces/Dev Container للحصول على Flutter 3.50.1 وDart وملحقات Flutter وTasks وDebugger وطرفية Linux. شغّل flutter doctor ثم pub get وanalyze وtest. Android يحتاج Android SDK ورخصه؛ iOS يحتاج macOS وXcode؛ Windows يحتاج Windows runner. FORGE Cloud Build يدعم test وAPK وAAB وWeb وLinux. لا توجد معاملات دفع حية ولا أسرار داخل ملفات المصدر.</div>`;
  const cfg=()=>({name:$("flName",root).value.trim()||"Forge App",org:$("flOrg",root).value.trim()||"com.example",platforms:Array.from($("flPlatforms",root).selectedOptions).map(x=>x.value),locale:$("flLocale",root).value,color:$("flColor",root).value.slice(1).toUpperCase(),brightness:$("flBrightness",root).value,architecture:$("flArchitecture",root).value,stateManagement:$("flState",root).value,navigation:$("flNavigation",root).value,apiClient:$("flApi",root).value,storage:$("flStorage",root).value,push:$("flPush",root).value,analytics:$("flAnalytics",root).value,backend:$("flBackend",root).value,auth:$("flAuth",root).value,payments:$("flPayments",root).value,description:$("flDescription",root).value,features:$("flFeatures",root).value});
  $("flGenerate",root).onclick=()=>{try{const c=cfg(),files=flutterFiles(c),bytes=zip(files);download((c.name.toLowerCase().replace(/[^a-z0-9]+/g,"-")||"forge-app")+"-flutter.zip",bytes,"application/zip");$("flReport",root).textContent="تم إنشاء حزمة ZIP في المتصفح: "+Object.keys(files).length+" ملفات. تحتوي pubspec وDart starter واختبار Widget ومواصفات المشروع. يلزم تشغيل flutter pub get / analyze / test على بيئة Flutter للتحقق الفعلي."}catch(e){$("flReport",root).textContent="تعذر إنشاء الحزمة: "+e.message}};
