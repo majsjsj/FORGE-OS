@@ -297,6 +297,42 @@
         "panel": "dedicated",
         "clear": true
       }
+    },
+    {
+      "label": "Godot: Export Android APK",
+      "type": "shell",
+      "command": "if ! command -v godot >/dev/null 2>&1; then echo 'Godot 4 CLI not found.'; exit 127; fi; mkdir -p build; godot --headless --path . --export-debug Android build/forge-android-debug.apk",
+      "group": "build",
+      "problemMatcher": [],
+      "presentation": {
+        "reveal": "always",
+        "panel": "dedicated",
+        "clear": true
+      }
+    },
+    {
+      "label": "Godot: Export Android AAB",
+      "type": "shell",
+      "command": "if ! command -v godot >/dev/null 2>&1; then echo 'Godot 4 CLI not found.'; exit 127; fi; mkdir -p build; godot --headless --path . --export-release 'Android AAB' build/forge-release.aab",
+      "group": "build",
+      "problemMatcher": [],
+      "presentation": {
+        "reveal": "always",
+        "panel": "dedicated",
+        "clear": true
+      }
+    },
+    {
+      "label": "Unity: Build Android APK (local Editor + Android module)",
+      "type": "shell",
+      "command": "editor=\"${UNITY_EDITOR:-$(command -v Unity || command -v unity)}\"; if [ -z \"$editor\" ]; then echo 'Set UNITY_EDITOR to the Unity 6 Editor executable.'; exit 127; fi; \"$editor\" -batchmode -quit -projectPath \"$PWD\" -buildTarget Android -executeMethod BuildScript.BuildAndroid -logFile -",
+      "group": "build",
+      "problemMatcher": [],
+      "presentation": {
+        "reveal": "always",
+        "panel": "dedicated",
+        "clear": true
+      }
     }
   ]
 }
