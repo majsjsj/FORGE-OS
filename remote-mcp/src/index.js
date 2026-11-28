@@ -1297,6 +1297,13 @@ async function callTool(name, args, env) {
         else if (!has(mainScene)) add("blocker", "godot_main_scene_missing", "Configured main scene is missing: " + mainScene);
         else add("info", "godot_main_scene_found", "Configured main scene exists: " + mainScene);
         if (!has("export_presets.cfg")) add("warning", "godot_export_presets_missing", "No export_presets.cfg was found; platform exports need to be configured in Godot.");
+        else {
+          const presets = await readProjectText("export_presets.cfg");
+          for (const presetName of ["Web", "Linux", "Android", "Android AAB"]) {
+            if (!presets?.includes('name="' + presetName + '"'))
+              add("warning", "godot_export_preset_missing", "Missing Godot export preset: " + presetName);
+          }
+        }
       }
       if (!qualitySignals.scripts) add("warning", "godot_scripts_missing", "No GDScript or source modules were found.");
       if (!qualitySignals.tests) add("warning", "godot_tests_missing", "No obvious automated test files were found.");
