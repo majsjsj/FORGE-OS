@@ -54,6 +54,14 @@ The single-request upload API accepts up to 32 MiB per file per call. Larger fil
 The batch operation validates all selected objects and destinations before committing. It creates one Git tree and one commit for the whole batch, including the updated integrity manifest; if validation or object retrieval fails, the project branch is not advanced. When a later engine workflow checks out the project, a shared pre-build step verifies every manifest path, size, and SHA-256 before tests or packaging. Projects without a FORGE asset manifest are unaffected. Unreferenced Git blobs may exist if GitHub accepts some blob uploads but a later API operation fails; they are not reachable from the project branch. The operation does not create an R2 bucket, change billing, start a build, or delete the source R2 objects.
 
 
+## Character Studio inspection tools
+
+Generated Godot and Unity projects now include native character inspection utilities and a `FORGE-CHARACTER-STUDIO.md` guide.
+
+- Godot: select the character root in the Scene tree and run `scripts/editor/forge_character_studio.gd` from the Script editor. It inventories Skeleton3D bone names, AnimationPlayer clip names and Bone2D nodes.
+- Unity: select one or more character roots and run `FORGE > Characters > Inspect Selected Character`. It inventories Animator/Avatar validity and humanoid classification, animation clips, SkinnedMeshRenderer mesh/bone references, and commonly used 2D animation component names without a compile-time dependency on the optional 2D Animation package.
+- Both tools write `FORGE-CHARACTER-INSPECTION.json` as an inspection snapshot. They do not edit source models, generate rigs, retarget animation, modify skin weights or certify deformation quality. Missing controller, mesh, avatar or bone references are reported as warnings where detectable.
+
 ## Scene and Prefab production tools
 
 Every generated native Godot and Unity project now includes an engine-native scene workflow and a `FORGE-SCENE-PIPELINE.md` guide.
