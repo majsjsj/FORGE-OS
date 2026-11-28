@@ -950,8 +950,7 @@ const TOOLS = [
       required: ["run_id", "job_id"],
       additionalProperties: false,
     },
-  },,
-
+  },
   {
     name: "forge_studio_capabilities",
     description: "Return the complete FORGE studio capability map, the MCP tools that operate each domain, and honest execution/verification boundaries. Read-only; does not start jobs or modify files.",
