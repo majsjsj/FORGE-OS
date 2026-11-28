@@ -781,6 +781,7 @@ function addBossEncounterDirector(profile){
    " var phase := clampi(boss.phase + 1, 1, 3)",
    ' var signature := str(phase) + ":" + band',
    " if signature == last_signature: return",
+   " if boss.state != ForgeBossBrain"+dim.toUpperCase()+".State.IDLE: return",
    " last_signature = signature",
    " var patterns: Array[StringName]",
    ' if phase == 1: patterns = phase_1_close if band == "close" else (phase_1_far if band == "far" else phase_1_mid)',
@@ -804,7 +805,7 @@ function addBossEncounterDirector(profile){
    ' [SerializeField] string[] phase2Close={"slam","combo"},phase2Mid={"sweep","combo","burst"},phase2Far={"charge","projectile","volley"};',
    ' [SerializeField] string[] phase3Close={"combo","slam","shockwave"},phase3Mid={"sweep","shockwave","burst"},phase3Far={"volley","charge","projectile"};',
    ' float elapsed;string signature="";',
-   " void Update(){if(!boss||!player)return;elapsed-=Time.deltaTime;if(elapsed>0f)return;elapsed=decisionInterval;float distance=Vector"+(dim==="2d"?"2":"3")+".Distance(transform.position,player.position);string band=distance<=closeRange?\"close\":(distance>=farRange?\"far\":\"mid\");int phase=Mathf.Clamp(boss.Phase+1,1,3);string next=phase+\":\"+band;if(next==signature)return;signature=next;string[] patterns=phase==1?(band==\"close\"?phase1Close:(band==\"far\"?phase1Far:phase1Mid)):phase==2?(band==\"close\"?phase2Close:(band==\"far\"?phase2Far:phase2Mid)):(band==\"close\"?phase3Close:(band==\"far\"?phase3Far:phase3Mid));boss.SetAttackPatterns(patterns);}",
+   " void Update(){if(!boss||!player)return;elapsed-=Time.deltaTime;if(elapsed>0f)return;elapsed=decisionInterval;float distance=Vector"+(dim==="2d"?"2":"3")+".Distance(transform.position,player.position);string band=distance<=closeRange?\"close\":(distance>=farRange?\"far\":\"mid\");int phase=Mathf.Clamp(boss.Phase+1,1,3);string next=phase+\":\"+band;if(next==signature||boss.CurrentState!=ForgeBossBrain" + dim.toUpperCase() + ".State.Idle)return;signature=next;string[] patterns=phase==1?(band==\"close\"?phase1Close:(band==\"far\"?phase1Far:phase1Mid)):phase==2?(band==\"close\"?phase2Close:(band==\"far\"?phase2Far:phase2Mid)):(band==\"close\"?phase3Close:(band==\"far\"?phase3Far:phase3Mid));boss.SetAttackPatterns(patterns);}",
    " public void SetHealthRatio(float value){if(boss)boss.SetHealthRatio(value);}",
    " public bool RequestAdaptiveAttack(){return boss&&boss.RequestAttack();}",
    "}"
