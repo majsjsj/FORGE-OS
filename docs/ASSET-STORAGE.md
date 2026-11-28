@@ -309,3 +309,8 @@ Godot and Unity 2D/3D native profiles generate a boss encounter director with ph
 ### Boss and squad encounter orchestration
 
 The Godot and Unity 2D/3D starter profiles generate ForgeEncounterOrchestrator. It subscribes to boss phase changes, telegraph, attack-start and attack-finished events, forwards encounter events, and on phase changes/telegraphs asks configured squad coordinators for bounded per-member tactical destinations around the player. Orders are exposed as events/signals for the game's navigation adapter; this layer does not move characters, verify paths or line of sight, execute attacks, apply damage or provide network authority. Configure coordinator references and matching member counts, then connect the order event to the project's own movement/behavior layer.
+
+
+### Player behavior intelligence and adaptive enemy response
+
+The Godot and Unity 2D/3D starter profiles generate a bounded player-behavior analyzer and a separate adaptive response evaluator. The analyzer accepts explicit game events (attack, dodge, block, heal, retreat, approach, ranged and melee), ages observations inside a configurable rolling window, and publishes normalized ratios plus sample confidence. The response evaluator requires a minimum sample/confidence threshold, scores six authored counter-tactic recommendations and applies a per-response cooldown. These systems do not infer player intent from private input/device data, automatically profile users, or execute counter-tactics. Game code must report meaningful events and connect recommendations to authored Utility AI actions. Tune thresholds to avoid unfair counterplay and preserve accessibility options.
