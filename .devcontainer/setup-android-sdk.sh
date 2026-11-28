@@ -2,7 +2,8 @@
 set -euo pipefail
 
 SDK_ROOT="${ANDROID_HOME:-$HOME/Android/Sdk}"
-TOOLS_VERSION="11076708"
+TOOLS_VERSION="15859902"
+TOOLS_SHA256="4e4c464f145a7512b57d088ac6c278c03c9eea610886b35a5e0804e74eedf583"
 TOOLS_DIR="$SDK_ROOT/cmdline-tools/latest"
 mkdir -p "$SDK_ROOT/cmdline-tools"
 
@@ -10,6 +11,7 @@ if [ ! -x "$TOOLS_DIR/bin/sdkmanager" ]; then
   tmp="$(mktemp -d)"
   trap 'rm -rf "$tmp"' EXIT
   curl -fsSL "https://dl.google.com/android/repository/commandlinetools-linux-${TOOLS_VERSION}_latest.zip" -o "$tmp/android-tools.zip"
+  echo "$TOOLS_SHA256  $tmp/android-tools.zip" | sha256sum -c -
   unzip -q "$tmp/android-tools.zip" -d "$tmp"
   rm -rf "$TOOLS_DIR"
   mkdir -p "$TOOLS_DIR"
