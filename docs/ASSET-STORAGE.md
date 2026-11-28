@@ -203,3 +203,10 @@ These modules are foundational code, not a finished game loop. Item databases, i
 
 
 The gameplay package also includes dedicated 2D adapters: Godot `ForgeCombat2D`, `ForgeInteractable2D`, `ForgeCheckpoint2D` and `ForgeCheckpointManager2D`; Unity equivalents use `Physics2D`, `Collider2D` and `Rigidbody2D`. Keep the 2D and 3D components separate and attach the variant that matches the project's physics world.
+
+
+## Runtime foundations: pooling, audio and game flow
+
+All four native game starter profiles now include engine-native foundations for bounded object pooling, music/SFX playback and an explicit Boot → Menu → Playing → Paused/GameOver state machine. The pool tracks leased instances and guards duplicate release; audio directors provide music fades and one-shot playback; game-flow managers reject invalid state transitions and coordinate engine pause state.
+
+These modules still require project-specific reset hooks for pooled gameplay objects, authored audio assets and mixer/bus routing, pause-safe UI processing, scene-transition ownership, and target-device profiling. Unity's current one-shot SFX helper creates transient AudioSources; use a dedicated pooled voice system for high-frequency effects. No adaptive music, full mixer UI, global event bus or multiplayer authority is implied.
