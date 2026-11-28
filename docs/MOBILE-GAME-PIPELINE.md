@@ -116,3 +116,8 @@ The root workspace now exposes explicit tasks for:
 - Unity 6: Editor launch, EditMode/PlayMode tests, and local Android APK build via the generated `BuildScript.BuildAndroid` entry point. Set `UNITY_EDITOR` to the licensed Unity Editor executable when it is not on PATH.
 
 Tasks are user-invoked; merely defining them does not execute a build. Android export requires the matching engine modules/templates and SDK. Unity license and Android signing credentials are never embedded in generated source.
+
+
+## Read-only engine preflight
+
+`forge_project_preflight` validates the native project manifest and main scene, Godot export presets, Unity editor version/package manifest/test presence, project-level VS Code task and extension JSON, and the Unity local Android build entry point. It is static inspection only: a passing preflight does not prove that Godot imported the project, Unity compiled C#, tests passed, or a build artifact works. Those require a separately authorized engine run/build and inspected logs/artifacts.
