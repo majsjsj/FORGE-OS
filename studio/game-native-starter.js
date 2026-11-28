@@ -760,16 +760,15 @@ function addFairDifficultyDirector(profile) {
    '@export_range(0.1, 10.0) var update_interval := 2.0',
    'var difficulty_level := 1.0',
    'var pressure_budget := 1.0',
-   'var _elapsed := 0.0',
+   'var _last_evaluation_ms := -1',
    'var _last_direction := 0',
-   'func _process(delta: float) -> void:',
-   ' _elapsed += delta',
-   ' if _elapsed < update_interval: return',
-   ' _elapsed = 0.0',
    'func evaluate(profile: Dictionary, player_health_ratio: float = 1.0, recent_deaths: int = 0) -> Dictionary:',
    ' var samples := int(profile.get("samples", 0))',
    ' var confidence := float(profile.get("confidence", 0.0))',
    ' if samples < 8 or confidence < minimum_confidence: return _result("insufficient_evidence")',
+   ' var now_ms := Time.get_ticks_msec()',
+   ' if _last_evaluation_ms >= 0 and now_ms - _last_evaluation_ms < int(update_interval * 1000.0): return _result("rate_limited")',
+   ' _last_evaluation_ms = now_ms',
    ' var dodge := float(profile.get("dodge", 0.0))',
    ' var block := float(profile.get("block", 0.0))',
    ' var heal := float(profile.get("heal", 0.0))',
@@ -788,7 +787,7 @@ function addFairDifficultyDirector(profile) {
    'func _result(reason: String) -> Dictionary:',
    ' return {"difficulty_level": difficulty_level, "pressure_budget": pressure_budget, "reason": reason}',
    'func reset() -> void:',
-   ' difficulty_level = 1.0; pressure_budget = 1.0; _elapsed = 0.0; _last_direction = 0'
+   ' difficulty_level = 1.0; pressure_budget = 1.0; _last_evaluation_ms = -1; _last_direction = 0'
   ].join('\n') + '\n';
   const cs = (dim) => [
    'using System;',
@@ -802,11 +801,10 @@ function addFairDifficultyDirector(profile) {
    ' [SerializeField,Min(.1f)] float updateInterval=2f;',
    ' public float DifficultyLevel {get;private set;}=1f;',
    ' public float PressureBudget {get;private set;}=1f;',
-   ' float elapsed;',
-   ' void Update(){elapsed+=Time.deltaTime;if(elapsed>=updateInterval)elapsed=0f;}',
-   ' public (float difficulty,float pressure,string reason) Evaluate(IReadOnlyDictionary<string,float> p,float playerHealthRatio=1f,int recentDeaths=0){if(p==null||!p.ContainsKey("samples")||p["samples"]<8||!p.ContainsKey("confidence")||p["confidence"]<minimumConfidence)return (DifficultyLevel,PressureBudget,"insufficient_evidence");float dodge=Get(p,"dodge"),block=Get(p,"block");float performance=Mathf.Clamp(.55f+Get(p,"attack")*.18f+Get(p,"approach")*.12f-dodge*.10f-block*.08f,0f,1f);float stress=Mathf.Clamp01((1f-Mathf.Clamp01(playerHealthRatio))*.65f+Mathf.Min(Mathf.Max(0,recentDeaths),3)*.12f);float target=Mathf.Clamp(1f+(performance-targetPerformance)*adjustmentStrength-stress*.25f,minimumLevel,maximumLevel);if(target>DifficultyLevel+hysteresis||target<DifficultyLevel-hysteresis)DifficultyLevel=Mathf.Lerp(DifficultyLevel,target,smoothing);PressureBudget=Mathf.Clamp(1f+(DifficultyLevel-1f)*.7f-stress*.35f,.55f,1.12f);DifficultyChanged?.Invoke(DifficultyLevel,PressureBudget,"performance_and_stress");return (DifficultyLevel,PressureBudget,"adapted");}',
+   ' float lastEvaluation=float.NegativeInfinity;',
+   ' public (float difficulty,float pressure,string reason) Evaluate(IReadOnlyDictionary<string,float> p,float playerHealthRatio=1f,int recentDeaths=0){if(p==null||!p.ContainsKey("samples")||p["samples"]<8||!p.ContainsKey("confidence")||p["confidence"]<minimumConfidence)return (DifficultyLevel,PressureBudget,"insufficient_evidence");if(Time.time-lastEvaluation<updateInterval)return (DifficultyLevel,PressureBudget,"rate_limited");lastEvaluation=Time.time;float dodge=Get(p,"dodge"),block=Get(p,"block");float performance=Mathf.Clamp(.55f+Get(p,"attack")*.18f+Get(p,"approach")*.12f-dodge*.10f-block*.08f,0f,1f);float stress=Mathf.Clamp01((1f-Mathf.Clamp01(playerHealthRatio))*.65f+Mathf.Min(Mathf.Max(0,recentDeaths),3)*.12f);float target=Mathf.Clamp(1f+(performance-targetPerformance)*adjustmentStrength-stress*.25f,minimumLevel,maximumLevel);if(target>DifficultyLevel+hysteresis||target<DifficultyLevel-hysteresis)DifficultyLevel=Mathf.Lerp(DifficultyLevel,target,smoothing);PressureBudget=Mathf.Clamp(1f+(DifficultyLevel-1f)*.7f-stress*.35f,.55f,1.12f);DifficultyChanged?.Invoke(DifficultyLevel,PressureBudget,"performance_and_stress");return (DifficultyLevel,PressureBudget,"adapted");}',
    ' static float Get(IReadOnlyDictionary<string,float> p,string key)=>p!=null&&p.TryGetValue(key,out float v)?Mathf.Clamp01(v):0f;',
-   ' public void Reset(){DifficultyLevel=1f;PressureBudget=1f;elapsed=0f;}',
+   ' public void Reset(){DifficultyLevel=1f;PressureBudget=1f;lastEvaluation=float.NegativeInfinity;}',
    '}'
   ].join('\n') + '\n';
   for (const dim of ['2d','3d']) {
