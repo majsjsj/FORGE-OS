@@ -1892,7 +1892,7 @@ async function callTool(name, args, env) {
       throw new Error("project_path must be a safe path inside workspace/, such as workspace/my-app.");
     }
     const allowed = {
-      web: ["test", "web"], flutter: ["test", "apk", "aab"],
+      web: ["test", "web"], flutter: ["test", "apk", "aab", "web", "linux"],
       godot: ["test", "apk", "aab", "web", "linux"], unity: ["apk", "aab", "web", "linux"],
     };
     if (!allowed[engine].includes(output)) throw new Error(`Output ${output} is not supported for ${engine}.`);
