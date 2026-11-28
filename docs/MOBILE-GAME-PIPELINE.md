@@ -106,3 +106,13 @@ This approval flag is an explicit per-call authorization gate, not an OS sandbox
 Do not build untrusted repositories on a machine containing secrets or signing
 keys; use an isolated runner/container. FORGE does not sign, upload, or publish
 the artifact automatically.
+
+
+## VS Code multi-engine task runner
+
+The root workspace now exposes explicit tasks for:
+- Flutter: doctor, dependency resolution, localization generation, formatting, analyzer, unit/widget/integration tests, coverage and platform builds.
+- Godot 4: project validation, run, headless smoke tests, Web/Linux export and Android APK/AAB export. The tasks accept either `godot` or `godot4`, or an explicit `GODOT_BIN`.
+- Unity 6: Editor launch, EditMode/PlayMode tests, and local Android APK build via the generated `BuildScript.BuildAndroid` entry point. Set `UNITY_EDITOR` to the licensed Unity Editor executable when it is not on PATH.
+
+Tasks are user-invoked; merely defining them does not execute a build. Android export requires the matching engine modules/templates and SDK. Unity license and Android signing credentials are never embedded in generated source.
