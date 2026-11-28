@@ -1,4 +1,4 @@
-"""Deterministic planning baseline; no model API is required."""
+"""Deterministic production planning baseline; no model API is required."""
 from dataclasses import asdict, dataclass
 
 
@@ -33,13 +33,15 @@ def create_plan(brief: str, project_type: str = "auto") -> dict:
         else:
             project_type = "web"
     tasks = [
-        Task("T1", "Clarify requirements", "Define user stories, constraints, and non-goals.", ["Requirements and ambiguities are documented."], []),
-        Task("T2", "Design architecture", f"Choose a maintainable {project_type} architecture and module boundaries.", ["Architecture decisions are documented."], ["T1"]),
-        Task("T3", "Build vertical slice", "Implement one end-to-end core user journey.", ["Primary journey works locally."], ["T2"]),
-        Task("T4", "Add automated tests", "Cover core logic, edge cases, and failure states.", ["Relevant automated tests pass."], ["T3"]),
-        Task("T5", "Quality and security review", "Review accessibility, performance, dependencies, and secrets handling.", ["No known critical defects or committed secrets."], ["T3", "T4"]),
-        Task("T6", "Prepare delivery", "Document setup, configuration, limitations, and release steps.", ["A fresh developer can run and verify the project."], ["T5"]),
+        Task("T1", "Product requirements and intake", "Define users, outcomes, constraints, platforms, brand, content and non-goals.", ["Requirements, acceptance criteria and unresolved decisions are documented."], []),
+        Task("T2", "Architecture and engineering plan", f"Choose the maintainable {project_type} architecture, modules, integrations and data boundaries.", ["Architecture decisions, dependencies and integration contracts are documented."], ["T1"]),
+        Task("T3", "UI/UX and experience system", "Define design tokens, navigation, responsive states, accessibility and the primary user journey.", ["Design system and key screen/scene flows are specified."], ["T2"]),
+        Task("T4", "Core implementation", "Implement the primary vertical slice with real behavior and robust error states.", ["Core user journey is implemented without placeholder-only behavior."], ["T3"]),
+        Task("T5", "Integrations and data layer", "Implement selected APIs, persistence, authentication, payments or platform services with secure configuration.", ["Only selected integrations are implemented and documented; missing credentials are explicit blockers."], ["T4"]),
+        Task("T6", "Assets, animation and performance preparation", "Integrate rights-cleared assets, motion, audio, profiling hooks and target-device budgets.", ["Asset provenance and performance budgets are recorded; no unmeasured performance claims."], ["T4", "T5"]),
+        Task("T7", "Security, documentation and release preparation", "Review dependency risks, secret boundaries, privacy, setup docs, versioning and release metadata.", ["Release checklist and reproducible setup are prepared; no publishing or signing without approval."], ["T5", "T6"]),
+        Task("T8", "Final QA and verification", "Run static analysis, automated tests, engine import, runtime smoke tests and artifact checks after implementation is complete.", ["Test logs, engine/build evidence, defects and remaining blockers are recorded; no gate is marked passed without evidence."], ["T7"]),
     ]
     return {"project_type": project_type, "brief": clean,
-            "planning_note": "Deterministic starter plan; refine against the real repository.",
+            "planning_note": "Production sequence: requirements, architecture, design, implementation, integrations, assets/performance, release preparation, then final QA. Planning does not claim execution.",
             "tasks": [asdict(task) for task in tasks]}
