@@ -968,10 +968,66 @@ const TOOLS = [
       required: ["project_path", "branch"],
       additionalProperties: false
     },
+  },,
+
+  {
+    name: "forge_motion_plan_read",
+    description: "Read the committed FORGE Motion Director plan and its Git blob SHA so the browser Motion Studio can sync it. Read-only.",
+    inputSchema: { type:"object", properties:{ project_path:{type:"string"}, branch:{type:"string"} }, required:["project_path","branch"], additionalProperties:false }
+  },
+  {
+    name: "forge_motion_plan_publish",
+    description: "Publish a reviewed Motion Director plan to FORGE_MOTION_PLAN.json on an isolated project branch. The Motion Studio polls this file and syncs the plan. Requires confirm=true; updates require expected_sha from forge_motion_plan_read.",
+    inputSchema: { type:"object", properties:{ project_path:{type:"string"}, branch:{type:"string"}, plan:{type:"object"}, expected_sha:{type:"string",pattern:"^[a-fA-F0-9]{40}$"}, confirm:{type:"boolean"} }, required:["project_path","branch","plan","confirm"], additionalProperties:false }
   },
 ];
 
 async function callTool(name, args, env) {
+
+  if (name === "forge_motion_plan_read") {
+    const projectPath = validateWorkspacePath(args.project_path, true);
+    const branch = validateProjectBranch(args.branch);
+    if (projectPath === "workspace" || branch === "main" || !branch.startsWith("forge/projects/"))
+      throw new Error("Motion plans require a project folder and an isolated forge/projects/ branch.");
+    const path = projectPath + "/FORGE_MOTION_PLAN.json";
+    const file = await callTool("forge_workspace_read", { path, branch }, env);
+    let plan;
+    try { plan = JSON.parse(file.content); } catch { throw new Error("FORGE_MOTION_PLAN.json is not valid JSON."); }
+    return { project_path:projectPath, branch, path, sha:file.sha, plan };
+  }
+
+  if (name === "forge_motion_plan_publish") {
+    if (args.confirm !== true) throw new Error("Motion plan was not published: confirm=true is required.");
+    const projectPath = validateWorkspacePath(args.project_path, true);
+    const branch = validateProjectBranch(args.branch);
+    if (projectPath === "workspace" || branch === "main" || !branch.startsWith("forge/projects/"))
+      throw new Error("Motion plans can only be published inside a project on an isolated forge/projects/ branch.");
+    const plan = args.plan;
+    if (!plan || typeof plan !== "object" || Array.isArray(plan) || plan.version !== 1)
+      throw new Error("Motion plan must be a version 1 JSON object.");
+    if (!Array.isArray(plan.clips) || plan.clips.length > 1000 ||
+        (plan.scenes !== undefined && (!Array.isArray(plan.scenes) || plan.scenes.length > 500)) ||
+        (plan.voiceSegments !== undefined && (!Array.isArray(plan.voiceSegments) || plan.voiceSegments.length > 500)))
+      throw new Error("Motion plan clips/scenes/voiceSegments must be bounded arrays.");
+    const serialized = JSON.stringify(plan, null, 2);
+    if (new TextEncoder().encode(serialized).byteLength > 1500000)
+      throw new Error("Motion plan exceeds the 1.5 MB publish limit.");
+    const path = projectPath + "/FORGE_MOTION_PLAN.json";
+    let current = null;
+    try { current = await callTool("forge_workspace_read", { path, branch }, env); }
+    catch (error) { if (!String(error?.message || error).includes("GitHub API 404")) throw error; }
+    if (current && !args.expected_sha) throw new Error("Existing motion plan requires expected_sha from forge_motion_plan_read.");
+    if (current && current.sha !== args.expected_sha) throw new Error("Stale motion plan; read the latest version before publishing.");
+    if (!current && args.expected_sha) throw new Error("expected_sha was supplied but no motion plan exists yet.");
+    const saved = await callTool("forge_workspace_write", {
+      path, branch, content:serialized, ...(args.expected_sha ? {expected_sha:args.expected_sha}:{}), confirm:true
+    }, env);
+    return {...saved, project_path:projectPath, plan_version:plan.version, clips:plan.clips.length,
+      scenes:Array.isArray(plan.scenes)?plan.scenes.length:0,
+      note:"Motion plan committed. The Motion Director browser panel can now poll /motion-plan and sync this plan. No video render or MP4 export was started."};
+  }
+
+
 
   if (name === "forge_studio_capabilities") {
     return {
@@ -2254,6 +2310,35 @@ export default {
       headers.set("content-disposition", 'attachment; filename="' + downloadName + '"');
       headers.set("content-security-policy", "sandbox; default-src 'none'; object-src 'none'; base-uri 'none'");
       return new Response(request.method === "HEAD" ? null : object.body, { headers });
+    }
+
+    if (url.pathname === "/motion-plan") {
+      if (request.method !== "GET") return new Response("Method not allowed", { status: 405 });
+      const headers = { "content-type":"application/json; charset=utf-8", "cache-control":"no-store",
+        "access-control-allow-origin":"*", "x-content-type-options":"nosniff" };
+      try {
+        const project = validateWorkspacePath(url.searchParams.get("project") || "", true);
+        const branch = validateProjectBranch(url.searchParams.get("ref") || "");
+        if (project === "workspace" || branch === "main" || !branch.startsWith("forge/projects/"))
+          throw new Error("Motion plan polling requires workspace/<project> and an isolated forge/projects/ branch.");
+        const path = project + "/FORGE_MOTION_PLAN.json";
+        let file;
+        try { file = await github(env, "contents/" + path + "?ref=" + encodeURIComponent(branch)); }
+        catch (error) {
+          if (String(error?.message || error).includes("GitHub API 404"))
+            return new Response(JSON.stringify({error:"Motion plan not published yet.",project,branch}), {status:404,headers});
+          throw error;
+        }
+        if (typeof file.content !== "string" || file.encoding !== "base64")
+          throw new Error("Motion plan file is not readable UTF-8 content.");
+        const raw = decodeBase64Utf8(file.content);
+        if (new TextEncoder().encode(raw).byteLength > 1500000) throw new Error("Motion plan exceeds the polling limit.");
+        let plan;
+        try { plan = JSON.parse(raw); } catch { throw new Error("Committed motion plan is invalid JSON."); }
+        return new Response(JSON.stringify({project,branch,sha:file.sha,plan}), {headers});
+      } catch (error) {
+        return new Response(JSON.stringify({error:String(error?.message || error)}), {status:400,headers});
+      }
     }
     if (url.pathname.startsWith("/preview-version/")) {
       if (request.method !== "GET") return new Response("Method not allowed", { status: 405 });
