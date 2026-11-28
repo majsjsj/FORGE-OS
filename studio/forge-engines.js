@@ -14,7 +14,7 @@ function flutterFiles(cfg){
  const title=cfg.name.replace(/[^A-Za-z0-9_]/g,"_").replace(/^[^A-Za-z_]/,"app_").toLowerCase()||"forge_app";
  const pkg=cfg.org+"."+title;
  const features=cfg.features.split(",").map(x=>x.trim()).filter(Boolean);
- const main=`import 'package:flutter/material.dart';
+ const main=`import 'package:flutter/material.dart';\nimport 'package:flutter_localizations/flutter_localizations.dart';
 
 void main() => runApp(const ForgeApp());
 
@@ -31,7 +31,7 @@ class ForgeApp extends StatelessWidget {
         colorScheme: ColorScheme.fromSeed(seedColor: seed, brightness: Brightness.${cfg.brightness}),
         fontFamily: null,
       ),
-      locale: const Locale('${cfg.locale}'),
+      locale: const Locale('${cfg.locale}'.split('_')[0], '${cfg.locale}'.contains('_') ? '${cfg.locale}'.split('_')[1] : ''),\n      supportedLocales: const [Locale('en'), Locale('ar'), Locale('ar', 'EG')],\n      localizationsDelegates: GlobalMaterialLocalizations.delegates,
       home: const HomeScreen(),
     );
   }
