@@ -79,3 +79,8 @@ The stdio MCP server exposes project inspection, safe file operations, planning/
 This release is a functional foundation, not a fully autonomous software factory. Director routing does not yet execute independent agents. Studio templates are starters, not production apps. Vision currently performs pixel-level comparison, not semantic image understanding or automatic image-to-UI conversion. The repair loop needs an external trusted repair callback. The model gateway connects to an existing model; it does not train FORGE weights.
 
 See [mobile and game pipeline](docs/MOBILE-GAME-PIPELINE.md), [architecture](docs/ARCHITECTURE.md), [studios](docs/STUDIOS.md), [vision and repair](docs/VISION-AND-REPAIR.md), and [roadmap](docs/ROADMAP.md).
+
+
+## Unified Flutter and VS Code Engines
+
+See [Flutter and VS Code Engines](docs/FLUTTER-VSCODE-ENGINES.md). FORGE Studio now includes one Flutter project configurator/starter generator and one Monaco-based IDE integration. Their actual SDK/build boundaries are documented explicitly.
