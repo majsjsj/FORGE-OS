@@ -185,3 +185,8 @@ World Studio JSON exports now include row-major `heights_flat` and `biomes_flat`
 - **Unity:** `ForgeWorldStudioImporter.Load(path)` validates the document; `ApplyHeightmap` bilinearly resamples the flat height grid into a selected TerrainData heightmap; `CreatePathRibbons` creates the road/river mesh strips; `InstantiateAuthoredProps` places only prefabs explicitly supplied in a type-to-prefab dictionary. `BiomeAt` resolves the authored biome ID at a grid cell.
 
 The adapters do not auto-select assets, overwrite scenes, create biome materials/TerrainLayers, generate navigation or bake colliders/occlusion. Confirm coordinate scale, terrain orientation, road material, prop catalog and scene backup before applying data. Native engine import/compile and runtime checks remain deferred to final QA.
+
+
+### 2D Tilemap adapters
+
+The same import contract supports 2D world projects. Godot's `apply_biome_tiles` paints a supplied `TileMapLayer` from an explicit biome-to-atlas-coordinate mapping, and `create_2d_path_lines` creates Line2D road/river strokes. Unity's `ApplyBiomeTilemap` paints a supplied `Tilemap` from an explicit biome-to-`TileBase` mapping, and `CreatePathLines2D` creates LineRenderer strokes. The adapters do not invent tiles, configure collision/navigation layers or decide sorting order; those remain authored engine settings.
