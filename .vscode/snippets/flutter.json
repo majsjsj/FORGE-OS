@@ -1,0 +1,63 @@
+{
+  "Stateless Widget": {
+    "prefix": "stwidget",
+    "body": [
+      "class ${1:ExampleWidget} extends StatelessWidget {",
+      "  const ${1:ExampleWidget}({super.key});",
+      "",
+      "  @override",
+      "  Widget build(BuildContext context) {",
+      "    return ${2:const SizedBox.shrink()};",
+      "  }",
+      "}"
+    ],
+    "description": "Create a typed StatelessWidget"
+  },
+  "Stateful Widget": {
+    "prefix": "sfwidget",
+    "body": [
+      "class ${1:ExampleWidget} extends StatefulWidget {",
+      "  const ${1:ExampleWidget}({super.key});",
+      "",
+      "  @override",
+      "  State<${1:ExampleWidget}> createState() => _${1:ExampleWidget}State();",
+      "}",
+      "",
+      "class _${1:ExampleWidget}State extends State<${1:ExampleWidget}> {",
+      "  @override",
+      "  Widget build(BuildContext context) => ${2:const SizedBox.shrink()};",
+      "}"
+    ],
+    "description": "Create a typed StatefulWidget"
+  },
+  "ChangeNotifier Controller": {
+    "prefix": "notifier",
+    "body": [
+      "class ${1:FeatureController} extends ChangeNotifier {",
+      "  bool _isLoading = false;",
+      "  bool get isLoading => _isLoading;",
+      "",
+      "  Future<void> load() async {",
+      "    _isLoading = true;",
+      "    notifyListeners();",
+      "    try {",
+      "      ${2:// TODO: implement feature action}",
+      "    } finally {",
+      "      _isLoading = false;",
+      "      notifyListeners();",
+      "    }",
+      "  }",
+      "}"
+    ],
+    "description": "Create a ChangeNotifier feature controller"
+  },
+  "Repository Contract": {
+    "prefix": "repo",
+    "body": [
+      "abstract interface class ${1:Feature}Repository {",
+      "  Future<${2:String}> load();",
+      "}"
+    ],
+    "description": "Create a repository interface"
+  }
+}
