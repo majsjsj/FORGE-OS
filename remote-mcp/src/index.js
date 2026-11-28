@@ -874,7 +874,7 @@ const TOOLS = [
   },
   {
     name: "forge_dispatch_build",
-    description: "Start one temporary GitHub Actions build for a project already committed under workspace/. This consumes GitHub Actions quota. Call only after the user explicitly asks to build/test and set confirm=true. Optional R2 sync is off by default; set sync_assets=true only when the user explicitly selects the exact asset_paths to stage for this one run.",
+    description: "Start one temporary GitHub Actions build for a project already committed under workspace/. Flutter supports test, Android APK, Android AAB, Web and Linux outputs; platform folders for Android/Web/Linux are bootstrapped when missing. This consumes GitHub Actions quota. Call only after the user explicitly asks to build/test and set confirm=true. Optional R2 sync is off by default; set sync_assets=true only when the user explicitly selects the exact asset_paths to stage for this one run.",
     inputSchema: {
       type: "object",
       properties: {
@@ -1328,8 +1328,26 @@ async function callTool(name, args, env) {
       } else add("warning", "unity_packages_manifest_missing", "Packages/manifest.json is missing; Unity will use project defaults and dependencies may not be reproducible.");
     } else if (report.engine === "Flutter") {
       if (!has("pubspec.yaml")) add("blocker", "flutter_manifest_missing", "pubspec.yaml is missing.");
+      else {
+        const manifest = await readProjectText("pubspec.yaml");
+        const packageName = manifest?.split("\\n").find(line => /^name:\\s*/.test(line))?.replace(/^name:\\s*/, "").trim();
+        if (!packageName || !/^[a-z][a-z0-9_]*$/.test(packageName))
+          add("blocker", "flutter_package_name_invalid", "pubspec.yaml must declare a valid Dart package name (lowercase letters, digits and underscores).");
+        else add("info", "flutter_manifest_found", "Flutter manifest and package name are present: " + packageName);
+        if (!has("pubspec.lock")) add("warning", "flutter_lockfile_missing", "pubspec.lock is not committed; run flutter pub get and review the resolved dependency lockfile.");
+      }
       if (!has("lib/main.dart")) add("blocker", "flutter_entry_missing", "lib/main.dart is missing.");
       else add("info", "flutter_entry_found", "Flutter entry point lib/main.dart is present.");
+      if (!qualitySignals.tests) add("warning", "flutter_tests_missing", "No Flutter test files were found; add widget/unit tests before release.");
+      if (!has(".vscode/tasks.json")) add("info", "flutter_ide_tasks_missing", "No project-level VS Code tasks were found; use the repository Dev Container tasks or add .vscode/tasks.json.");
+      if (!has("analysis_options.yaml")) add("warning", "flutter_analysis_options_missing", "analysis_options.yaml is missing; add a lint baseline.");
+      const platformFolders = ["android", "ios", "web", "windows", "macos", "linux"].filter(folder =>
+        [...paths].some(path => path.startsWith(folder + "/"))
+      );
+      qualitySignals.flutter_platforms = platformFolders;
+      if (!platformFolders.length)
+        add("warning", "flutter_platform_folders_missing", "No native platform folders are committed. The cloud runner can bootstrap Android/Web/Linux for supported builds; iOS/macOS/Windows require matching host runners.");
+      else add("info", "flutter_platform_folders_found", "Detected Flutter platform folders: " + platformFolders.join(", "));
     } else if (report.engine === "Web" || report.engine === "Web / Node.js") {
       if (!has("index.html") && !has("src/main.js") && !has("src/main.ts") && !has("src/main.tsx") && !has("src/App.jsx") && !has("src/App.tsx"))
         add("blocker", "web_entry_missing", "No common web entry point was found.");
