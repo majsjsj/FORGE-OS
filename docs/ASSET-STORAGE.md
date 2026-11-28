@@ -104,3 +104,13 @@ Generated Godot and Unity native starters include a read-only Animation and Cine
 - Both write `FORGE-ANIMATION-CINEMATIC-AUDIT.json` and flag missing conventional states (idle, walk, run, jump, attack, hit, death).
 
 This is a read-only audit scaffold, not an animation or cinematic generator. Conventional state names can produce false positives for projects with custom naming. Unity controllers that are not editable AnimatorController assets are not expanded. The audit cannot establish transition reachability, animation quality, correct root-motion extraction, camera composition or runtime behavior. It does not create animation clips, rigs, blend trees, Cinemachine setups, Timeline sequences or camera shake. Validate playback and cinematic timing manually in the engine.
+
+
+## Editable animation production and camera rigs
+
+Generated native projects now include a separate authoring scaffold in addition to the read-only animation audit.
+
+- Godot: `scripts/editor/forge_animation_production_setup.gd` creates seven named empty Animation resources, an AnimationPlayer, an AnimationTree and an AnimationNodeStateMachine with cross-fade transitions. `scripts/animation/forge_animation_driver.gd` exposes locomotion/action methods. Camera helpers are provided for both Camera2D and Camera3D.
+- Unity: `FORGE > Animation and Cinematics > Create Production Controller` creates an AnimatorController with Speed/Grounded/Attack/Hit/Death parameters, a 1D locomotion BlendTree, action states and transitions, then assigns it to the selected character Animator. `ForgeAnimationDriver.cs` exposes methods to update locomotion and trigger actions. `ForgeCameraRig.cs` provides smoothed target follow, look-ahead and trauma-based shake.
+
+These tools create editable graph/controller scaffolding and empty placeholder clips only. They do not synthesize animation keyframes, skeletal performances, facial animation, motion capture, root-motion curves, Cinemachine rigs or Timeline cinematics. Replace placeholders with original or appropriately licensed animation assets and verify graph behavior, blend quality, root motion and camera composition in the actual engine. No engine import, compilation, tests or builds are claimed.
