@@ -750,7 +750,7 @@ function addBossEncounterDirector(profile){
    if(code && !code.includes("SetAttackPatterns")) files[key]=code.replace(' float elapsed;int patternIndex;string currentAttack="";',' float elapsed;int patternIndex;string currentAttack="";\n public void SetAttackPatterns(string[] patterns){if(CurrentState!=State.Idle||patterns==null||patterns.Length==0)return;attackPatterns=(string[])patterns.Clone();patternIndex=0;}');
   }
   for(const key of ["scripts/ai/forge_boss_brain_2d.gd","scripts/ai/forge_boss_brain_3d.gd"]){
-   if(files[key] && !files[key].includes("set_attack_patterns")) files[key]=files[key].replace("func request_attack() -> bool:","func set_attack_patterns(patterns: Array[StringName]) -> void:\\n if state != State.IDLE or patterns.is_empty(): return\\n attack_patterns = patterns.duplicate()\\n pattern_index = 0\\nfunc request_attack() -> bool:");
+   if(files[key] && !files[key].includes("set_attack_patterns")) files[key]=files[key].replace("func request_attack() -> bool:","func set_attack_patterns(patterns: Array[StringName]) -> void:\n if state != State.IDLE or patterns.is_empty(): return\n attack_patterns = patterns.duplicate()\n pattern_index = 0\nfunc request_attack() -> bool:");
   }
   const gd=(dim)=>[
    "extends Node",
