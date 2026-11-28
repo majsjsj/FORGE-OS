@@ -621,7 +621,7 @@ const TOOLS = [
   },
   {
     name: "forge_project_preflight",
-    description: "Run a read-only, engine-aware release preflight. For Godot it resolves the configured main scene and checks export presets; for Unity it parses the pinned editor version, package manifest, scene/build settings and test presence. Returns static quality signals only; does not execute code, install dependencies, consume Actions quota, or build.",
+    description: "Run a read-only, engine-aware release preflight. For Godot it resolves the configured main scene and checks export presets; for Unity it parses the pinned editor version, package manifest, scene/build settings, tests and local Android build entry point. It also validates project-level VS Code task and extension recommendations for Flutter, Godot and Unity. Returns static quality signals only; does not execute code, install dependencies, consume Actions quota, or build.",
     inputSchema: {
       type: "object",
       properties: {
