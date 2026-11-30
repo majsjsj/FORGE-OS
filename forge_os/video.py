@@ -109,50 +109,98 @@ def validate_edit_spec(spec: dict, duration: float) -> dict:
 def render_single_clip(root: str, source_relative_path: str, output_relative_path: str,
                        edit_spec: dict, *, approved: bool = False) -> dict:
     """Render exactly one clip from a Claude-authored edit decision."""
-    if approved is not True: raise PermissionError("Rendering not started. Set approved=True after reviewing the edit decision.")
-    source, output = safe_path(root, source_relative_path), safe_path(root, output_relative_path, for_write=True)
-    if not source.is_file() or source.suffix.lower() not in VIDEO_EXTENSIONS: raise ValueError("Unsupported source video.")
-    if output.suffix.lower() != ".mp4" or output == source: raise ValueError("Output must be a separate .mp4 inside the workspace.")
-    spec = validate_edit_spec(edit_spec, probe_video(source)["duration_seconds"])
+    if approved is not True:
+        raise PermissionError("Rendering not started. Set approved=True after reviewing the edit decision.")
+    source = safe_path(root, source_relative_path)
+    output = safe_path(root, output_relative_path, for_write=True)
+    if not source.is_file() or source.suffix.lower() not in VIDEO_EXTENSIONS:
+        raise ValueError("Unsupported source video.")
+    if output.suffix.lower() != ".mp4" or output == source:
+        raise ValueError("Output must be a separate .mp4 inside the workspace.")
+    source_info = probe_video(source)
+    spec = validate_edit_spec(edit_spec, source_info["duration_seconds"])
+    if output.exists():
+        raise FileExistsError("Output already exists. Choose a new output path; previous exports are never overwritten.")
     output.parent.mkdir(parents=True, exist_ok=True)
-    sizes = {"9:16": (1080,1920), "16:9": (1920,1080), "1:1": (1080,1080), "4:5": (1080,1350)}
+
+    sizes = {"9:16": (1080, 1920), "16:9": (1920, 1080),
+             "1:1": (1080, 1080), "4:5": (1080, 1350)}
     width, height = sizes[spec["aspect_ratio"]]
-    vf = [f"scale={width}:{height}:force_original_aspect_ratio=increase", f"crop={width}:{height}", "setsar=1", "fps=30", "format=yuv420p"]
-    command = [_binary("ffmpeg"), "-hide_banner", "-loglevel", "error", "-y",
-               "-ss", f"{spec['start_sec']:.3f}", "-i", str(source),
-               "-t", f"{spec['end_sec']-spec['start_sec']:.3f}"]
+    video_filters = [
+        f"scale={width}:{height}:force_original_aspect_ratio=increase",
+        f"crop={width}:{height}", "setsar=1", "fps=30", "format=yuv420p"
+    ]
+    command = [
+        _binary("ffmpeg"), "-hide_banner", "-loglevel", "error", "-y",
+        "-ss", f"{spec['start_sec']:.3f}", "-i", str(source),
+        "-t", f"{spec['end_sec'] - spec['start_sec']:.3f}"
+    ]
     music = safe_path(root, spec["music_relative_path"]) if spec["music_relative_path"] else None
     if music:
-        if not music.is_file(): raise ValueError("Background music file does not exist.")
+        if not music.is_file():
+            raise ValueError("Background music file does not exist.")
         command += ["-stream_loop", "-1", "-i", str(music)]
+
     with tempfile.TemporaryDirectory(prefix="forge-video-") as temp:
         if spec["captions"]:
-            srt = Path(temp) / "captions.srt"; rows = []
-            for i, c in enumerate(spec["captions"], 1):
-                rows += [str(i), f"{_srt_timestamp(c['start_sec'])} --> {_srt_timestamp(c['end_sec'])}", c["text"].replace("\n", " "), ""]
-            srt.write_text("\n".join(rows), encoding="utf-8")
-            escaped = str(srt).replace("\\", "/").replace(":", "\\:")
-            vf.append(f"subtitles='{escaped}':force_style='FontName=Arial,FontSize=18,Bold=1,Outline=2,Shadow=1,Alignment=2,MarginV=150'")
+            srt = Path(temp) / "captions.srt"
+            rows = []
+            for index, caption in enumerate(spec["captions"], 1):
+                rows += [
+                    str(index),
+                    f"{_srt_timestamp(caption['start_sec'])} --> {_srt_timestamp(caption['end_sec'])}",
+                    caption["text"].replace("\\n", " "), ""
+                ]
+            srt.write_text("\\n".join(rows), encoding="utf-8")
+            subtitle_path = str(srt).replace("\\\\", "/").replace(":", "\\\\:")
+            video_filters.append(
+                f"subtitles='{subtitle_path}':force_style='FontName=Arial,FontSize=18,Bold=1,Outline=2,Shadow=1,Alignment=2,MarginV=150'"
+            )
         if spec["hook_text"]:
-            hook = spec["hook_text"].replace("\\", "").replace("'", "").replace(":", "\\:")
-            vf.append(f"drawtext=text='{hook}':fontcolor=white:fontsize=58:borderw=4:bordercolor=black:x=(w-text_w)/2:y=h*0.12:enable='between(t,0,2.5)'")
-        command += ["-vf", ",".join(vf), "-c:v", "libx264", "-preset", "medium", "-crf", "19", "-movflags", "+faststart"]
+            hook_file = Path(temp) / "hook.txt"
+            hook_file.write_text(spec["hook_text"], encoding="utf-8")
+            hook_path = str(hook_file).replace("\\\\", "/").replace(":", "\\\\:")
+            video_filters.append(
+                f"drawtext=textfile='{hook_path}':fontcolor=white:fontsize=58:borderw=4:"
+                "bordercolor=black:x=(w-text_w)/2:y=h*0.12:enable='between(t,0,2.5)'"
+            )
+
+        command += [
+            "-vf", ",".join(video_filters), "-c:v", "libx264",
+            "-preset", "medium", "-crf", "19", "-movflags", "+faststart"
+        ]
         if music and source_info["audio"]:
-            command += ["-filter_complex",
-                f"[0:a]loudnorm=I=-16:TP=-1.5:LRA=11[original];[1:a]volume={spec['music_volume']}[music];"
+            command += [
+                "-filter_complex",
+                f"[0:a]loudnorm=I=-16:TP=-1.5:LRA=11[original];"
+                f"[1:a]volume={spec['music_volume']}[music];"
                 "[original][music]amix=inputs=2:duration=first:dropout_transition=2[aout]",
-                "-map", "0:v:0", "-map", "[aout]", "-c:a", "aac", "-b:a", "192k"]
+                "-map", "0:v:0", "-map", "[aout]", "-c:a", "aac", "-b:a", "192k"
+            ]
         elif music:
-            command += ["-filter_complex", f"[1:a]volume={spec['music_volume']},loudnorm=I=-16:TP=-1.5:LRA=11[aout]",
-                        "-map", "0:v:0", "-map", "[aout]", "-c:a", "aac", "-b:a", "192k"]
+            command += [
+                "-filter_complex",
+                f"[1:a]volume={spec['music_volume']},loudnorm=I=-16:TP=-1.5:LRA=11[aout]",
+                "-map", "0:v:0", "-map", "[aout]", "-c:a", "aac", "-b:a", "192k"
+            ]
         else:
-            command += ["-map", "0:v:0", "-map", "0:a?", "-c:a", "aac", "-b:a", "192k"]
-        command.append(str(output)); _run(command, 1800)
-    if not output.is_file() or output.stat().st_size == 0: raise RuntimeError("No output video was produced.")
+            command += [
+                "-map", "0:v:0", "-map", "0:a?", "-c:a", "aac", "-b:a", "192k"
+            ]
+        command.append(str(output))
+        _run(command, 1800)
+
+    if not output.is_file() or output.stat().st_size == 0:
+        raise RuntimeError("No output video was produced.")
     final = probe_video(output)
-    return {"rendered": True, "single_clip": True, "source": source_relative_path, "output": str(output.relative_to(Path(root).resolve())),
-            "start_sec": spec["start_sec"], "end_sec": spec["end_sec"], "duration_seconds": round(spec["end_sec"]-spec["start_sec"],3),
-            "resolution": f"{width}x{height}", "size_bytes": output.stat().st_size, "video": final}
+    return {
+        "rendered": True, "single_clip": True, "source": source_relative_path,
+        "output": str(output.relative_to(Path(root).resolve())),
+        "start_sec": spec["start_sec"], "end_sec": spec["end_sec"],
+        "duration_seconds": round(spec["end_sec"] - spec["start_sec"], 3),
+        "resolution": f"{width}x{height}", "size_bytes": output.stat().st_size,
+        "video": final
+    }
 
 def main():
     parser = argparse.ArgumentParser(description="FORGE-OS single-clip renderer")
