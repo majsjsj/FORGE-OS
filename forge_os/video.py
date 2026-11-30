@@ -100,10 +100,26 @@ def validate_edit_spec(spec: dict, duration: float) -> dict:
         if not (0 <= a < b <= end-start): raise ValueError("Caption timestamps must be relative to the clip and within its duration.")
         clean.append({"text": item["text"][:240], "start_sec": a, "end_sec": b})
     music = spec.get("music_relative_path")
-    if music is not None and (not isinstance(music, str) or len(music) > 500): raise ValueError("Invalid music_relative_path.")
+    if music is not None and (not isinstance(music, str) or len(music) > 500):
+        raise ValueError("Invalid music_relative_path.")
+    effects = spec.get("sound_effects", [])
+    if not isinstance(effects, list) or len(effects) > 12:
+        raise ValueError("sound_effects must contain at most 12 items.")
+    clean_effects = []
+    for effect in effects:
+        if not isinstance(effect, dict) or not isinstance(effect.get("relative_path"), str):
+            raise ValueError("Each sound effect needs a relative_path.")
+        at = float(effect.get("start_sec", -1))
+        volume = float(effect.get("volume", 0.8))
+        if not (0 <= at < end-start) or not (0 <= volume <= 2):
+            raise ValueError("Sound effect start_sec/volume is outside the allowed range.")
+        clean_effects.append({"relative_path": effect["relative_path"], "start_sec": at, "volume": volume})
+    fade_in = max(0.0, min(float(spec.get("fade_in_sec", 0.12)), 2.0))
+    fade_out = max(0.0, min(float(spec.get("fade_out_sec", 0.25)), 2.0))
     return {"start_sec": start, "end_sec": end, "aspect_ratio": aspect, "captions": clean,
             "hook_text": str(spec.get("hook_text", ""))[:100], "music_relative_path": music,
             "music_volume": max(0.0, min(float(spec.get("music_volume", .12)), .5)),
+            "sound_effects": clean_effects, "fade_in_sec": fade_in, "fade_out_sec": fade_out,
             "output_name": str(spec.get("output_name", "forge-final-short"))[:80]}
 
 def render_single_clip(root: str, source_relative_path: str, output_relative_path: str,
@@ -126,20 +142,37 @@ def render_single_clip(root: str, source_relative_path: str, output_relative_pat
     sizes = {"9:16": (1080, 1920), "16:9": (1920, 1080),
              "1:1": (1080, 1080), "4:5": (1080, 1350)}
     width, height = sizes[spec["aspect_ratio"]]
+    duration = spec["end_sec"] - spec["start_sec"]
     video_filters = [
         f"scale={width}:{height}:force_original_aspect_ratio=increase",
         f"crop={width}:{height}", "setsar=1", "fps=30", "format=yuv420p"
     ]
+    if spec["fade_in_sec"]:
+        video_filters.append(f"fade=t=in:st=0:d={spec['fade_in_sec']}")
+    if spec["fade_out_sec"]:
+        video_filters.append(f"fade=t=out:st={max(0, duration-spec['fade_out_sec']):.3f}:d={spec['fade_out_sec']}")
+
     command = [
         _binary("ffmpeg"), "-hide_banner", "-loglevel", "error", "-y",
         "-ss", f"{spec['start_sec']:.3f}", "-i", str(source)
     ]
+    audio_inputs = []
     music = safe_path(root, spec["music_relative_path"]) if spec["music_relative_path"] else None
     if music:
         if not music.is_file():
             raise ValueError("Background music file does not exist.")
         command += ["-stream_loop", "-1", "-i", str(music)]
-    command += ["-t", f"{spec['end_sec'] - spec['start_sec']:.3f}"]
+        audio_inputs.append((1, spec["music_volume"], 0.0, "music"))
+
+    next_input = 2 if music else 1
+    for effect in spec["sound_effects"]:
+        effect_path = safe_path(root, effect["relative_path"])
+        if not effect_path.is_file():
+            raise ValueError("Sound effect file does not exist: " + effect["relative_path"])
+        command += ["-i", str(effect_path)]
+        audio_inputs.append((next_input, effect["volume"], effect["start_sec"], "sfx"))
+        next_input += 1
+    command += ["-t", f"{duration:.3f}"]
 
     with tempfile.TemporaryDirectory(prefix="forge-video-") as temp:
         if spec["captions"]:
@@ -149,17 +182,17 @@ def render_single_clip(root: str, source_relative_path: str, output_relative_pat
                 rows += [
                     str(index),
                     f"{_srt_timestamp(caption['start_sec'])} --> {_srt_timestamp(caption['end_sec'])}",
-                    caption["text"].replace("\n", " "), ""
+                    caption["text"].replace("\\n", " "), ""
                 ]
-            srt.write_text("\n".join(rows), encoding="utf-8")
-            subtitle_path = str(srt).replace("\\", "/").replace(":", "\\:")
+            srt.write_text("\\n".join(rows), encoding="utf-8")
+            subtitle_path = str(srt).replace("\\\\", "/").replace(":", "\\\\:")
             video_filters.append(
                 f"subtitles='{subtitle_path}':force_style='FontName=Arial,FontSize=18,Bold=1,Outline=2,Shadow=1,Alignment=2,MarginV=150'"
             )
         if spec["hook_text"]:
             hook_file = Path(temp) / "hook.txt"
             hook_file.write_text(spec["hook_text"], encoding="utf-8")
-            hook_path = str(hook_file).replace("\\", "/").replace(":", "\\:")
+            hook_path = str(hook_file).replace("\\\\", "/").replace(":", "\\\\:")
             video_filters.append(
                 f"drawtext=textfile='{hook_path}':fontcolor=white:fontsize=58:borderw=4:"
                 "bordercolor=black:x=(w-text_w)/2:y=h*0.12:enable='between(t,0,2.5)'"
@@ -169,24 +202,29 @@ def render_single_clip(root: str, source_relative_path: str, output_relative_pat
             "-vf", ",".join(video_filters), "-c:v", "libx264",
             "-preset", "medium", "-crf", "19", "-movflags", "+faststart"
         ]
-        if music and source_info["audio"]:
-            command += [
-                "-filter_complex",
-                f"[0:a]loudnorm=I=-16:TP=-1.5:LRA=11[original];"
-                f"[1:a]volume={spec['music_volume']}[music];"
-                "[original][music]amix=inputs=2:duration=first:dropout_transition=2[aout]",
-                "-map", "0:v:0", "-map", "[aout]", "-c:a", "aac", "-b:a", "192k"
-            ]
-        elif music:
-            command += [
-                "-filter_complex",
-                f"[1:a]volume={spec['music_volume']},loudnorm=I=-16:TP=-1.5:LRA=11[aout]",
-                "-map", "0:v:0", "-map", "[aout]", "-c:a", "aac", "-b:a", "192k"
-            ]
+        if source_info["audio"] or audio_inputs:
+            graph = []
+            labels = []
+            if source_info["audio"]:
+                graph.append("[0:a]loudnorm=I=-16:TP=-1.5:LRA=11[base]")
+            else:
+                graph.append(f"anullsrc=r=48000:cl=stereo:d={duration:.3f}[base]")
+            labels.append("[base]")
+            for index, (input_index, volume, offset, kind) in enumerate(audio_inputs, 1):
+                label = f"[track{index}]"
+                delay = int(offset * 1000)
+                graph.append(f"[{input_index}:a]volume={volume},adelay={delay}|{delay}{label}")
+                labels.append(label)
+            mix = "".join(labels) + f"amix=inputs={len(labels)}:duration=first:dropout_transition=2"
+            if spec["fade_in_sec"]:
+                mix += f",afade=t=in:st=0:d={spec['fade_in_sec']}"
+            if spec["fade_out_sec"]:
+                mix += f",afade=t=out:st={max(0, duration-spec['fade_out_sec']):.3f}:d={spec['fade_out_sec']}"
+            graph.append(mix + "[aout]")
+            command += ["-filter_complex", ";".join(graph),
+                        "-map", "0:v:0", "-map", "[aout]", "-c:a", "aac", "-b:a", "192k"]
         else:
-            command += [
-                "-map", "0:v:0", "-map", "0:a?", "-c:a", "aac", "-b:a", "192k"
-            ]
+            command += ["-map", "0:v:0", "-map", "0:a?", "-c:a", "aac", "-b:a", "192k"]
         command.append(str(output))
         _run(command, 1800)
 
