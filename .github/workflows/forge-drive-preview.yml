@@ -1,0 +1,92 @@
+name: FORGE Drive Video Preview (No Render)
+
+on:
+  workflow_dispatch:
+    inputs:
+      drive_folder_url:
+        description: Public Google Drive folder URL containing the source video
+        required: true
+        type: string
+      source_filename:
+        description: Exact source video filename inside that folder
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  preview:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Install preview tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg
+          python -m pip install "gdown==6.1.0"
+
+      - name: Download source from public Drive folder
+        env:
+          DRIVE_FOLDER_URL: ${{ inputs.drive_folder_url }}
+          SOURCE_FILENAME: ${{ inputs.source_filename }}
+        run: |
+          python - <<'PY'
+          import os, re
+          from pathlib import Path
+          from urllib.parse import urlparse
+          import gdown
+
+          url = os.environ["DRIVE_FOLDER_URL"].strip()
+          parsed = urlparse(url)
+          if parsed.scheme != "https" or parsed.hostname not in {"drive.google.com", "www.drive.google.com"}:
+              raise SystemExit("Only an HTTPS Google Drive folder URL is accepted.")
+          if not re.fullmatch(r"/drive/(?:u/0/)?folders/[A-Za-z0-9_-]+/?", parsed.path) or parsed.query or parsed.fragment:
+              raise SystemExit("Provide a clean Google Drive folder URL.")
+          root = Path("forge-preview-input").resolve()
+          root.mkdir(parents=True, exist_ok=True)
+          listing = gdown.download_folder(url=url, output=str(root), quiet=True, use_cookies=False, remaining_ok=False, skip_download=True)
+          matches = [item for item in listing if Path(item.path).name == os.environ["SOURCE_FILENAME"]]
+          if len(matches) != 1:
+              raise SystemExit(f"Expected exactly one matching video; found {len(matches)}.")
+          selected = matches[0]
+          relative = Path(selected.path)
+          if relative.is_absolute() or ".." in relative.parts:
+              raise SystemExit("Unsafe source path returned by Drive listing.")
+          destination = (root / relative).resolve()
+          if not destination.is_relative_to(root):
+              raise SystemExit("Source path escaped preview folder.")
+          destination.parent.mkdir(parents=True, exist_ok=True)
+          result = gdown.download(id=selected.id, output=str(destination), quiet=False, use_cookies=False, resume=True, retries=3)
+          if not result or not destination.is_file() or destination.stat().st_size <= 0:
+              raise SystemExit("Drive download failed.")
+          if destination.stat().st_size > 4 * 1024 * 1024 * 1024:
+              raise SystemExit("Video exceeds 4 GiB preview limit.")
+          Path("source-video-path.txt").write_text(str(destination), encoding="utf-8")
+          print(f"Downloaded {destination.name}: {destination.stat().st_size} bytes")
+          PY
+
+      - name: Extract contact sheet for director review
+        run: |
+          set -euo pipefail
+          SRC="$(cat source-video-path.txt)"
+          mkdir -p preview
+          ffprobe -v error -show_entries format=duration -of default=noprint_wrappers=1:nokey=1 "$SRC" > preview/duration_seconds.txt
+          DURATION="$(cat preview/duration_seconds.txt)"
+          python - "$DURATION" <<'PY'
+          import sys
+          d=float(sys.argv[1])
+          if d <= 0: raise SystemExit("Could not read video duration.")
+          print(f"Video duration: {d:.2f} seconds")
+          PY
+          ffmpeg -hide_banner -loglevel error -i "$SRC" -vf "fps=1/8,scale=320:-1:force_original_aspect_ratio=decrease,pad=320:180:(ow-iw)/2:(oh-ih)/2,tile=4x4" -frames:v 1 -q:v 3 preview/contact-sheet.jpg
+          ffmpeg -hide_banner -loglevel error -i "$SRC" -vf "fps=1/8,scale=480:-1:force_original_aspect_ratio=decrease" -q:v 4 preview/frame-%04d.jpg
+          ls -lh preview
+
+      - name: Upload preview images
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: forge-video-preview
+          path: preview/
+          if-no-files-found: error
+          retention-days: 3
