@@ -113,7 +113,7 @@ def validate_edit_spec(spec: dict, duration: float) -> dict:
     aspect = spec.get("aspect_ratio", "9:16")
     if aspect not in {"9:16", "16:9", "1:1", "4:5"}: raise ValueError("Unsupported aspect_ratio.")
     captions = spec.get("captions", [])
-    if not isinstance(captions, list) or len(captions) > 120: raise ValueError("captions must contain at most 120 items.")
+    if not isinstance(captions, list) or len(captions) > 240: raise ValueError("captions must contain at most 240 items.")
     clean = []
     for item in captions:
         if not isinstance(item, dict) or not isinstance(item.get("text"), str): raise TypeError("Each caption needs text, start_sec, and end_sec.")
