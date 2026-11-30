@@ -21,6 +21,10 @@ jobs:
       - run: uv sync --dev
       - name: Enforce immutable external GitHub Actions references
         run: python scripts/verify_actions_pinned.py
+      - name: Install FFmpeg for real video render integration tests
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg
       - run: uv run pytest
       - run: uv run ruff check .
       - name: Check blank workspace JavaScript
