@@ -1,0 +1,608 @@
+{
+  "drive_folder_url": "https://drive.google.com/drive/folders/1uAGNbHZgvJtLph7niXg0LnjMKj_cTABp",
+  "source_file_id": "1osd6GlHIB4s3Fmss9ma3x5U_gUF6NKNd",
+  "output_filename": "GTA_Myth_Test_Short_63s.mp4",
+  "drive_output_folder_id": "1uAGNbHZgvJtLph7niXg0LnjMKj_cTABp",
+  "edit_spec": {
+    "start_sec": 554.8,
+    "end_sec": 617.3,
+    "aspect_ratio": "9:16",
+    "hook_text": "النمر مش هيأكلني؟!",
+    "captions": [
+      {
+        "text": "النمر",
+        "start_sec": 0.15,
+        "end_sec": 0.33
+      },
+      {
+        "text": "مش",
+        "start_sec": 0.57,
+        "end_sec": 0.81
+      },
+      {
+        "text": "هيأكلني؟",
+        "start_sec": 0.81,
+        "end_sec": 1.15,
+        "emoji": "😳"
+      },
+      {
+        "text": "يا",
+        "start_sec": 1.15,
+        "end_sec": 1.49
+      },
+      {
+        "text": "صاحبي",
+        "start_sec": 1.49,
+        "end_sec": 1.73,
+        "emoji": "😊"
+      },
+      {
+        "text": "إنت",
+        "start_sec": 1.85,
+        "end_sec": 2.15
+      },
+      {
+        "text": "مش",
+        "start_sec": 2.15,
+        "end_sec": 2.23
+      },
+      {
+        "text": "هتاكلني؟",
+        "start_sec": 2.23,
+        "end_sec": 2.61
+      },
+      {
+        "text": "صح؟",
+        "start_sec": 2.63,
+        "end_sec": 2.85
+      },
+      {
+        "text": "أوه!",
+        "start_sec": 3.89,
+        "end_sec": 4.21
+      },
+      {
+        "text": "أوه!",
+        "start_sec": 4.85,
+        "end_sec": 5.25
+      },
+      {
+        "text": "ياعم",
+        "start_sec": 5.73,
+        "end_sec": 6.13,
+        "emoji": "😳"
+      },
+      {
+        "text": "ابعد",
+        "start_sec": 6.13,
+        "end_sec": 6.49
+      },
+      {
+        "text": "عني!",
+        "start_sec": 6.49,
+        "end_sec": 7.41
+      },
+      {
+        "text": "يا",
+        "start_sec": 7.97,
+        "end_sec": 8.37
+      },
+      {
+        "text": "نهار",
+        "start_sec": 8.37,
+        "end_sec": 8.49
+      },
+      {
+        "text": "أبيض!",
+        "start_sec": 8.49,
+        "end_sec": 8.65
+      },
+      {
+        "text": "يلا",
+        "start_sec": 8.73,
+        "end_sec": 9.05
+      },
+      {
+        "text": "نجري",
+        "start_sec": 9.05,
+        "end_sec": 9.17
+      },
+      {
+        "text": "تمام",
+        "start_sec": 9.35,
+        "end_sec": 9.63
+      },
+      {
+        "text": "هات",
+        "start_sec": 9.69,
+        "end_sec": 9.97
+      },
+      {
+        "text": "السلاح",
+        "start_sec": 9.97,
+        "end_sec": 10.27
+      },
+      {
+        "text": "آسف",
+        "start_sec": 10.33,
+        "end_sec": 10.57
+      },
+      {
+        "text": "يا نمر",
+        "start_sec": 10.57,
+        "end_sec": 10.89
+      },
+      {
+        "text": "أنا آسف",
+        "start_sec": 11.05,
+        "end_sec": 11.51
+      },
+      {
+        "text": "آسف",
+        "start_sec": 12.09,
+        "end_sec": 12.95
+      },
+      {
+        "text": "ابعد",
+        "start_sec": 13.75,
+        "end_sec": 14.15
+      },
+      {
+        "text": "من",
+        "start_sec": 14.15,
+        "end_sec": 14.35
+      },
+      {
+        "text": "هنا!",
+        "start_sec": 14.35,
+        "end_sec": 14.63
+      },
+      {
+        "text": "أوه!",
+        "start_sec": 15.55,
+        "end_sec": 15.95
+      },
+      {
+        "text": "يا نهار!",
+        "start_sec": 15.95,
+        "end_sec": 16.43
+      },
+      {
+        "text": "خلاص",
+        "start_sec": 16.63,
+        "end_sec": 16.93
+      },
+      {
+        "text": "الأسطورة",
+        "start_sec": 17.05,
+        "end_sec": 17.57
+      },
+      {
+        "text": "فشلت!",
+        "start_sec": 17.57,
+        "end_sec": 17.99,
+        "emoji": "😂"
+      },
+      {
+        "text": "النمر",
+        "start_sec": 17.99,
+        "end_sec": 18.15
+      },
+      {
+        "text": "فعلًا",
+        "start_sec": 18.15,
+        "end_sec": 18.37
+      },
+      {
+        "text": "هيأكلك",
+        "start_sec": 18.37,
+        "end_sec": 18.73
+      },
+      {
+        "text": "أيوه",
+        "start_sec": 21.85,
+        "end_sec": 22.25
+      },
+      {
+        "text": "تمساح",
+        "start_sec": 22.29,
+        "end_sec": 22.55
+      },
+      {
+        "text": "هنا!",
+        "start_sec": 22.55,
+        "end_sec": 23.05
+      },
+      {
+        "text": "هقرب",
+        "start_sec": 23.05,
+        "end_sec": 23.47
+      },
+      {
+        "text": "بالعربية",
+        "start_sec": 23.47,
+        "end_sec": 23.63
+      },
+      {
+        "text": "هنا",
+        "start_sec": 23.63,
+        "end_sec": 23.97
+      },
+      {
+        "text": "طيب",
+        "start_sec": 24.01,
+        "end_sec": 24.21
+      },
+      {
+        "text": "خلينا",
+        "start_sec": 24.23,
+        "end_sec": 24.59
+      },
+      {
+        "text": "نشوف",
+        "start_sec": 24.59,
+        "end_sec": 24.81
+      },
+      {
+        "text": "هل",
+        "start_sec": 24.81,
+        "end_sec": 25.15
+      },
+      {
+        "text": "هيعض",
+        "start_sec": 25.15,
+        "end_sec": 25.57
+      },
+      {
+        "text": "كاوتش",
+        "start_sec": 25.57,
+        "end_sec": 25.89
+      },
+      {
+        "text": "العربية؟",
+        "start_sec": 25.89,
+        "end_sec": 26.19
+      },
+      {
+        "text": "بص",
+        "start_sec": 26.31,
+        "end_sec": 26.43
+      },
+      {
+        "text": "هدوس",
+        "start_sec": 26.51,
+        "end_sec": 26.71
+      },
+      {
+        "text": "الكلاكس!",
+        "start_sec": 26.71,
+        "end_sec": 27.21,
+        "emoji": "😒"
+      },
+      {
+        "text": "يمكن",
+        "start_sec": 27.21,
+        "end_sec": 27.37
+      },
+      {
+        "text": "ده",
+        "start_sec": 27.37,
+        "end_sec": 27.69
+      },
+      {
+        "text": "ينفع",
+        "start_sec": 27.69,
+        "end_sec": 28.25
+      },
+      {
+        "text": "ممكن",
+        "start_sec": 29.51,
+        "end_sec": 29.91
+      },
+      {
+        "text": "نقدر",
+        "start_sec": 29.91,
+        "end_sec": 30.19
+      },
+      {
+        "text": "نسبح",
+        "start_sec": 30.19,
+        "end_sec": 30.75
+      },
+      {
+        "text": "ونبعد",
+        "start_sec": 30.75,
+        "end_sec": 31.41
+      },
+      {
+        "text": "بعيد!",
+        "start_sec": 31.41,
+        "end_sec": 31.87
+      },
+      {
+        "text": "خلاص",
+        "start_sec": 32.51,
+        "end_sec": 32.87
+      },
+      {
+        "text": "الأسطورة",
+        "start_sec": 32.93,
+        "end_sec": 33.09
+      },
+      {
+        "text": "فشلت!",
+        "start_sec": 33.09,
+        "end_sec": 33.63,
+        "emoji": "😂"
+      },
+      {
+        "text": "التماسيح",
+        "start_sec": 33.71,
+        "end_sec": 34.07
+      },
+      {
+        "text": "مش",
+        "start_sec": 34.07,
+        "end_sec": 34.41
+      },
+      {
+        "text": "بتعض",
+        "start_sec": 34.41,
+        "end_sec": 34.83
+      },
+      {
+        "text": "كاوتش",
+        "start_sec": 34.83,
+        "end_sec": 34.99
+      },
+      {
+        "text": "العربية.",
+        "start_sec": 34.99,
+        "end_sec": 35.51
+      },
+      {
+        "text": "طيب",
+        "start_sec": 35.75,
+        "end_sec": 35.97
+      },
+      {
+        "text": "عندنا",
+        "start_sec": 36.03,
+        "end_sec": 36.11
+      },
+      {
+        "text": "اختبار",
+        "start_sec": 36.11,
+        "end_sec": 36.27
+      },
+      {
+        "text": "تاني",
+        "start_sec": 36.27,
+        "end_sec": 36.47
+      },
+      {
+        "text": "عن",
+        "start_sec": 36.47,
+        "end_sec": 36.93
+      },
+      {
+        "text": "التماسيح",
+        "start_sec": 36.93,
+        "end_sec": 37.27
+      },
+      {
+        "text": "بيقولوا",
+        "start_sec": 37.27,
+        "end_sec": 37.53
+      },
+      {
+        "text": "إنك",
+        "start_sec": 37.53,
+        "end_sec": 38.01
+      },
+      {
+        "text": "ممكن",
+        "start_sec": 38.01,
+        "end_sec": 38.51
+      },
+      {
+        "text": "تركب",
+        "start_sec": 38.51,
+        "end_sec": 38.99
+      },
+      {
+        "text": "التمساح",
+        "start_sec": 38.99,
+        "end_sec": 39.79,
+        "emoji": "😳"
+      },
+      {
+        "text": "ومش",
+        "start_sec": 39.79,
+        "end_sec": 40.17
+      },
+      {
+        "text": "عارف",
+        "start_sec": 40.17,
+        "end_sec": 40.59
+      },
+      {
+        "text": "إذا",
+        "start_sec": 40.59,
+        "end_sec": 40.83
+      },
+      {
+        "text": "كان",
+        "start_sec": 40.83,
+        "end_sec": 40.97
+      },
+      {
+        "text": "الكلام",
+        "start_sec": 40.97,
+        "end_sec": 41.17
+      },
+      {
+        "text": "ده",
+        "start_sec": 41.17,
+        "end_sec": 41.45
+      },
+      {
+        "text": "صحيح؟",
+        "start_sec": 41.45,
+        "end_sec": 41.81
+      },
+      {
+        "text": "وبالمناسبة",
+        "start_sec": 41.83,
+        "end_sec": 42.09
+      },
+      {
+        "text": "مش",
+        "start_sec": 42.09,
+        "end_sec": 42.25
+      },
+      {
+        "text": "عارف",
+        "start_sec": 42.25,
+        "end_sec": 42.45
+      },
+      {
+        "text": "ده",
+        "start_sec": 42.45,
+        "end_sec": 42.75
+      },
+      {
+        "text": "قاطور",
+        "start_sec": 42.75,
+        "end_sec": 42.97
+      },
+      {
+        "text": "ولا تمساح؟",
+        "start_sec": 42.97,
+        "end_sec": 43.17
+      },
+      {
+        "text": "مش عارف",
+        "start_sec": 43.17,
+        "end_sec": 43.55
+      },
+      {
+        "text": "بس",
+        "start_sec": 43.71,
+        "end_sec": 44.19
+      },
+      {
+        "text": "لقيت",
+        "start_sec": 44.19,
+        "end_sec": 44.71
+      },
+      {
+        "text": "واحد",
+        "start_sec": 44.71,
+        "end_sec": 44.89
+      },
+      {
+        "text": "هنا",
+        "start_sec": 44.89,
+        "end_sec": 45.33
+      },
+      {
+        "text": "يا صاحبي",
+        "start_sec": 45.43,
+        "end_sec": 45.77
+      },
+      {
+        "text": "يا صاحبي",
+        "start_sec": 45.89,
+        "end_sec": 46.29
+      },
+      {
+        "text": "أقدر",
+        "start_sec": 46.31,
+        "end_sec": 46.59
+      },
+      {
+        "text": "أركبك؟",
+        "start_sec": 46.59,
+        "end_sec": 46.99
+      },
+      {
+        "text": "مش عارف",
+        "start_sec": 47.37,
+        "end_sec": 47.67
+      },
+      {
+        "text": "أعملها",
+        "start_sec": 47.79,
+        "end_sec": 48.17
+      },
+      {
+        "text": "إزاي؟",
+        "start_sec": 48.17,
+        "end_sec": 48.43
+      },
+      {
+        "text": "يمكن",
+        "start_sec": 48.43,
+        "end_sec": 48.67
+      },
+      {
+        "text": "أجي",
+        "start_sec": 48.67,
+        "end_sec": 49.17
+      },
+      {
+        "text": "من وراك؟",
+        "start_sec": 49.17,
+        "end_sec": 49.55,
+        "emoji": "😒"
+      },
+      {
+        "text": "خلاص",
+        "start_sec": 58.39,
+        "end_sec": 58.75
+      },
+      {
+        "text": "فكك",
+        "start_sec": 58.75,
+        "end_sec": 59.31
+      },
+      {
+        "text": "أيوه",
+        "start_sec": 59.39,
+        "end_sec": 59.55
+      },
+      {
+        "text": "مش",
+        "start_sec": 59.55,
+        "end_sec": 59.83
+      },
+      {
+        "text": "هتقدر",
+        "start_sec": 59.83,
+        "end_sec": 60.01
+      },
+      {
+        "text": "تركب",
+        "start_sec": 60.01,
+        "end_sec": 60.35
+      },
+      {
+        "text": "التمساح",
+        "start_sec": 60.35,
+        "end_sec": 60.83
+      },
+      {
+        "text": "يا صاحبي",
+        "start_sec": 60.83,
+        "end_sec": 61.33
+      }
+    ],
+    "music_relative_path": null,
+    "music_volume": 0.08,
+    "sound_effects": [],
+    "fade_in_sec": 0.08,
+    "fade_out_sec": 0.35,
+    "output_name": "GTA_Myth_Test_Short"
+  }
+}
