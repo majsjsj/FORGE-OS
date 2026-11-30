@@ -4,7 +4,7 @@ Claude makes the creative decision; this module validates and renders exactly on
 Requires ffmpeg/ffprobe on PATH. Optional speech recognition: pip install 'forge-os[video]'.
 """
 from __future__ import annotations
-import argparse, json, shutil, subprocess, tempfile
+import argparse, json, math, shutil, subprocess, tempfile
 from pathlib import Path
 from forge_os.core.safety import safe_path
 
@@ -48,6 +48,8 @@ def inspect_video(root: str, relative_path: str, interval_seconds: int = 8,
         raise ValueError("Source must be a supported video file inside the workspace.")
     interval, cap = max(2, min(int(interval_seconds), 60)), max(1, min(int(max_frames), 240))
     info = probe_video(source)
+    # Increase the interval when necessary so sampling covers the full source, not just its opening.
+    interval = max(interval, math.ceil(info["duration_seconds"] / cap))
     out_dir = safe_path(root, f"video-analysis/{source.stem}", for_write=True)
     frames_dir = out_dir / "frames"
     frames_dir.mkdir(parents=True, exist_ok=True)
