@@ -209,6 +209,19 @@ jobs:
           if not isinstance(access_token, str) or len(access_token) < 100:
               raise SystemExit("Google Drive bridge did not return a valid OAuth access token.")
           print("::add-mask::" + access_token)
+          # Report only the non-secret OAuth scopes so 403 failures are diagnosable.
+          scope_check = session.get(
+              "https://oauth2.googleapis.com/tokeninfo",
+              params={"access_token": access_token}, timeout=30
+          )
+          oauth_scopes = []
+          if scope_check.ok:
+              raw_scopes = scope_check.json().get("scope", "")
+              oauth_scopes = sorted(
+                  item for item in raw_scopes.split()
+                  if item.startswith("https://www.googleapis.com/auth/drive")
+              )
+          print(json.dumps({"drive_oauth_scopes": oauth_scopes}, ensure_ascii=False))
           headers = {"Authorization": "Bearer " + access_token}
           metadata = {"name": output_name, "mimeType": "video/mp4", "parents": [folder_id]}
           init = session.post(
@@ -217,7 +230,23 @@ jobs:
                        "X-Upload-Content-Type": "video/mp4", "X-Upload-Content-Length": str(size)},
               json=metadata, timeout=60
           )
-          init.raise_for_status()
+          if not init.ok:
+              try:
+                  error_data = init.json()
+              except ValueError:
+                  error_data = {"body": init.text[:1200]}
+              error_message = error_data.get("error", {}) if isinstance(error_data, dict) else {}
+              print(json.dumps({
+                  "drive_upload_http": init.status_code,
+                  "drive_error": error_message.get("status") if isinstance(error_message, dict) else None,
+                  "drive_message": error_message.get("message") if isinstance(error_message, dict) else str(error_data)[:1200],
+                  "drive_reason": [
+                      item.get("reason") for item in error_message.get("errors", [])
+                      if isinstance(item, dict) and item.get("reason")
+                  ] if isinstance(error_message, dict) else [],
+                  "drive_oauth_scopes": oauth_scopes
+              }, ensure_ascii=False))
+              raise SystemExit("Google Drive rejected the upload initialization; see the safe diagnostic above.")
           upload_url = init.headers.get("Location")
           if not upload_url:
               raise SystemExit("Google Drive did not return a resumable upload URL.")
@@ -264,6 +293,7 @@ jobs:
           PY
 
       - name: Keep a short-lived recovery artifact
+        if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
           name: forge-render-${{ github.run_id }}
