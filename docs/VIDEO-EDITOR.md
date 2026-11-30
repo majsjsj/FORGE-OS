@@ -26,11 +26,11 @@ Example decision:
   "start_sec": 656, "end_sec": 681, "aspect_ratio": "9:16",
   "hook_text": "THIS WAS NOT SUPPOSED TO HAPPEN",
   "captions": [{"text":"Watch what happens...", "start_sec":0, "end_sec":2.5}],
-  "music_relative_path": null, "music_volume": 0.12
+  "music_relative_path": null, "music_volume": 0.12,\n  "sound_effects": [], "fade_in_sec": 0.12, "fade_out_sec": 0.25
 }
 ```
 
-Caption times are relative to the selected clip. The renderer never chooses a moment or fabricates AI judgments. It executes Claude's validated decision. Existing output files are not overwritten. It scales/crops to the selected aspect ratio, applies a short opening hook, burns supplied captions, optionally mixes a local music bed, and normalizes mixed audio. It does not yet synthesize sound effects or provide a frame-accurate multitrack GUI.
+Caption times are relative to the selected clip. The renderer never chooses a moment or fabricates AI judgments. It executes Claude's validated decision. Existing output files are not overwritten. It scales/crops to the selected aspect ratio, applies a short opening hook, burns supplied captions, optionally mixes a local music bed and timed sound effects, adds short fades, and normalizes mixed audio. It does not yet synthesize sound effects or provide a frame-accurate multitrack GUI.
 
 ## Cloud boundary
 
