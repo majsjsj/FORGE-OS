@@ -208,7 +208,7 @@ def render_single_clip(root: str, source_relative_path: str, output_relative_pat
         command += ["-i", str(effect_path)]
         audio_inputs.append((next_input, effect["volume"], effect["start_sec"], "sfx"))
         next_input += 1
-    command += ["-t", f"{duration:.3f}"]
+
 
     with tempfile.TemporaryDirectory(prefix="forge-video-") as temp:
         emoji_assets = []
@@ -265,6 +265,7 @@ def render_single_clip(root: str, source_relative_path: str, output_relative_pat
             )
             video_base_label = output_label
         graph.append(f"[{video_base_label}]null[vout]")
+        command += ["-t", f"{duration:.3f}"]
         command += [
             "-c:v", "libx264", "-preset", "medium", "-crf", "19",
             "-pix_fmt", "yuv420p", "-movflags", "+faststart"
