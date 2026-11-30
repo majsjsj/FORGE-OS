@@ -855,6 +855,17 @@ const TOOLS = [
     }, required: ["project_path", "branch", "edit_spec", "confirm"], additionalProperties: false }
   },
   {
+    name: "forge_video_render_cloud",
+    description: "Dispatch a single-clip FFmpeg render on an isolated GitHub Actions runner. Reads the saved edit-spec.json from the selected forge/projects branch and downloads/uploads media using configured Cloudflare R2 credentials. Requires explicit confirm=true. The source video must already exist in the configured R2 bucket; this tool does not fetch Google Drive files.",
+    inputSchema: { type: "object", properties: {
+      project_path: { type: "string", description: "Video project folder inside workspace/." },
+      branch: { type: "string", description: "Existing isolated forge/projects/ branch holding edit-spec.json." },
+      source_key: { type: "string", maxLength: 512, description: "Exact source video object key in the configured R2 bucket." },
+      output_key: { type: "string", maxLength: 512, description: "Exact destination MP4 object key in the configured R2 bucket." },
+      confirm: { type: "boolean", description: "Must be true only after the user explicitly authorizes this cloud render; it consumes GitHub Actions minutes and R2 operations." }
+    }, required: ["project_path", "branch", "source_key", "output_key", "confirm"], additionalProperties: false }
+  },
+  {
     name: "forge_health",
     description: "Check that the authenticated FORGE remote controller is online and configured. Does not start a build.",
     inputSchema: { type: "object", properties: {}, additionalProperties: false },
@@ -997,6 +1008,45 @@ async function callTool(name, args, env) {
     let editSpec;
     try { editSpec = JSON.parse(file.content); } catch { throw new Error("Saved video edit specification is not valid JSON."); }
     return { path, branch, sha: file.sha, edit_spec: editSpec, note: "Read-only decision. No rendering was started." };
+  }
+
+  if (name === "forge_video_render_cloud") {
+    if (args.confirm !== true) throw new Error("Cloud render not started: confirm=true is required after explicit user authorization.");
+    const project = validateWorkspacePath(args.project_path, true);
+    if (project === "workspace") throw new Error("Choose a video project folder inside workspace/.");
+    const branch = validateProjectBranch(args.branch);
+    if (branch === "main" || !branch.startsWith("forge/projects/"))
+      throw new Error("Cloud video renders require an isolated forge/projects/ branch.");
+    const validateKey = (value, label) => {
+      if (typeof value !== "string" || value.length > 512 ||
+          !/^[A-Za-z0-9][A-Za-z0-9._/-]*$/.test(value) ||
+          value.split("/").some(part => !part || part === "." || part === ".." || part.startsWith(".")) ||
+          value === "forge-assets-manifest.json")
+        throw new Error(label + " must be a safe exact R2 object key.");
+      return value;
+    };
+    const sourceKey = validateKey(args.source_key, "source_key");
+    const outputKey = validateKey(args.output_key, "output_key");
+    if (sourceKey === outputKey) throw new Error("Source and output R2 keys must be different.");
+    if (!/\.mp4$/i.test(outputKey)) throw new Error("Cloud render output_key must end in .mp4.");
+    const saved = await callTool("forge_video_edit_spec_read", { project_path: project, branch }, env);
+    const spec = saved.edit_spec;
+    if (!spec || typeof spec !== "object" || spec.single_clip === false)
+      throw new Error("Saved edit specification is missing or is not a single-clip decision.");
+    const encoded = JSON.stringify(spec);
+    if (new TextEncoder().encode(encoded).length > 60000)
+      throw new Error("Saved edit specification exceeds the cloud workflow input limit.");
+    await github(env, "actions/workflows/forge-video-render.yml/dispatches", {
+      method: "POST",
+      body: JSON.stringify({ ref: "main", inputs: {
+        source_key: sourceKey, output_key: outputKey, edit_spec_json: encoded
+      } })
+    });
+    return { accepted: true, branch, project_path: project, source_key: sourceKey,
+      output_key: outputKey, workflow: "forge-video-render.yml",
+      workflow_url: "https://github.com/" + REPO + "/actions/workflows/forge-video-render.yml",
+      edit_spec_sha: saved.sha,
+      message: "GitHub accepted the cloud render dispatch. The runner uses trusted main-branch code, downloads the source from R2, renders one clip, uploads the MP4 to R2, and verifies its size. Confirm completion in the workflow run before using the output object." };
   }
 
   if (name === "forge_video_edit_spec_save") {
