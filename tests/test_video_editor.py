@@ -36,3 +36,47 @@ def test_invalid_sound_effect_is_rejected():
             "start_sec": 0, "end_sec": 20,
             "sound_effects": [{"relative_path": "sfx.wav", "start_sec": 21, "volume": 1}]
         }, 40)
+
+
+
+@pytest.mark.parametrize("field,value", [
+    ("start_sec", float("nan")),
+    ("end_sec", float("nan")),
+    ("start_sec", float("inf")),
+    ("end_sec", float("-inf")),
+    ("music_volume", float("nan")),
+    ("fade_in_sec", float("inf")),
+    ("fade_out_sec", float("nan")),
+])
+def test_reject_non_finite_edit_spec_numbers(field, value):
+    spec = {"start_sec": 0, "end_sec": 10}
+    spec[field] = value
+    with pytest.raises(ValueError, match="finite number"):
+        validate_edit_spec(spec, 20)
+
+
+@pytest.mark.parametrize("field,value", [
+    ("start_sec", float("nan")),
+    ("end_sec", float("inf")),
+    ("volume", float("nan")),
+])
+def test_reject_non_finite_sound_effect_numbers(field, value):
+    effect = {"relative_path": "sfx/whoosh.wav", "start_sec": 1, "volume": 0.8}
+    effect[field] = value
+    with pytest.raises(ValueError, match="finite number"):
+        validate_edit_spec({
+            "start_sec": 0, "end_sec": 10, "sound_effects": [effect]
+        }, 20)
+
+
+@pytest.mark.parametrize("field,value", [
+    ("start_sec", float("nan")),
+    ("end_sec", float("inf")),
+])
+def test_reject_non_finite_caption_numbers(field, value):
+    caption = {"text": "Watch this", "start_sec": 0, "end_sec": 2}
+    caption[field] = value
+    with pytest.raises(ValueError, match="finite number"):
+        validate_edit_spec({
+            "start_sec": 0, "end_sec": 10, "captions": [caption]
+        }, 20)
