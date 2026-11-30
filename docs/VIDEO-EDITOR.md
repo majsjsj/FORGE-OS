@@ -8,7 +8,7 @@ The pipeline separates creative decisions from deterministic rendering.
 
 ## MCP integration
 
-The remote FORGE MCP exposes `forge_video_edit_spec_save` and `forge_video_edit_spec_read`. Claude uses these to persist and retrieve its single-clip decision on an isolated project branch. The local stdio MCP exposes `forge_video_inspect` and `forge_video_render` for actual FFmpeg inspection and rendering where the MCP host can access the media files. The remote Cloudflare Worker itself does not execute FFmpeg.
+The remote FORGE MCP exposes `forge_video_edit_spec_save` and `forge_video_edit_spec_read` to persist and retrieve Claude's single-clip decision on an isolated project branch. It also exposes `forge_video_render_cloud`, which dispatches the trusted-main-branch GitHub Actions video runner. The local stdio MCP exposes `forge_video_inspect`, `forge_video_get_frame`, and `forge_video_render` for local FFmpeg processing.
 
 ## Local MCP setup
 
@@ -42,6 +42,19 @@ Caption times are relative to the selected clip. The renderer never chooses a mo
 
 The unit suite rejects invalid timestamps, unsupported aspect ratios, oversized clips, malformed audio effects, and non-finite numeric values (NaN/Infinity). CI installs FFmpeg and runs a real synthetic-video integration test that renders one 2-second vertical clip and verifies its dimensions, duration, and audio stream. This validates the local renderer in CI; it does not validate a user's source video, remote Worker deployment, or cloud rendering.
 
-## Cloud boundary
+## Cloud rendering setup
 
-The existing remote Cloudflare Worker cannot run FFmpeg. These tools are local stdio MCP tools and require the MCP host to access the workspace and FFmpeg. Remote cloud rendering is not implemented by this PR. It requires a separately deployed media runner, a secure large-file transfer path from R2/Drive, a result-upload path back to external storage, and credentials/bindings configured by the owner. The existing 16 MiB OIDC build-time asset sync is not a video transport and must not be used for large source media. Do not commit source/output videos to Git history. The existing R2 binding is optional and must be configured separately.
+The cloud runner uses a GitHub-hosted Ubuntu runner for FFmpeg and Cloudflare R2 for media bytes. It does not use GitHub repository contents, GitHub artifacts, or the existing 16 MiB asset-sync route for source/output videos.
+
+Before the cloud tool can run, an owner must configure these repository Actions secrets:
+
+- `FORGE_R2_ACCOUNT_ID`
+- `FORGE_R2_ACCESS_KEY_ID`
+- `FORGE_R2_SECRET_ACCESS_KEY`
+- `FORGE_R2_BUCKET`
+
+The R2 token should be scoped to the single media bucket with object read/write permissions only. The runner rejects object keys containing traversal or hidden path segments, caps source videos at 4 GiB, renders one clip, uploads MP4, and checks the uploaded object size. The workflow checks out trusted `main` code, never the user project branch, so untrusted branch code is not executed with R2 credentials.
+
+Workflow: `.github/workflows/forge-video-render.yml`. Remote MCP dispatch: `forge_video_render_cloud`. The project must already contain `edit-spec.json` on an isolated `forge/projects/` branch, and the source video must already be in the configured R2 bucket. The output is written to the exact requested R2 key.
+
+This workflow is code-complete but cannot be exercised until the PR is merged, the Remote MCP Worker is deployed with GitHub Actions write permission, and the four R2 secrets are configured. It does not currently fetch Google Drive files. The Google Drive connector was not available in this ChatGPT workspace, so Drive-to-R2 ingestion remains a separate integration step. Do not put media in Git history.
