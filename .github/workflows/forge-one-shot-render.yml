@@ -24,8 +24,10 @@ jobs:
           REPOSITORY: ${{ github.repository }}
         run: |
           python - <<'PY'
-          import json, os, requests
+          import json, os
           from pathlib import Path
+          from urllib.error import HTTPError, URLError
+          from urllib.request import Request, urlopen
 
           config_path = Path(".forge-render-config.json")
           config = json.loads(config_path.read_text(encoding="utf-8"))
@@ -44,17 +46,26 @@ jobs:
                   "edit_spec_json": json.dumps(config["edit_spec"], ensure_ascii=False, separators=(",", ":"))
               }
           }
-          response = requests.post(
-              f"https://api.github.com/repos/{os.environ['REPOSITORY']}/actions/workflows/forge-drive-render.yml/dispatches",
+          url = f"https://api.github.com/repos/{os.environ['REPOSITORY']}/actions/workflows/forge-drive-render.yml/dispatches"
+          request = Request(
+              url,
+              data=json.dumps(payload, ensure_ascii=False).encode("utf-8"),
               headers={
                   "Authorization": "Bearer " + os.environ["GH_TOKEN"],
                   "Accept": "application/vnd.github+json",
+                  "Content-Type": "application/json",
                   "X-GitHub-Api-Version": "2022-11-28"
               },
-              json=payload,
-              timeout=45
+              method="POST"
           )
-          if response.status_code != 204:
-              raise SystemExit(f"Workflow dispatch failed: HTTP {response.status_code}: {response.text[:1000]}")
+          try:
+              with urlopen(request, timeout=45) as response:
+                  status = response.status
+          except HTTPError as exc:
+              raise SystemExit(f"Workflow dispatch failed: HTTP {exc.code}: {exc.read(1000).decode('utf-8', 'replace')}")
+          except URLError as exc:
+              raise SystemExit(f"Workflow dispatch request failed: {exc}")
+          if status != 204:
+              raise SystemExit(f"Workflow dispatch returned unexpected HTTP status: {status}")
           print("FORGE render workflow dispatched successfully.")
-          PY
+          PYY
