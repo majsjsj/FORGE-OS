@@ -837,6 +837,24 @@ const TOOLS = [
     }, required: ["branch", "project_path", "assets", "confirm"], additionalProperties: false }
   },
   {
+    name: "forge_video_edit_spec_read",
+    description: "Read Claude's saved one-clip director decision from an isolated project branch. Read-only; does not render.",
+    inputSchema: { type: "object", properties: {
+      project_path: { type: "string", description: "Folder inside workspace/, e.g. workspace/video-production." },
+      branch: { type: "string", description: "Existing forge/projects/ branch." }
+    }, required: ["project_path", "branch"], additionalProperties: false }
+  },
+  {
+    name: "forge_video_edit_spec_save",
+    description: "Save Claude's reviewed decision for exactly one clip as edit-spec.json on an isolated project branch. Requires confirm=true; updates require expected_sha. Stores the decision only; does not render.",
+    inputSchema: { type: "object", properties: {
+      project_path: { type: "string" }, branch: { type: "string" },
+      edit_spec: { type: "object", description: "One clip: start_sec, end_sec, aspect_ratio, hook_text, captions, optional music_relative_path and music_volume." },
+      expected_sha: { type: "string", pattern: "^[a-fA-F0-9]{40}$" },
+      confirm: { type: "boolean" }
+    }, required: ["project_path", "branch", "edit_spec", "confirm"], additionalProperties: false }
+  },
+  {
     name: "forge_health",
     description: "Check that the authenticated FORGE remote controller is online and configured. Does not start a build.",
     inputSchema: { type: "object", properties: {}, additionalProperties: false },
@@ -969,6 +987,55 @@ async function callTool(name, args, env) {
       note: "Task status saved to FORGE_PLAN.json. No task execution or build was started." };
   }
 
+
+  if (name === "forge_video_edit_spec_read") {
+    const project = validateWorkspacePath(args.project_path, true);
+    if (project === "workspace") throw new Error("Choose a video project folder inside workspace/.");
+    const branch = validateProjectBranch(args.branch);
+    const path = project + "/edit-spec.json";
+    const file = await callTool("forge_workspace_read", { path, branch }, env);
+    let editSpec;
+    try { editSpec = JSON.parse(file.content); } catch { throw new Error("Saved video edit specification is not valid JSON."); }
+    return { path, branch, sha: file.sha, edit_spec: editSpec, note: "Read-only decision. No rendering was started." };
+  }
+
+  if (name === "forge_video_edit_spec_save") {
+    if (args.confirm !== true) throw new Error("Edit specification not saved: confirm=true is required.");
+    const project = validateWorkspacePath(args.project_path, true);
+    if (project === "workspace") throw new Error("Choose a video project folder inside workspace/.");
+    const branch = validateProjectBranch(args.branch);
+    if (branch === "main") throw new Error("Video edit decisions must be saved on an isolated forge/projects/ branch.");
+    const spec = args.edit_spec;
+    if (!spec || typeof spec !== "object" || Array.isArray(spec)) throw new Error("edit_spec must be an object.");
+    const start = Number(spec.start_sec), end = Number(spec.end_sec);
+    if (!Number.isFinite(start) || !Number.isFinite(end) || start < 0 || end <= start || end - start > 180)
+      throw new Error("A single edit must have valid start_sec/end_sec and be no longer than 180 seconds.");
+    if (!["9:16", "16:9", "1:1", "4:5"].includes(spec.aspect_ratio || "9:16"))
+      throw new Error("Unsupported aspect_ratio.");
+    if (!Array.isArray(spec.captions || []) || (spec.captions || []).length > 120)
+      throw new Error("captions must contain at most 120 items.");
+    for (const caption of (spec.captions || [])) {
+      if (!caption || typeof caption.text !== "string" || caption.text.length > 240 ||
+          !Number.isFinite(Number(caption.start_sec)) || !Number.isFinite(Number(caption.end_sec)) ||
+          Number(caption.start_sec) < 0 || Number(caption.end_sec) <= Number(caption.start_sec) ||
+          Number(caption.end_sec) > end - start)
+        throw new Error("Each caption needs text and valid clip-relative start_sec/end_sec.");
+    }
+    const path = project + "/edit-spec.json";
+    let current = null;
+    try { current = await callTool("forge_workspace_read", { path, branch }, env); }
+    catch (error) { if (!String(error?.message || error).includes("GitHub API 404")) throw error; }
+    if (current && (!args.expected_sha || current.sha !== args.expected_sha))
+      throw new Error("Existing edit spec changed. Read latest version and pass its expected_sha.");
+    if (!current && args.expected_sha) throw new Error("expected_sha supplied but no edit spec exists.");
+    const payload = { schema_version: 1, single_clip: true, ...spec, updated_at: new Date().toISOString() };
+    const saved = await callTool("forge_workspace_write", {
+      path, branch, content: JSON.stringify(payload, null, 2),
+      ...(current ? { expected_sha: current.sha } : {}), confirm: true
+    }, env);
+    return { ...saved, branch, path, single_clip: true,
+      note: "Claude's one-clip edit decision is saved. This action does not render or upload a video." };
+  }
 
   if (name === "forge_project_plan") return createSpecialistProjectPlan(args);
   if (name === "forge_project_branch_create") {
