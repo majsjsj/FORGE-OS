@@ -120,7 +120,10 @@ def validate_edit_spec(spec: dict, duration: float) -> dict:
         a = _finite_number(item.get("start_sec", -1), "caption start_sec")
         b = _finite_number(item.get("end_sec", -1), "caption end_sec")
         if not (0 <= a < b <= end-start): raise ValueError("Caption timestamps must be relative to the clip and within its duration.")
-        clean.append({"text": item["text"][:240], "start_sec": a, "end_sec": b})
+        emoji = item.get("emoji")
+        if emoji is not None and emoji not in {"😊", "😒", "😳", "🔥", "😂", "💀"}:
+            raise ValueError("Caption emoji must be one of the supported expressive emoji.")
+        clean.append({"text": item["text"][:240], "start_sec": a, "end_sec": b, "emoji": emoji})
     music = spec.get("music_relative_path")
     if music is not None and (not isinstance(music, str) or len(music) > 500):
         raise ValueError("Invalid music_relative_path.")
@@ -208,30 +211,60 @@ def render_single_clip(root: str, source_relative_path: str, output_relative_pat
     command += ["-t", f"{duration:.3f}"]
 
     with tempfile.TemporaryDirectory(prefix="forge-video-") as temp:
+        emoji_assets = []
         if spec["captions"]:
-            srt = Path(temp) / "captions.srt"
-            rows = []
             for index, caption in enumerate(spec["captions"], 1):
-                rows += [
-                    str(index),
-                    f"{_srt_timestamp(caption['start_sec'])} --> {_srt_timestamp(caption['end_sec'])}",
-                    caption["text"].replace("\n", " "), ""
-                ]
-            srt.write_text("\n".join(rows), encoding="utf-8")
-            subtitle_path = str(srt).replace("\\", "/").replace(":", "\\:")
-            video_filters.append(
-                f"subtitles='{subtitle_path}':force_style='FontName=DejaVu Sans,FontSize=34,Bold=1,Outline=3,Shadow=2,Alignment=2,MarginV=250'"
-            )
+                caption_file = Path(temp) / f"caption_{index:03d}.txt"
+                caption_file.write_text(caption["text"].replace("\n", " "), encoding="utf-8")
+                caption_path = str(caption_file).replace("\\", "/").replace(":", "\\:")
+                video_filters.append(
+                    f"drawtext=textfile='{caption_path}':font='DejaVu Sans':fontcolor=white:"
+                    "fontsize=50:borderw=3:bordercolor=black:shadowcolor=black@0.75:"
+                    "shadowx=3:shadowy=3:box=1:boxcolor=black@0.38:boxborderw=14:"
+                    f"x=(w-text_w)/2:y=h*0.77:enable='between(t,{caption['start_sec']:.3f},{caption['end_sec']:.3f})':text_shaping=1"
+                )
+                if caption.get("emoji"):
+                    from PIL import Image, ImageDraw, ImageFont
+                    emoji_font_path = Path("/usr/share/fonts/truetype/noto/NotoColorEmoji.ttf")
+                    if not emoji_font_path.is_file():
+                        raise RuntimeError("Noto Color Emoji font is required for emoji overlays.")
+                    emoji_font = ImageFont.truetype(str(emoji_font_path), 109)
+                    canvas = Image.new("RGBA", (256, 160), (0, 0, 0, 0))
+                    draw = ImageDraw.Draw(canvas)
+                    draw.text((8, 0), caption["emoji"], font=emoji_font, embedded_color=True)
+                    bounds = canvas.getbbox()
+                    if bounds:
+                        emoji_image = canvas.crop(bounds).resize((112, 112), Image.Resampling.LANCZOS)
+                    else:
+                        emoji_image = canvas
+                    emoji_path = Path(temp) / f"emoji_{index:03d}.png"
+                    emoji_image.save(emoji_path)
+                    emoji_assets.append((emoji_path, caption["start_sec"], caption["end_sec"]))
         if spec["hook_text"]:
             hook_file = Path(temp) / "hook.txt"
             hook_file.write_text(spec["hook_text"], encoding="utf-8")
             hook_path = str(hook_file).replace("\\", "/").replace(":", "\\:")
             video_filters.append(
-                f"drawtext=textfile='{hook_path}':fontcolor=white:fontsize=58:borderw=4:"
-                "bordercolor=black:x=(w-text_w)/2:y=h*0.12:enable='between(t,0,2.5)'"
+                f"drawtext=textfile='{hook_path}':font='DejaVu Sans':fontcolor=white:fontsize=58:borderw=4:"
+                "bordercolor=black:x=(w-text_w)/2:y=h*0.12:enable='between(t,0,2.5)':text_shaping=1"
             )
 
-        graph = video_graph + ["[vbase]" + (",".join(video_filters) if video_filters else "null") + "[vout]"]
+        video_base_label = "vbase"
+        graph = video_graph + ["[vbase]" + (",".join(video_filters) if video_filters else "null") + "[vpreemoji]"]
+        video_base_label = "vpreemoji"
+        for index, (emoji_path, emoji_start, emoji_end) in enumerate(emoji_assets, 1):
+            input_index = next_input
+            command += ["-loop", "1", "-framerate", "30", "-i", str(emoji_path)]
+            next_input += 1
+            emoji_label = f"emoji{index}"
+            output_label = f"vemoji{index}"
+            graph.append(f"[{input_index}:v]scale=112:112,format=rgba[{emoji_label}]")
+            graph.append(
+                f"[{video_base_label}][{emoji_label}]overlay=x=W*0.78:y=H*0.72:"
+                f"eof_action=pass:enable='between(t,{emoji_start:.3f},{emoji_end:.3f})'[{output_label}]"
+            )
+            video_base_label = output_label
+        graph.append(f"[{video_base_label}]null[vout]")
         command += [
             "-c:v", "libx264", "-preset", "medium", "-crf", "19",
             "-pix_fmt", "yuv420p", "-movflags", "+faststart"
