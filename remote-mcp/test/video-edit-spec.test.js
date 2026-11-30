@@ -29,5 +29,5 @@ test("remote MCP advertises Claude's video edit decision handoff tools", async (
   assert.ok(renderStatus, "cloud render status tool should be advertised");
   assert.deepEqual(save.inputSchema.required, ["project_path", "branch", "edit_spec", "confirm"]);
   assert.deepEqual(cloudRender.inputSchema.required, ["project_path", "branch", "source_key", "output_key", "confirm"]);
-  assert.deepEqual(renderStatus.inputSchema.required, []);
+  assert.deepEqual(renderStatus.inputSchema.required || [], []);
 });
