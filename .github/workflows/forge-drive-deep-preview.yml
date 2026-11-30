@@ -17,7 +17,7 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y ffmpeg
-          python -m pip install "gdown==6.1.0" "faster-whisper>=1.0"
+          python -m pip install "gdown==6.1.0" "faster-whisper>=1.0" "soundfile>=0.12"
 
       - name: Download source video from Google Drive
         run: |
