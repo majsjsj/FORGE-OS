@@ -182,17 +182,17 @@ def render_single_clip(root: str, source_relative_path: str, output_relative_pat
                 rows += [
                     str(index),
                     f"{_srt_timestamp(caption['start_sec'])} --> {_srt_timestamp(caption['end_sec'])}",
-                    caption["text"].replace("\\n", " "), ""
+                    caption["text"].replace("\n", " "), ""
                 ]
-            srt.write_text("\\n".join(rows), encoding="utf-8")
-            subtitle_path = str(srt).replace("\\\\", "/").replace(":", "\\\\:")
+            srt.write_text("\n".join(rows), encoding="utf-8")
+            subtitle_path = str(srt).replace("\\", "/").replace(":", "\\:")
             video_filters.append(
                 f"subtitles='{subtitle_path}':force_style='FontName=Arial,FontSize=18,Bold=1,Outline=2,Shadow=1,Alignment=2,MarginV=150'"
             )
         if spec["hook_text"]:
             hook_file = Path(temp) / "hook.txt"
             hook_file.write_text(spec["hook_text"], encoding="utf-8")
-            hook_path = str(hook_file).replace("\\\\", "/").replace(":", "\\\\:")
+            hook_path = str(hook_file).replace("\\", "/").replace(":", "\\:")
             video_filters.append(
                 f"drawtext=textfile='{hook_path}':fontcolor=white:fontsize=58:borderw=4:"
                 "bordercolor=black:x=(w-text_w)/2:y=h*0.12:enable='between(t,0,2.5)'"
