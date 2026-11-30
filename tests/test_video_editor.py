@@ -1,4 +1,5 @@
 import pytest
+
 from forge_os.video import validate_edit_spec
 
 def test_valid_single_clip_spec():

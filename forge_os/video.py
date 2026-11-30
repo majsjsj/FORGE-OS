@@ -4,7 +4,12 @@ Claude makes the creative decision; this module validates and renders exactly on
 Requires ffmpeg/ffprobe on PATH. Optional speech recognition: pip install 'forge-os[video]'.
 """
 from __future__ import annotations
-import argparse, json, math, shutil, subprocess, tempfile
+import argparse
+import json
+import math
+import shutil
+import subprocess
+import tempfile
 from pathlib import Path
 from forge_os.core.safety import safe_path
 
@@ -71,7 +76,7 @@ def inspect_video(root: str, relative_path: str, interval_seconds: int = 8,
             transcription = {"available": True, "language": language.language}
         except ImportError:
             transcription = {"available": False, "reason": "Install pip install 'forge-os[video]'."}
-        except Exception as exc:
+        except (RuntimeError, ValueError, OSError) as exc:
             transcription = {"available": False, "reason": str(exc)[:500]}
     report = {"source": relative_path, "video": info, "sampling_interval_seconds": interval,
               "frames": frames, "transcript": transcript, "transcription": transcription,
@@ -82,12 +87,12 @@ def inspect_video(root: str, relative_path: str, interval_seconds: int = 8,
             "transcript_segments": len(transcript), "video": info, "frames": frames, "transcription": transcription}
 
 def _srt_timestamp(seconds: float) -> str:
-    ms = max(0, int(round(seconds * 1000)))
+    ms = max(0, round(seconds * 1000))
     hours, rem = divmod(ms, 3600000); minutes, rem = divmod(rem, 60000); secs, ms = divmod(rem, 1000)
     return f"{hours:02}:{minutes:02}:{secs:02},{ms:03}"
 
 def validate_edit_spec(spec: dict, duration: float) -> dict:
-    if not isinstance(spec, dict): raise ValueError("edit_spec must be a JSON object.")
+    if not isinstance(spec, dict): raise TypeError("edit_spec must be a JSON object.")
     start, end = float(spec.get("start_sec", -1)), float(spec.get("end_sec", -1))
     if not (0 <= start < end <= duration): raise ValueError("start_sec/end_sec must define an interval inside the source video.")
     if end - start > MAX_CLIP_SECONDS: raise ValueError(f"One clip cannot exceed {MAX_CLIP_SECONDS} seconds.")
@@ -97,7 +102,7 @@ def validate_edit_spec(spec: dict, duration: float) -> dict:
     if not isinstance(captions, list) or len(captions) > 120: raise ValueError("captions must contain at most 120 items.")
     clean = []
     for item in captions:
-        if not isinstance(item, dict) or not isinstance(item.get("text"), str): raise ValueError("Each caption needs text, start_sec, and end_sec.")
+        if not isinstance(item, dict) or not isinstance(item.get("text"), str): raise TypeError("Each caption needs text, start_sec, and end_sec.")
         a, b = float(item.get("start_sec", -1)), float(item.get("end_sec", -1))
         if not (0 <= a < b <= end-start): raise ValueError("Caption timestamps must be relative to the clip and within its duration.")
         clean.append({"text": item["text"][:240], "start_sec": a, "end_sec": b})
@@ -110,7 +115,7 @@ def validate_edit_spec(spec: dict, duration: float) -> dict:
     clean_effects = []
     for effect in effects:
         if not isinstance(effect, dict) or not isinstance(effect.get("relative_path"), str):
-            raise ValueError("Each sound effect needs a relative_path.")
+            raise TypeError("Each sound effect needs a relative_path.")
         at = float(effect.get("start_sec", -1))
         volume = float(effect.get("volume", 0.8))
         if not (0 <= at < end-start) or not (0 <= volume <= 2):

@@ -7,7 +7,6 @@ from forge_os.core.director import direct
 from forge_os.core.planner import create_plan
 from forge_os.core.safety import resolve_workspace
 from forge_os.engines.vision import compare_images, image_info
-from forge_os.video import inspect_video, render_single_clip
 from forge_os.models.gateway import chat, model_status
 from forge_os.studios.ads import create_admob_plan
 from forge_os.studios.mobile import build_project, discover_toolchains, play_store_package
@@ -19,6 +18,7 @@ from forge_os.tools.project import (
     run_python_tests,
     write_file,
 )
+from forge_os.video import inspect_video, render_single_clip
 
 mcp = FastMCP("FORGE-OS")
 DEFAULT_ROOT = os.environ.get("FORGE_WORKSPACE", ".")
