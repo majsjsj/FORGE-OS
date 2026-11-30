@@ -68,4 +68,4 @@ jobs:
           if status != 204:
               raise SystemExit(f"Workflow dispatch returned unexpected HTTP status: {status}")
           print("FORGE render workflow dispatched successfully.")
-          PYY
+          PY
