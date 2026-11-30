@@ -174,7 +174,7 @@ def render_single_clip(root: str, source_relative_path: str, output_relative_pat
     if spec["aspect_ratio"] == "9:16":
         video_graph = [
             "[0:v]split=2[vbg0][vfg0]",
-            f"[vbg0]scale={width}:{height}:force_original_aspect_ratio=increase,crop={width}:{height},boxblur=35:10,eq=brightness=-0.28:saturation=0.78[vbg]",
+            f"[vbg0]scale={width}:{height}:force_original_aspect_ratio=increase,crop={width}:{height},boxblur=18:2,eq=brightness=-0.28:saturation=0.78[vbg]",
             f"[vfg0]scale={width}:{height}:force_original_aspect_ratio=decrease[vfg]",
             "[vbg][vfg]overlay=(W-w)/2:(H-h)/2:shortest=1,setsar=1,fps=30,format=yuv420p[vbase]",
         ]
@@ -267,7 +267,7 @@ def render_single_clip(root: str, source_relative_path: str, output_relative_pat
         graph.append(f"[{video_base_label}]null[vout]")
         command += ["-t", f"{duration:.3f}"]
         command += [
-            "-c:v", "libx264", "-preset", "medium", "-crf", "19",
+            "-c:v", "libx264", "-preset", "veryfast", "-crf", "19",
             "-pix_fmt", "yuv420p", "-movflags", "+faststart"
         ]
         if source_info["audio"] or audio_inputs:
