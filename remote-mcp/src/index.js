@@ -1028,6 +1028,8 @@ async function callTool(name, args, env) {
     const sourceKey = validateKey(args.source_key, "source_key");
     const outputKey = validateKey(args.output_key, "output_key");
     if (sourceKey === outputKey) throw new Error("Source and output R2 keys must be different.");
+    if (!sourceKey.startsWith("video-input/") || !outputKey.startsWith("video-output/"))
+      throw new Error("Use the dedicated video-input/ source prefix and video-output/ destination prefix.");
     if (!/\.mp4$/i.test(outputKey)) throw new Error("Cloud render output_key must end in .mp4.");
     const saved = await callTool("forge_video_edit_spec_read", { project_path: project, branch }, env);
     const spec = saved.edit_spec;
