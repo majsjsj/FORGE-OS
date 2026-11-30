@@ -7,6 +7,7 @@ from forge_os.core.director import direct
 from forge_os.core.planner import create_plan
 from forge_os.core.safety import resolve_workspace
 from forge_os.engines.vision import compare_images, image_info
+from forge_os.video import inspect_video, render_single_clip
 from forge_os.models.gateway import chat, model_status
 from forge_os.studios.ads import create_admob_plan
 from forge_os.studios.mobile import build_project, discover_toolchains, play_store_package
@@ -121,6 +122,21 @@ def forge_compare_screenshots(reference: str, rendered: str, output: str = "forg
                               root: str | None = None) -> dict:
     """Compare two screenshots with a basic pixel metric and save a difference image."""
     return compare_images(_root(root), reference, rendered, output)
+
+
+@mcp.tool()
+def forge_video_inspect(relative_path: str, root: str | None = None,
+                        interval_seconds: int = 8, max_frames: int = 120,
+                        transcribe: bool = True) -> dict:
+    """Inspect a source video: metadata, timestamped keyframes and optional Whisper transcript. Does not choose or render a clip."""
+    return inspect_video(_root(root), relative_path, interval_seconds, max_frames, transcribe)
+
+
+@mcp.tool()
+def forge_video_render(source: str, output: str, edit_spec: dict,
+                       approved: bool = False, root: str | None = None) -> dict:
+    """Render exactly ONE clip from a Claude-authored edit_spec using FFmpeg. Requires approved=true after the user reviews the selected timestamps."""
+    return render_single_clip(_root(root), source, output, edit_spec, approved=approved)
 
 
 @mcp.tool()
