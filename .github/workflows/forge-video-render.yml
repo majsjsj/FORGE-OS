@@ -73,6 +73,8 @@ jobs:
 
           def fetch_support_asset(s3, bucket, root, relative_path):
               key = object_key(relative_path, "support asset path")
+              if key in {"source.mp4", "final.mp4"}:
+                  raise SystemExit("Support asset path collides with a reserved render file.")
               target = (root / key).resolve()
               if not target.is_relative_to(root.resolve()) or target == root.resolve():
                   raise SystemExit("Unsafe support asset destination.")
