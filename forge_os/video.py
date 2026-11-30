@@ -137,10 +137,16 @@ def render_single_clip(root: str, source_relative_path: str, output_relative_pat
             hook = spec["hook_text"].replace("\\", "").replace("'", "").replace(":", "\\:")
             vf.append(f"drawtext=text='{hook}':fontcolor=white:fontsize=58:borderw=4:bordercolor=black:x=(w-text_w)/2:y=h*0.12:enable='between(t,0,2.5)'")
         command += ["-vf", ",".join(vf), "-c:v", "libx264", "-preset", "medium", "-crf", "19", "-movflags", "+faststart"]
-        if music:
-            command += ["-filter_complex", f"[0:a]volume=1.0[original];[1:a]volume={spec['music_volume']}[music];[original][music]amix=inputs=2:duration=first:dropout_transition=2[aout]",
+        if music and source_info["audio"]:
+            command += ["-filter_complex",
+                f"[0:a]loudnorm=I=-16:TP=-1.5:LRA=11[original];[1:a]volume={spec['music_volume']}[music];"
+                "[original][music]amix=inputs=2:duration=first:dropout_transition=2[aout]",
+                "-map", "0:v:0", "-map", "[aout]", "-c:a", "aac", "-b:a", "192k"]
+        elif music:
+            command += ["-filter_complex", f"[1:a]volume={spec['music_volume']},loudnorm=I=-16:TP=-1.5:LRA=11[aout]",
                         "-map", "0:v:0", "-map", "[aout]", "-c:a", "aac", "-b:a", "192k"]
-        else: command += ["-map", "0:v:0", "-map", "0:a?", "-c:a", "aac", "-b:a", "192k"]
+        else:
+            command += ["-map", "0:v:0", "-map", "0:a?", "-c:a", "aac", "-b:a", "192k"]
         command.append(str(output)); _run(command, 1800)
     if not output.is_file() or output.stat().st_size == 0: raise RuntimeError("No output video was produced.")
     final = probe_video(output)

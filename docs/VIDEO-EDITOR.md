@@ -6,7 +6,7 @@ The pipeline separates creative decisions from deterministic rendering.
 - **FORGE video engine:** validates timestamps and renders that single clip with FFmpeg.
 - **MCP:** exposes inspect/render tools. Rendering is approval-gated.
 
-## Local MCP setup
+## MCP integration\n\nThe remote FORGE MCP exposes `forge_video_edit_spec_save` and `forge_video_edit_spec_read`. Claude uses these to persist and retrieve its single-clip decision on an isolated project branch. The local stdio MCP exposes `forge_video_inspect` and `forge_video_render` for actual FFmpeg inspection and rendering where the MCP host can access the media files. The remote Cloudflare Worker itself does not execute FFmpeg.\n\n## Local MCP setup
 
 Install FFmpeg and the optional Python video extra:
 
@@ -30,7 +30,7 @@ Example decision:
 }
 ```
 
-Caption times are relative to the selected clip. The renderer never chooses a moment or fabricates AI judgments. It executes Claude's validated decision.
+Caption times are relative to the selected clip. The renderer never chooses a moment or fabricates AI judgments. It executes Claude's validated decision. Existing output files are not overwritten. It scales/crops to the selected aspect ratio, applies a short opening hook, burns supplied captions, optionally mixes a local music bed, and normalizes mixed audio. It does not yet synthesize sound effects or provide a frame-accurate multitrack GUI.
 
 ## Cloud boundary
 
