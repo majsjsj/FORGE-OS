@@ -47,9 +47,14 @@ jobs:
         run: |
           python - <<'PY'
           import json
+          import soundfile as sf
           from faster_whisper import WhisperModel
+          audio, sample_rate = sf.read("preview/candidate.wav", dtype="float32")
+          if sample_rate != 16000:
+              raise SystemExit(f"Expected 16kHz preview audio, got {sample_rate}Hz.")
           model = WhisperModel("small", device="cpu", compute_type="int8", cpu_threads=4)
-          segments, info = model.transcribe("preview/candidate.wav", beam_size=3, vad_filter=True, word_timestamps=True)
+          # Pass decoded PCM directly to avoid PyAV's version-specific file decoder.
+          segments, info = model.transcribe(audio, beam_size=3, vad_filter=True, word_timestamps=True)
           rows = []
           srt = []
           index = 1
