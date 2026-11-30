@@ -59,6 +59,7 @@ jobs:
           import json, os, re, tempfile
           from pathlib import Path
           import boto3
+          from botocore.exceptions import ClientError
           from forge_os.video import render_single_clip
 
           def object_key(value, label):
@@ -110,6 +111,14 @@ jobs:
           endpoint = f"https://{account}.r2.cloudflarestorage.com"
           s3 = boto3.client("s3", endpoint_url=endpoint, region_name="auto",
               aws_access_key_id=access, aws_secret_access_key=secret)
+          try:
+              s3.head_object(Bucket=bucket, Key=output_key)
+          except ClientError as exc:
+              code = str(exc.response.get("Error", {}).get("Code", ""))
+              if code not in {"404", "NoSuchKey", "NotFound"}:
+                  raise
+          else:
+              raise SystemExit("Output object already exists; choose a new video-output/ key. Existing objects are never overwritten.")
           with tempfile.TemporaryDirectory(prefix="forge-video-") as temp:
               root = Path(temp)
               source = root / "source.mp4"
