@@ -51,9 +51,9 @@ jobs:
           import re, textwrap
           from pathlib import Path
           workflow = Path(".github/workflows/forge-video-render.yml").read_text(encoding="utf-8")
-          marker = "          python - <<'PY'\\n"
+          marker = "          python - <<'PY'\n"
           start = workflow.index(marker) + len(marker)
-          end = workflow.index("\\n          PY", start)
+          end = workflow.index("\n          PY", start)
           script = textwrap.dedent(workflow[start:end])
           compile(script, ".github/workflows/forge-video-render.yml::<embedded-python>", "exec")
           print("Cloud video runner Python syntax is valid.")
