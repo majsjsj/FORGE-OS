@@ -1,0 +1,153 @@
+name: FORGE Upload Existing Render to Drive
+
+on:
+  push:
+    paths:
+      - ".forge-upload-recovery-trigger"
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  upload:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+          ref: main
+      - name: Download the verified rendered artifact
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REPOSITORY: ${{ github.repository }}
+        run: |
+          python - <<'PY'
+          import json, os, zipfile
+          from pathlib import Path
+          import requests
+
+          config = json.loads(Path(".forge-upload-config.json").read_text(encoding="utf-8"))
+          artifact_id = int(config["artifact_id"])
+          if artifact_id <= 0:
+              raise SystemExit("Invalid artifact ID.")
+          api = f"https://api.github.com/repos/{os.environ['REPOSITORY']}/actions/artifacts/{artifact_id}/zip"
+          response = requests.get(api, headers={
+              "Authorization": "Bearer " + os.environ["GH_TOKEN"],
+              "Accept": "application/vnd.github+json"
+          }, stream=True, timeout=120)
+          if not response.ok:
+              raise SystemExit(f"Artifact download failed: HTTP {response.status_code}: {response.text[:1000]}")
+          archive = Path("recovery-artifact.zip")
+          with archive.open("wb") as output:
+              for chunk in response.iter_content(1024 * 1024):
+                  if chunk:
+                      output.write(chunk)
+          with zipfile.ZipFile(archive) as zf:
+              candidates = [item for item in zf.infolist() if Path(item.filename).name == "final.mp4" and not item.is_dir()]
+              if len(candidates) != 1:
+                  raise SystemExit(f"Expected one final.mp4 in recovery artifact, found {len(candidates)}.")
+              target = Path("recovered-final.mp4")
+              with zf.open(candidates[0]) as src, target.open("wb") as dst:
+                  while True:
+                      chunk = src.read(1024 * 1024)
+                      if not chunk:
+                          break
+                      dst.write(chunk)
+          size = target.stat().st_size
+          if size < 1_000_000 or size > 4 * 1024 * 1024 * 1024:
+              raise SystemExit("Recovered MP4 size is outside the expected safety bounds.")
+          Path("recovered-video-path.txt").write_text(str(target.resolve()), encoding="utf-8")
+          print(json.dumps({"recovered": True, "size_bytes": size}, ensure_ascii=False))
+          PY
+
+      - name: Upload recovered MP4 to Google Drive
+        env:
+          VIDEO_PATH_FILE: recovered-video-path.txt
+          DRIVE_FOLDER_ID: ${{ vars.FORGE_DRIVE_OUTPUT_FOLDER_ID }}
+          DRIVE_BRIDGE_URL: ${{ secrets.GOOGLE_DRIVE_BRIDGE_URL }}
+          DRIVE_BRIDGE_TOKEN: ${{ secrets.GOOGLE_DRIVE_BRIDGE_TOKEN }}
+        run: |
+          python - <<'PY'
+          import json, os, re
+          from pathlib import Path
+          import requests
+
+          path = Path(Path(os.environ["VIDEO_PATH_FILE"]).read_text(encoding="utf-8").strip())
+          if not path.is_file():
+              raise SystemExit("Recovered video file is missing.")
+          config = json.loads(Path(".forge-upload-config.json").read_text(encoding="utf-8"))
+          folder_id = (os.environ.get("DRIVE_FOLDER_ID") or config["drive_folder_id"]).strip()
+          output_name = config["output_filename"]
+          if not re.fullmatch(r"[A-Za-z0-9_-]{10,200}", folder_id):
+              raise SystemExit("Invalid Drive destination folder ID.")
+          if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._ -]{0,180}\.mp4", output_name, re.I):
+              raise SystemExit("Invalid output filename.")
+          bridge_url = os.environ.get("DRIVE_BRIDGE_URL", "").strip()
+          bridge_secret = os.environ.get("DRIVE_BRIDGE_TOKEN", "")
+          if not bridge_url.startswith("https://script.google.com/") or not bridge_secret:
+              raise SystemExit("Google Drive bridge secrets are missing.")
+          session = requests.Session()
+          bridge = session.post(bridge_url, json={"bridge_token": bridge_secret}, timeout=60)
+          if not bridge.ok:
+              raise SystemExit(f"Drive bridge failed: HTTP {bridge.status_code}: {bridge.text[:1000]}")
+          access_token = bridge.json().get("access_token")
+          if not isinstance(access_token, str) or len(access_token) < 100:
+              raise SystemExit("Drive bridge returned no usable OAuth token.")
+          print("::add-mask::" + access_token)
+          scope_check = session.get("https://oauth2.googleapis.com/tokeninfo", params={"access_token": access_token}, timeout=30)
+          scopes = []
+          if scope_check.ok:
+              scopes = sorted(s for s in scope_check.json().get("scope", "").split() if s.startswith("https://www.googleapis.com/auth/drive"))
+          print(json.dumps({"drive_oauth_scopes": scopes}, ensure_ascii=False))
+          headers = {"Authorization": "Bearer " + access_token}
+          size = path.stat().st_size
+          metadata = {"name": output_name, "mimeType": "video/mp4", "parents": [folder_id]}
+          init = session.post(
+              "https://www.googleapis.com/upload/drive/v3/files?uploadType=resumable&supportsAllDrives=true",
+              headers={**headers, "Content-Type": "application/json; charset=UTF-8",
+                       "X-Upload-Content-Type": "video/mp4", "X-Upload-Content-Length": str(size)},
+              json=metadata, timeout=60
+          )
+          if not init.ok:
+              try:
+                  error = init.json().get("error", {})
+              except ValueError:
+                  error = {"message": init.text[:1000]}
+              print(json.dumps({"drive_upload_http": init.status_code, "drive_status": error.get("status"),
+                                "drive_message": error.get("message"), "drive_scopes": scopes}, ensure_ascii=False))
+              raise SystemExit("Google Drive rejected upload initialization.")
+          upload_url = init.headers.get("Location")
+          if not upload_url:
+              raise SystemExit("Google Drive returned no resumable upload URL.")
+          response = None
+          chunk_size = 8 * 1024 * 1024
+          with path.open("rb") as stream:
+              offset = 0
+              while offset < size:
+                  chunk = stream.read(chunk_size)
+                  end = offset + len(chunk) - 1
+                  response = session.put(upload_url, data=chunk, headers={
+                      **headers, "Content-Length": str(len(chunk)),
+                      "Content-Range": f"bytes {offset}-{end}/{size}"
+                  }, timeout=300)
+                  if end + 1 < size and response.status_code != 308:
+                      raise SystemExit(f"Drive upload failed at byte {end}: HTTP {response.status_code}: {response.text[:1000]}")
+                  if end + 1 == size and response.status_code not in (200, 201):
+                      raise SystemExit(f"Drive finalization failed: HTTP {response.status_code}: {response.text[:1000]}")
+                  offset = end + 1
+                  print(f"Uploaded {offset}/{size} bytes")
+          file_id = response.json().get("id")
+          if not file_id:
+              raise SystemExit("Drive upload completed without a file ID.")
+          verify = session.get(f"https://www.googleapis.com/drive/v3/files/{file_id}", headers=headers,
+                               params={"fields": "id,name,size,mimeType,webViewLink"}, timeout=60)
+          verify.raise_for_status()
+          info = verify.json()
+          if int(info.get("size", -1)) != size or info.get("mimeType") != "video/mp4":
+              raise SystemExit("Google Drive verification failed.")
+          print(json.dumps({"uploaded": True, "name": info.get("name"), "size_bytes": size,
+                            "drive_url": info.get("webViewLink") or f"https://drive.google.com/file/d/{file_id}/view"},
+                           ensure_ascii=False))
+          PY
