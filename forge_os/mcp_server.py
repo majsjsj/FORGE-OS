@@ -1,7 +1,7 @@
 """MCP stdio server for Claude and other MCP clients; tools also serve other MCP hosts."""
 import os
 
-from mcp.server.fastmcp import FastMCP
+from mcp.server.fastmcp import FastMCP, Image
 
 from forge_os.core.director import direct
 from forge_os.core.planner import create_plan
@@ -130,6 +130,18 @@ def forge_video_inspect(relative_path: str, root: str | None = None,
                         transcribe: bool = True) -> dict:
     """Inspect a source video: metadata, timestamped keyframes and optional Whisper transcript. Does not choose or render a clip."""
     return inspect_video(_root(root), relative_path, interval_seconds, max_frames, transcribe)
+
+
+@mcp.tool()
+def forge_video_get_frame(relative_path: str, root: str | None = None) -> Image:
+    """Return one extracted video keyframe as an image so Claude can visually inspect the actual frame."""
+    from forge_os.core.safety import safe_path
+    path = safe_path(_root(root), relative_path)
+    if not path.is_file() or path.suffix.lower() not in {".jpg", ".jpeg", ".png"}:
+        raise ValueError("Frame must be a JPG or PNG image inside the workspace.")
+    if path.stat().st_size > 8 * 1024 * 1024:
+        raise ValueError("Frame image exceeds the 8 MiB MCP image limit.")
+    return Image(data=path.read_bytes(), format="jpeg" if path.suffix.lower() in {".jpg", ".jpeg"} else "png")
 
 
 @mcp.tool()

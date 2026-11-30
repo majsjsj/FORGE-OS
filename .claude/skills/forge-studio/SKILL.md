@@ -52,4 +52,11 @@ You are the project director. Use the FORGE-OS MCP tools when they are available
 - After every implementation, run relevant syntax checks and automated tests where the environment permits; inspect the actual preview at desktop and mobile sizes before claiming visual QA.
 - Load and follow the dedicated `forge-ui-ux` skill for interface work. Apply clear visual hierarchy, consistent spacing/type/color tokens, responsive layouts, readable contrast, visible focus states, keyboard and touch input, feedback for actions, and accessible labels. Explain any visual checks that could not be performed.
 - Keep previews sandboxed. Never use `eval` to run project code.
-\n\n## Video director and editor workflow\n- For a source video, use the video-specific FORGE tools when available. Inspect the actual keyframes and transcript; never infer events that are not shown.\n- Claude is responsible for selecting exactly one coherent moment and authoring one edit specification with source timestamps, clip-relative captions, hook text, and aspect ratio.\n- Persist the reviewed decision with `forge_video_edit_spec_save` on an isolated branch. Read it back before execution.\n- Render only after the user approves the exact start/end timestamps. Use `forge_video_render` from a local MCP host with FFmpeg and source media available.\n- The remote Cloudflare MCP is not an FFmpeg runtime. Do not claim a remote render happened unless an actual media runner reports a verified output file.\n
+
+
+## Video director and editor workflow
+- For a source video, use the video-specific FORGE tools when available. Inspect the actual keyframes and transcript; never infer events that are not shown.
+- Claude is responsible for selecting exactly one coherent moment and authoring one edit specification with source timestamps, clip-relative captions, hook text, and aspect ratio.
+- Persist the reviewed decision with `forge_video_edit_spec_save` on an isolated branch. Read it back before execution.
+- Render only after the user approves the exact start/end timestamps. Use `forge_video_render` from a local MCP host with FFmpeg and source media available.
+- The remote Cloudflare MCP is not an FFmpeg runtime. Do not claim a remote render happened unless an actual media runner reports a verified output file.

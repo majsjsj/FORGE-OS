@@ -6,7 +6,11 @@ The pipeline separates creative decisions from deterministic rendering.
 - **FORGE video engine:** validates timestamps and renders that single clip with FFmpeg.
 - **MCP:** exposes inspect/render tools. Rendering is approval-gated.
 
-## MCP integration\n\nThe remote FORGE MCP exposes `forge_video_edit_spec_save` and `forge_video_edit_spec_read`. Claude uses these to persist and retrieve its single-clip decision on an isolated project branch. The local stdio MCP exposes `forge_video_inspect` and `forge_video_render` for actual FFmpeg inspection and rendering where the MCP host can access the media files. The remote Cloudflare Worker itself does not execute FFmpeg.\n\n## Local MCP setup
+## MCP integration
+
+The remote FORGE MCP exposes `forge_video_edit_spec_save` and `forge_video_edit_spec_read`. Claude uses these to persist and retrieve its single-clip decision on an isolated project branch. The local stdio MCP exposes `forge_video_inspect` and `forge_video_render` for actual FFmpeg inspection and rendering where the MCP host can access the media files. The remote Cloudflare Worker itself does not execute FFmpeg.
+
+## Local MCP setup
 
 Install FFmpeg and the optional Python video extra:
 
@@ -26,7 +30,8 @@ Example decision:
   "start_sec": 656, "end_sec": 681, "aspect_ratio": "9:16",
   "hook_text": "THIS WAS NOT SUPPOSED TO HAPPEN",
   "captions": [{"text":"Watch what happens...", "start_sec":0, "end_sec":2.5}],
-  "music_relative_path": null, "music_volume": 0.12,\n  "sound_effects": [], "fade_in_sec": 0.12, "fade_out_sec": 0.25
+  "music_relative_path": null, "music_volume": 0.12,
+  "sound_effects": [], "fade_in_sec": 0.12, "fade_out_sec": 0.25
 }
 ```
 

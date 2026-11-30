@@ -48,7 +48,11 @@ Save and connect. Once connected on Claude web, enable the connector in a mobile
 8. Return only verified artifact links. Temporary download URLs expire; artifacts are short-lived.
 9. Never switch to paid runners, persistent VMs, or paid storage without explicit approval.
 
-## Video director handoff\n\nThe remote MCP provides `forge_video_edit_spec_save` and `forge_video_edit_spec_read` to persist Claude's one-clip edit decision in an isolated project branch. These tools do not inspect binary video, run FFmpeg, or render an export. Actual media inspection/rendering is provided by the local stdio MCP video tools in `docs/VIDEO-EDITOR.md`; the Cloudflare Worker is a control plane, not a media-processing runtime.\n\n## Optional external asset storage
+## Video director handoff
+
+The remote MCP provides `forge_video_edit_spec_save` and `forge_video_edit_spec_read` to persist Claude's one-clip edit decision in an isolated project branch. These tools do not inspect binary video, run FFmpeg, or render an export. Actual media inspection/rendering is provided by the local stdio MCP video tools in `docs/VIDEO-EDITOR.md`; the Cloudflare Worker is a control plane, not a media-processing runtime.
+
+## Optional external asset storage
 
 See [Asset Storage](ASSET-STORAGE.md) to configure the optional R2 binding. The bucket is not created automatically and may incur charges beyond Cloudflare's current free allowance. Uploaded R2 assets are not yet automatically synchronized into project build folders; upload alone does not make an asset part of an APK/AAB/Web build.
 
