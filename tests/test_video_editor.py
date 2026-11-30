@@ -98,7 +98,7 @@ def test_ffmpeg_renders_one_real_clip_when_available(tmp_path):
         "-f", "lavfi", "-i", "sine=frequency=440:duration=5",
         "-shortest", "-c:v", "libx264", "-pix_fmt", "yuv420p",
         "-c:a", "aac", str(source)
-    ], capture_output=True, text=True, timeout=90)
+    ], check=False, capture_output=True, text=True, timeout=90)
     if generated.returncode:
         pytest.skip("Installed FFmpeg does not provide the required test encoders.")
 
