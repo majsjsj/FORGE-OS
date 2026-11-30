@@ -71,6 +71,20 @@ jobs:
                   raise SystemExit(f"Reserved {label}.")
               return value
 
+          def fetch_support_asset(s3, bucket, root, relative_path):
+              key = object_key(relative_path, "support asset path")
+              target = (root / key).resolve()
+              if not target.is_relative_to(root.resolve()) or target == root.resolve():
+                  raise SystemExit("Unsafe support asset destination.")
+              target.parent.mkdir(parents=True, exist_ok=True)
+              meta = s3.head_object(Bucket=bucket, Key=key)
+              size = int(meta.get("ContentLength", 0))
+              if size <= 0 or size > 200 * 1024 * 1024:
+                  raise SystemExit("Music/SFX assets must be between 1 byte and 200 MiB.")
+              s3.download_file(bucket, key, str(target))
+              if target.stat().st_size != size:
+                  raise SystemExit("Support asset size mismatch: " + key)
+
           source_key = object_key(os.environ.get("SOURCE_KEY"), "source_key")
           output_key = object_key(os.environ.get("OUTPUT_KEY"), "output_key")
           if source_key == output_key:
@@ -101,6 +115,16 @@ jobs:
               s3.download_file(bucket, source_key, str(source))
               if source.stat().st_size != size:
                   raise SystemExit("Downloaded source size does not match R2 metadata.")
+              music = spec.get("music_relative_path")
+              if music:
+                  fetch_support_asset(s3, bucket, root, music)
+              effects = spec.get("sound_effects", [])
+              if not isinstance(effects, list) or len(effects) > 12:
+                  raise SystemExit("Invalid sound_effects list.")
+              for effect in effects:
+                  if not isinstance(effect, dict) or not isinstance(effect.get("relative_path"), str):
+                      raise SystemExit("Invalid sound effect entry.")
+                  fetch_support_asset(s3, bucket, root, effect["relative_path"])
               result = render_single_clip(str(root), "source.mp4", "final.mp4", spec, approved=True)
               if not output.is_file() or output.stat().st_size <= 0:
                   raise SystemExit("Renderer did not create a valid output.")
