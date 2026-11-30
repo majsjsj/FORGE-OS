@@ -866,6 +866,11 @@ const TOOLS = [
     }, required: ["project_path", "branch", "source_key", "output_key", "confirm"], additionalProperties: false }
   },
   {
+    name: "forge_video_render_status",
+    description: "Read the latest dedicated cloud video-render workflow status. Read-only; does not start or cancel a render.",
+    inputSchema: { type: "object", properties: {}, additionalProperties: false }
+  },
+  {
     name: "forge_health",
     description: "Check that the authenticated FORGE remote controller is online and configured. Does not start a build.",
     inputSchema: { type: "object", properties: {}, additionalProperties: false },
@@ -1008,6 +1013,18 @@ async function callTool(name, args, env) {
     let editSpec;
     try { editSpec = JSON.parse(file.content); } catch { throw new Error("Saved video edit specification is not valid JSON."); }
     return { path, branch, sha: file.sha, edit_spec: editSpec, note: "Read-only decision. No rendering was started." };
+  }
+
+  if (name === "forge_video_render_status") {
+    const data = await github(env, "actions/workflows/forge-video-render.yml/runs?per_page=1");
+    const run = data.workflow_runs?.[0];
+    if (!run) return { found: false, message: "No cloud video-render runs found." };
+    return { found: true, run_id: run.id, status: run.status, conclusion: run.conclusion,
+      html_url: run.html_url, created_at: run.created_at, updated_at: run.updated_at,
+      head_branch: run.head_branch, event: run.event,
+      message: run.status === "completed" && run.conclusion === "success"
+        ? "Runner completed successfully. Verify the expected output object in R2 before treating the render as delivered."
+        : "Cloud render is not yet confirmed successful. Check the workflow run for details." };
   }
 
   if (name === "forge_video_render_cloud") {
