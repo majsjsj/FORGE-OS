@@ -166,10 +166,20 @@ def render_single_clip(root: str, source_relative_path: str, output_relative_pat
              "1:1": (1080, 1080), "4:5": (1080, 1350)}
     width, height = sizes[spec["aspect_ratio"]]
     duration = spec["end_sec"] - spec["start_sec"]
-    video_filters = [
-        f"scale={width}:{height}:force_original_aspect_ratio=increase",
-        f"crop={width}:{height}", "setsar=1", "fps=30", "format=yuv420p"
-    ]
+    # A vertical social export must preserve the complete gameplay frame and facecam.
+    # Fill the portrait canvas with a dark, blurred duplicate, then center the full landscape frame.
+    if spec["aspect_ratio"] == "9:16":
+        video_graph = [
+            "[0:v]split=2[vbg0][vfg0]",
+            f"[vbg0]scale={width}:{height}:force_original_aspect_ratio=increase,crop={width}:{height},boxblur=35:10,eq=brightness=-0.28:saturation=0.78[vbg]",
+            f"[vfg0]scale={width}:{height}:force_original_aspect_ratio=decrease[vfg]",
+            "[vbg][vfg]overlay=(W-w)/2:(H-h)/2:shortest=1,setsar=1,fps=30,format=yuv420p[vbase]",
+        ]
+    else:
+        video_graph = [
+            f"[0:v]scale={width}:{height}:force_original_aspect_ratio=increase,crop={width}:{height},setsar=1,fps=30,format=yuv420p[vbase]"
+        ]
+    video_filters = []
     if spec["fade_in_sec"]:
         video_filters.append(f"fade=t=in:st=0:d={spec['fade_in_sec']}")
     if spec["fade_out_sec"]:
@@ -210,7 +220,7 @@ def render_single_clip(root: str, source_relative_path: str, output_relative_pat
             srt.write_text("\n".join(rows), encoding="utf-8")
             subtitle_path = str(srt).replace("\\", "/").replace(":", "\\:")
             video_filters.append(
-                f"subtitles='{subtitle_path}':force_style='FontName=Arial,FontSize=18,Bold=1,Outline=2,Shadow=1,Alignment=2,MarginV=150'"
+                f"subtitles='{subtitle_path}':force_style='FontName=DejaVu Sans,FontSize=34,Bold=1,Outline=3,Shadow=2,Alignment=2,MarginV=250'"
             )
         if spec["hook_text"]:
             hook_file = Path(temp) / "hook.txt"
@@ -221,33 +231,36 @@ def render_single_clip(root: str, source_relative_path: str, output_relative_pat
                 "bordercolor=black:x=(w-text_w)/2:y=h*0.12:enable='between(t,0,2.5)'"
             )
 
+        graph = video_graph + ["[vbase]" + (",".join(video_filters) if video_filters else "null") + "[vout]"]
         command += [
-            "-vf", ",".join(video_filters), "-c:v", "libx264",
-            "-preset", "medium", "-crf", "19", "-movflags", "+faststart"
+            "-c:v", "libx264", "-preset", "medium", "-crf", "19",
+            "-pix_fmt", "yuv420p", "-movflags", "+faststart"
         ]
         if source_info["audio"] or audio_inputs:
-            graph = []
+            audio_graph = []
             labels = []
             if source_info["audio"]:
-                graph.append("[0:a]loudnorm=I=-16:TP=-1.5:LRA=11[base]")
+                audio_graph.append("[0:a]loudnorm=I=-16:TP=-1.5:LRA=11[base]")
             else:
-                graph.append(f"anullsrc=r=48000:cl=stereo:d={duration:.3f}[base]")
+                audio_graph.append(f"anullsrc=r=48000:cl=stereo:d={duration:.3f}[base]")
             labels.append("[base]")
             for index, (input_index, volume, offset, kind) in enumerate(audio_inputs, 1):
                 label = f"[track{index}]"
                 delay = int(offset * 1000)
-                graph.append(f"[{input_index}:a]volume={volume},adelay={delay}|{delay}{label}")
+                audio_graph.append(f"[{input_index}:a]volume={volume},adelay={delay}|{delay}{label}")
                 labels.append(label)
             mix = "".join(labels) + f"amix=inputs={len(labels)}:duration=first:dropout_transition=2"
             if spec["fade_in_sec"]:
                 mix += f",afade=t=in:st=0:d={spec['fade_in_sec']}"
             if spec["fade_out_sec"]:
                 mix += f",afade=t=out:st={max(0, duration-spec['fade_out_sec']):.3f}:d={spec['fade_out_sec']}"
-            graph.append(mix + "[aout]")
+            audio_graph.append(mix + "[aout]")
+            graph.extend(audio_graph)
             command += ["-filter_complex", ";".join(graph),
-                        "-map", "0:v:0", "-map", "[aout]", "-c:a", "aac", "-b:a", "192k"]
+                        "-map", "[vout]", "-map", "[aout]", "-c:a", "aac", "-b:a", "192k"]
         else:
-            command += ["-map", "0:v:0", "-map", "0:a?", "-c:a", "aac", "-b:a", "192k"]
+            command += ["-filter_complex", ";".join(graph),
+                        "-map", "[vout]", "-an"]
         command.append(str(output))
         _run(command, 1800)
 
