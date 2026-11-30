@@ -15,7 +15,6 @@ from pathlib import Path
 
 from forge_os.core.safety import safe_path
 
-
 VIDEO_EXTENSIONS = {".mp4", ".mov", ".mkv", ".webm", ".m4v"}
 MAX_CLIP_SECONDS = 180
 
