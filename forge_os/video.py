@@ -94,9 +94,20 @@ def _srt_timestamp(seconds: float) -> str:
     hours, rem = divmod(ms, 3600000); minutes, rem = divmod(rem, 60000); secs, ms = divmod(rem, 1000)
     return f"{hours:02}:{minutes:02}:{secs:02},{ms:03}"
 
+def _finite_number(value, field: str, default: float | None = None) -> float:
+    try:
+        number = float(value if value is not None else default)
+    except (TypeError, ValueError) as exc:
+        raise ValueError(f"{field} must be a finite number.") from exc
+    if not math.isfinite(number):
+        raise ValueError(f"{field} must be a finite number.")
+    return number
+
+
 def validate_edit_spec(spec: dict, duration: float) -> dict:
     if not isinstance(spec, dict): raise TypeError("edit_spec must be a JSON object.")
-    start, end = float(spec.get("start_sec", -1)), float(spec.get("end_sec", -1))
+    start = _finite_number(spec.get("start_sec", -1), "start_sec")
+    end = _finite_number(spec.get("end_sec", -1), "end_sec")
     if not (0 <= start < end <= duration): raise ValueError("start_sec/end_sec must define an interval inside the source video.")
     if end - start > MAX_CLIP_SECONDS: raise ValueError(f"One clip cannot exceed {MAX_CLIP_SECONDS} seconds.")
     aspect = spec.get("aspect_ratio", "9:16")
@@ -106,7 +117,8 @@ def validate_edit_spec(spec: dict, duration: float) -> dict:
     clean = []
     for item in captions:
         if not isinstance(item, dict) or not isinstance(item.get("text"), str): raise TypeError("Each caption needs text, start_sec, and end_sec.")
-        a, b = float(item.get("start_sec", -1)), float(item.get("end_sec", -1))
+        a = _finite_number(item.get("start_sec", -1), "caption start_sec")
+        b = _finite_number(item.get("end_sec", -1), "caption end_sec")
         if not (0 <= a < b <= end-start): raise ValueError("Caption timestamps must be relative to the clip and within its duration.")
         clean.append({"text": item["text"][:240], "start_sec": a, "end_sec": b})
     music = spec.get("music_relative_path")
@@ -119,16 +131,17 @@ def validate_edit_spec(spec: dict, duration: float) -> dict:
     for effect in effects:
         if not isinstance(effect, dict) or not isinstance(effect.get("relative_path"), str):
             raise TypeError("Each sound effect needs a relative_path.")
-        at = float(effect.get("start_sec", -1))
-        volume = float(effect.get("volume", 0.8))
+        at = _finite_number(effect.get("start_sec", -1), "sound effect start_sec")
+        volume = _finite_number(effect.get("volume", 0.8), "sound effect volume")
         if not (0 <= at < end-start) or not (0 <= volume <= 2):
             raise ValueError("Sound effect start_sec/volume is outside the allowed range.")
         clean_effects.append({"relative_path": effect["relative_path"], "start_sec": at, "volume": volume})
-    fade_in = max(0.0, min(float(spec.get("fade_in_sec", 0.12)), 2.0))
-    fade_out = max(0.0, min(float(spec.get("fade_out_sec", 0.25)), 2.0))
+    fade_in = max(0.0, min(_finite_number(spec.get("fade_in_sec", 0.12), "fade_in_sec"), 2.0))
+    fade_out = max(0.0, min(_finite_number(spec.get("fade_out_sec", 0.25), "fade_out_sec"), 2.0))
+    music_volume = max(0.0, min(_finite_number(spec.get("music_volume", .12), "music_volume"), .5))
     return {"start_sec": start, "end_sec": end, "aspect_ratio": aspect, "captions": clean,
             "hook_text": str(spec.get("hook_text", ""))[:100], "music_relative_path": music,
-            "music_volume": max(0.0, min(float(spec.get("music_volume", .12)), .5)),
+            "music_volume": music_volume,
             "sound_effects": clean_effects, "fade_in_sec": fade_in, "fade_out_sec": fade_out,
             "output_name": str(spec.get("output_name", "forge-final-short"))[:80]}
 
