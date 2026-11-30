@@ -16,3 +16,21 @@ def test_valid_single_clip_spec():
 ])
 def test_reject_invalid_edit_specs(spec, duration):
     with pytest.raises(ValueError): validate_edit_spec(spec, duration)
+
+
+def test_sound_effects_and_fades_are_validated():
+    spec = validate_edit_spec({
+        "start_sec": 0, "end_sec": 20,
+        "sound_effects": [{"relative_path": "sfx/whoosh.wav", "start_sec": 2.5, "volume": 0.7}],
+        "fade_in_sec": 0.2, "fade_out_sec": 0.3
+    }, 40)
+    assert spec["sound_effects"][0]["start_sec"] == 2.5
+    assert spec["fade_in_sec"] == 0.2
+
+
+def test_invalid_sound_effect_is_rejected():
+    with pytest.raises(ValueError):
+        validate_edit_spec({
+            "start_sec": 0, "end_sec": 20,
+            "sound_effects": [{"relative_path": "sfx.wav", "start_sec": 21, "volume": 1}]
+        }, 40)

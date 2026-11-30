@@ -21,6 +21,7 @@ pip install -e ".[video]"
 The configured MCP workspace must contain the source video. Tools:
 
 - `forge_video_inspect`: ffprobe metadata, timestamped keyframes and optional faster-whisper transcript.
+- `forge_video_get_frame`: return an extracted keyframe as an MCP image for Claude's visual inspection.
 - `forge_video_render`: render exactly one clip; requires `approved=true` after review.
 
 Example decision:
