@@ -837,6 +837,40 @@ const TOOLS = [
     }, required: ["branch", "project_path", "assets", "confirm"], additionalProperties: false }
   },
   {
+    name: "forge_video_edit_spec_read",
+    description: "Read Claude's saved one-clip director decision from an isolated project branch. Read-only; does not render.",
+    inputSchema: { type: "object", properties: {
+      project_path: { type: "string", description: "Folder inside workspace/, e.g. workspace/video-production." },
+      branch: { type: "string", description: "Existing forge/projects/ branch." }
+    }, required: ["project_path", "branch"], additionalProperties: false }
+  },
+  {
+    name: "forge_video_edit_spec_save",
+    description: "Save Claude's reviewed decision for exactly one clip as edit-spec.json on an isolated project branch. Requires confirm=true; updates require expected_sha. Stores the decision only; does not render.",
+    inputSchema: { type: "object", properties: {
+      project_path: { type: "string" }, branch: { type: "string" },
+      edit_spec: { type: "object", description: "One clip: start_sec, end_sec, aspect_ratio, hook_text, captions, optional music_relative_path and music_volume." },
+      expected_sha: { type: "string", pattern: "^[a-fA-F0-9]{40}$" },
+      confirm: { type: "boolean" }
+    }, required: ["project_path", "branch", "edit_spec", "confirm"], additionalProperties: false }
+  },
+  {
+    name: "forge_video_render_cloud",
+    description: "Dispatch a single-clip FFmpeg render on an isolated GitHub Actions runner. Reads the saved edit-spec.json from the selected forge/projects branch and downloads/uploads media using configured Cloudflare R2 credentials. Requires explicit confirm=true. The source video must already exist in the configured R2 bucket; this tool does not fetch Google Drive files.",
+    inputSchema: { type: "object", properties: {
+      project_path: { type: "string", description: "Video project folder inside workspace/." },
+      branch: { type: "string", description: "Existing isolated forge/projects/ branch holding edit-spec.json." },
+      source_key: { type: "string", maxLength: 512, description: "Exact source video object key in the configured R2 bucket." },
+      output_key: { type: "string", maxLength: 512, description: "Exact destination MP4 object key in the configured R2 bucket." },
+      confirm: { type: "boolean", description: "Must be true only after the user explicitly authorizes this cloud render; it consumes GitHub Actions minutes and R2 operations." }
+    }, required: ["project_path", "branch", "source_key", "output_key", "confirm"], additionalProperties: false }
+  },
+  {
+    name: "forge_video_render_status",
+    description: "Read the latest dedicated cloud video-render workflow status. Read-only; does not start or cancel a render.",
+    inputSchema: { type: "object", properties: {}, additionalProperties: false }
+  },
+  {
     name: "forge_health",
     description: "Check that the authenticated FORGE remote controller is online and configured. Does not start a build.",
     inputSchema: { type: "object", properties: {}, additionalProperties: false },
@@ -969,6 +1003,108 @@ async function callTool(name, args, env) {
       note: "Task status saved to FORGE_PLAN.json. No task execution or build was started." };
   }
 
+
+  if (name === "forge_video_edit_spec_read") {
+    const project = validateWorkspacePath(args.project_path, true);
+    if (project === "workspace") throw new Error("Choose a video project folder inside workspace/.");
+    const branch = validateProjectBranch(args.branch);
+    const path = project + "/edit-spec.json";
+    const file = await callTool("forge_workspace_read", { path, branch }, env);
+    let editSpec;
+    try { editSpec = JSON.parse(file.content); } catch { throw new Error("Saved video edit specification is not valid JSON."); }
+    return { path, branch, sha: file.sha, edit_spec: editSpec, note: "Read-only decision. No rendering was started." };
+  }
+
+  if (name === "forge_video_render_status") {
+    const data = await github(env, "actions/workflows/forge-video-render.yml/runs?per_page=1");
+    const run = data.workflow_runs?.[0];
+    if (!run) return { found: false, message: "No cloud video-render runs found." };
+    return { found: true, run_id: run.id, status: run.status, conclusion: run.conclusion,
+      html_url: run.html_url, created_at: run.created_at, updated_at: run.updated_at,
+      head_branch: run.head_branch, event: run.event,
+      message: run.status === "completed" && run.conclusion === "success"
+        ? "Runner completed successfully. Verify the expected output object in R2 before treating the render as delivered."
+        : "Cloud render is not yet confirmed successful. Check the workflow run for details." };
+  }
+
+  if (name === "forge_video_render_cloud") {
+    if (args.confirm !== true) throw new Error("Cloud render not started: confirm=true is required after explicit user authorization.");
+    const project = validateWorkspacePath(args.project_path, true);
+    if (project === "workspace") throw new Error("Choose a video project folder inside workspace/.");
+    const branch = validateProjectBranch(args.branch);
+    if (branch === "main" || !branch.startsWith("forge/projects/"))
+      throw new Error("Cloud video renders require an isolated forge/projects/ branch.");
+    const validateKey = (value, label) => {
+      if (typeof value !== "string" || value.length > 512 ||
+          !/^[A-Za-z0-9][A-Za-z0-9._/-]*$/.test(value) ||
+          value.split("/").some(part => !part || part === "." || part === ".." || part.startsWith(".")) ||
+          value === "forge-assets-manifest.json")
+        throw new Error(label + " must be a safe exact R2 object key.");
+      return value;
+    };
+    const sourceKey = validateKey(args.source_key, "source_key");
+    const outputKey = validateKey(args.output_key, "output_key");
+    if (sourceKey === outputKey) throw new Error("Source and output R2 keys must be different.");
+    if (!sourceKey.startsWith("video-input/") || !outputKey.startsWith("video-output/"))
+      throw new Error("Use the dedicated video-input/ source prefix and video-output/ destination prefix.");
+    if (!/\.mp4$/i.test(outputKey)) throw new Error("Cloud render output_key must end in .mp4.");
+    const saved = await callTool("forge_video_edit_spec_read", { project_path: project, branch }, env);
+    const spec = saved.edit_spec;
+    if (!spec || typeof spec !== "object" || spec.single_clip === false)
+      throw new Error("Saved edit specification is missing or is not a single-clip decision.");
+    const encoded = JSON.stringify(spec);
+    if (new TextEncoder().encode(encoded).length > 60000)
+      throw new Error("Saved edit specification exceeds the cloud workflow input limit.");
+    await github(env, "actions/workflows/forge-video-render.yml/dispatches", {
+      method: "POST",
+      body: JSON.stringify({ ref: "main", inputs: {
+        source_key: sourceKey, output_key: outputKey, edit_spec_json: encoded
+      } })
+    });
+    return { accepted: true, branch, project_path: project, source_key: sourceKey,
+      output_key: outputKey, workflow: "forge-video-render.yml",
+      workflow_url: "https://github.com/" + REPO + "/actions/workflows/forge-video-render.yml",
+      edit_spec_sha: saved.sha,
+      message: "GitHub accepted the cloud render dispatch. The runner uses trusted main-branch code, downloads the source from R2, renders one clip, uploads the MP4 to R2, and verifies its size. Confirm completion in the workflow run before using the output object." };
+  }
+
+  if (name === "forge_video_edit_spec_save") {
+    if (args.confirm !== true) throw new Error("Edit specification not saved: confirm=true is required.");
+    const project = validateWorkspacePath(args.project_path, true);
+    if (project === "workspace") throw new Error("Choose a video project folder inside workspace/.");
+    const branch = validateProjectBranch(args.branch);
+    if (branch === "main") throw new Error("Video edit decisions must be saved on an isolated forge/projects/ branch.");
+    const spec = args.edit_spec;
+    if (!spec || typeof spec !== "object" || Array.isArray(spec)) throw new Error("edit_spec must be an object.");
+    const start = Number(spec.start_sec), end = Number(spec.end_sec);
+    if (!Number.isFinite(start) || !Number.isFinite(end) || start < 0 || end <= start || end - start > 180)
+      throw new Error("A single edit must have valid start_sec/end_sec and be no longer than 180 seconds.");
+    if (!["9:16", "16:9", "1:1", "4:5"].includes(spec.aspect_ratio || "9:16"))
+      throw new Error("Unsupported aspect_ratio.");
+    if (!Array.isArray(spec.captions || []) || (spec.captions || []).length > 120)
+      throw new Error("captions must contain at most 120 items.");
+    for (const caption of (spec.captions || [])) {
+      if (!caption || typeof caption.text !== "string" || caption.text.length > 240 ||
+          !Number.isFinite(Number(caption.start_sec)) || !Number.isFinite(Number(caption.end_sec)) ||
+          Number(caption.start_sec) < 0 || Number(caption.end_sec) <= Number(caption.start_sec) ||
+          Number(caption.end_sec) > end - start)
+        throw new Error("Each caption needs text and valid clip-relative start_sec/end_sec.");
+    }
+    const path = project + "/edit-spec.json";
+    let current = null;
+    try { current = await callTool("forge_workspace_read", { path, branch }, env); }
+    catch (error) { if (!String(error?.message || error).includes("GitHub API 404")) throw error; }
+    if (current && (!args.expected_sha || current.sha !== args.expected_sha))
+      throw new Error("Existing edit spec changed. Read latest version and pass its expected_sha.");
+    if (!current && args.expected_sha) throw new Error("expected_sha supplied but no edit spec exists.");
+    const payload = { schema_version: 1, single_clip: true, ...spec, updated_at: new Date().toISOString() };
+    const saved = await callTool("forge_workspace_write", {
+      path, branch, content: JSON.stringify(payload, null, 2),
+      ...(current ? { expected_sha: current.sha } : {}), confirm: true
+    }, env);
+    return { ...saved, branch, path, single_clip: true,
+      note: "Claude's one-clip edit decision is saved. This action does not render or upload a video." };
+  }
 
   if (name === "forge_project_plan") return createSpecialistProjectPlan(args);
   if (name === "forge_project_branch_create") {
@@ -1953,7 +2089,7 @@ export default {
         protocolVersion: PROTOCOL_VERSION,
         capabilities: { tools: { listChanged: false } },
         serverInfo: { name: "FORGE-OS Remote Controller", version: "0.9.0" },
-        instructions: "For a new project or major feature, call forge_project_plan first and use its product, architecture, UX, engineering, QA, security, and release handoffs as a checklist; this is model-directed planning, not autonomous agent spawning; persist approved plans with forge_project_plan_save, recover them with forge_project_plan_read, and record task status with forge_project_task_update using the latest file SHA. FORGE executes only explicitly requested on-demand builds. Project source must be committed under workspace/. Create an isolated forge/projects/<name> branch with forge_project_branch_create before project work; use forge_terminal_run for short disposable commands; use forge_cloud_run for dependency installation, longer tests, and project tasks; cloud sessions use a temporary runner without repository secrets and can save project-only changes to the same isolated branch only when save_changes=true; use forge_project_branch_list to find projects; create point-in-time snapshots with forge_project_backup_create, inspect them with forge_project_backup_list, restore into a new isolated branch with forge_project_backup_restore (never overwrites the source branch), and delete only an explicitly selected old snapshot with forge_project_backup_delete; read forge_project_context_read at the start of a continuing project task and update forge_project_context_save with confirmed architecture, decisions, constraints, and TODOs (never credentials); run forge_project_inspect followed by forge_project_preflight for a read-only structural release check before any explicitly authorized engine test/build; preflight does not execute code or consume Actions quota; use forge_asset_upload/list/delete/download_url for optional Cloudflare R2 assets only when FORGE_ASSETS_BUCKET is configured; use forge_asset_import or forge_asset_import_batch to explicitly stage selected R2 files into the project branch before a separately authorized build. R2 assets are not fetched automatically by GitHub build runners. Pass that branch to forge_project_inspect, forge_workspace_list/read/write/batch_write, forge_preview_url, and forge_dispatch_build. Writes to main are blocked; project changes stay isolated until explicitly reviewed and merged. Existing files require expected_sha from forge_workspace_read. Use forge_preview_url for interactive browser previews of committed HTML projects; use forge_game_preview_url to retrieve the latest successfully deployed Godot/Unity Web build; preview is read-only and auto-refreshes when a new commit touches the project folder. Never claim a build succeeded until forge_build_details confirms it.",
+        instructions: "For a new project or major feature, call forge_project_plan first and use its product, architecture, UX, engineering, QA, security, and release handoffs as a checklist; this is model-directed planning, not autonomous agent spawning; persist approved plans with forge_project_plan_save, recover them with forge_project_plan_read, and record task status with forge_project_task_update using the latest file SHA. FORGE executes only explicitly requested on-demand builds. Project source must be committed under workspace/. Create an isolated forge/projects/<name> branch with forge_project_branch_create before project work; use forge_terminal_run for short disposable commands; use forge_cloud_run for dependency installation, longer tests, and project tasks; cloud sessions use a temporary runner without repository secrets and can save project-only changes to the same isolated branch only when save_changes=true; use forge_project_branch_list to find projects; create point-in-time snapshots with forge_project_backup_create, inspect them with forge_project_backup_list, restore into a new isolated branch with forge_project_backup_restore (never overwrites the source branch), and delete only an explicitly selected old snapshot with forge_project_backup_delete; read forge_project_context_read at the start of a continuing project task and update forge_project_context_save with confirmed architecture, decisions, constraints, and TODOs (never credentials); run forge_project_inspect followed by forge_project_preflight for a read-only structural release check before any explicitly authorized engine test/build; preflight does not execute code or consume Actions quota; use forge_video_edit_spec_save/read to persist and retrieve Claude’s single-clip director decision on an isolated branch; after the source video is already in the configured R2 media bucket and the owner has configured the four FORGE_R2_* GitHub Actions secrets, use forge_video_render_cloud only after explicit user approval to dispatch the trusted-main-branch FFmpeg runner; use forge_video_render_status to check the latest runner; it uploads the MP4 to the exact R2 output key; the Drive connector is not assumed and media must never be committed to Git; use forge_asset_upload/list/delete/download_url for optional Cloudflare R2 assets only when FORGE_ASSETS_BUCKET is configured; use forge_asset_import or forge_asset_import_batch to explicitly stage selected R2 files into the project branch before a separately authorized build. R2 assets are not fetched automatically by GitHub build runners. Pass that branch to forge_project_inspect, forge_workspace_list/read/write/batch_write, forge_preview_url, and forge_dispatch_build. Writes to main are blocked; project changes stay isolated until explicitly reviewed and merged. Existing files require expected_sha from forge_workspace_read. Use forge_preview_url for interactive browser previews of committed HTML projects; use forge_game_preview_url to retrieve the latest successfully deployed Godot/Unity Web build; preview is read-only and auto-refreshes when a new commit touches the project folder. Never claim a build succeeded until forge_build_details confirms it.",
       });
     }
     if (message.method === "ping") return rpc(message.id, {});

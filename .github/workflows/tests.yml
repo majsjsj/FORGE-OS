@@ -21,6 +21,10 @@ jobs:
       - run: uv sync --dev
       - name: Enforce immutable external GitHub Actions references
         run: python scripts/verify_actions_pinned.py
+      - name: Install FFmpeg for real video render integration tests
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg
       - run: uv run pytest
       - run: uv run ruff check .
       - name: Check blank workspace JavaScript
@@ -41,3 +45,16 @@ jobs:
         run: node --test remote-mcp/test/*.test.js
       - name: Check artifact manifest verifier Python syntax
         run: python -m py_compile scripts/verify-forge-artifact.py
+      - name: Check cloud video runner Python syntax
+        run: |
+          python - <<'PY'
+          import re, textwrap
+          from pathlib import Path
+          workflow = Path(".github/workflows/forge-video-render.yml").read_text(encoding="utf-8")
+          marker = "          python - <<'PY'\n"
+          start = workflow.index(marker) + len(marker)
+          end = workflow.index("\n          PY", start)
+          script = textwrap.dedent(workflow[start:end])
+          compile(script, ".github/workflows/forge-video-render.yml::<embedded-python>", "exec")
+          print("Cloud video runner Python syntax is valid.")
+          PY

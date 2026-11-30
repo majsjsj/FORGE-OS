@@ -1,7 +1,7 @@
 """MCP stdio server for Claude and other MCP clients; tools also serve other MCP hosts."""
 import os
 
-from mcp.server.fastmcp import FastMCP
+from mcp.server.fastmcp import FastMCP, Image
 
 from forge_os.core.director import direct
 from forge_os.core.planner import create_plan
@@ -18,6 +18,7 @@ from forge_os.tools.project import (
     run_python_tests,
     write_file,
 )
+from forge_os.video import inspect_video, render_single_clip
 
 mcp = FastMCP("FORGE-OS")
 DEFAULT_ROOT = os.environ.get("FORGE_WORKSPACE", ".")
@@ -121,6 +122,33 @@ def forge_compare_screenshots(reference: str, rendered: str, output: str = "forg
                               root: str | None = None) -> dict:
     """Compare two screenshots with a basic pixel metric and save a difference image."""
     return compare_images(_root(root), reference, rendered, output)
+
+
+@mcp.tool()
+def forge_video_inspect(relative_path: str, root: str | None = None,
+                        interval_seconds: int = 8, max_frames: int = 120,
+                        transcribe: bool = True) -> dict:
+    """Inspect a source video: metadata, timestamped keyframes and optional Whisper transcript. Does not choose or render a clip."""
+    return inspect_video(_root(root), relative_path, interval_seconds, max_frames, transcribe)
+
+
+@mcp.tool()
+def forge_video_get_frame(relative_path: str, root: str | None = None) -> Image:
+    """Return one extracted video keyframe as an image so Claude can visually inspect the actual frame."""
+    from forge_os.core.safety import safe_path
+    path = safe_path(_root(root), relative_path)
+    if not path.is_file() or path.suffix.lower() not in {".jpg", ".jpeg", ".png"}:
+        raise ValueError("Frame must be a JPG or PNG image inside the workspace.")
+    if path.stat().st_size > 8 * 1024 * 1024:
+        raise ValueError("Frame image exceeds the 8 MiB MCP image limit.")
+    return Image(data=path.read_bytes(), format="jpeg" if path.suffix.lower() in {".jpg", ".jpeg"} else "png")
+
+
+@mcp.tool()
+def forge_video_render(source: str, output: str, edit_spec: dict,
+                       approved: bool = False, root: str | None = None) -> dict:
+    """Render exactly ONE clip from a Claude-authored edit_spec using FFmpeg. Requires approved=true after the user reviews the selected timestamps."""
+    return render_single_clip(_root(root), source, output, edit_spec, approved=approved)
 
 
 @mcp.tool()

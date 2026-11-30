@@ -1,0 +1,154 @@
+name: FORGE Cloud Video Render
+
+on:
+  workflow_dispatch:
+    inputs:
+      source_key:
+        description: Exact source video object key in the configured R2 bucket
+        required: true
+        type: string
+      output_key:
+        description: Exact destination MP4 object key in the configured R2 bucket
+        required: true
+        type: string
+      edit_spec_json:
+        description: Claude-reviewed one-clip edit specification JSON
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: forge-video-render-${{ github.run_id }}
+  cancel-in-progress: false
+
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+          ref: main
+
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: "3.11"
+
+      - name: Install FFmpeg and renderer dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg
+          python -m pip install --upgrade pip
+          python -m pip install boto3
+          python -m pip install .
+
+      - name: Download source, render one clip, and upload result to R2
+        env:
+          SOURCE_KEY: ${{ inputs.source_key }}
+          OUTPUT_KEY: ${{ inputs.output_key }}
+          EDIT_SPEC_JSON: ${{ inputs.edit_spec_json }}
+          R2_ACCOUNT_ID: ${{ secrets.FORGE_R2_ACCOUNT_ID }}
+          R2_ACCESS_KEY_ID: ${{ secrets.FORGE_R2_ACCESS_KEY_ID }}
+          R2_SECRET_ACCESS_KEY: ${{ secrets.FORGE_R2_SECRET_ACCESS_KEY }}
+          R2_BUCKET: ${{ secrets.FORGE_R2_BUCKET }}
+        run: |
+          python - <<'PY'
+          import json, os, re, tempfile
+          from pathlib import Path
+          import boto3
+          from botocore.exceptions import ClientError
+          from forge_os.video import render_single_clip
+
+          def object_key(value, label):
+              if not isinstance(value, str) or len(value) > 512 or not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._/-]*", value):
+                  raise SystemExit(f"Invalid {label}.")
+              parts = value.split("/")
+              if any(part in ("", ".", "..") or part.startswith(".") for part in parts):
+                  raise SystemExit(f"Unsafe {label}.")
+              if value == "forge-assets-manifest.json":
+                  raise SystemExit(f"Reserved {label}.")
+              return value
+
+          def fetch_support_asset(s3, bucket, root, relative_path):
+              key = object_key(relative_path, "support asset path")
+              if not key.startswith("video-assets/"):
+                  raise SystemExit("Music/SFX objects must use the video-assets/ prefix.")
+              if key in {"source.mp4", "final.mp4"}:
+                  raise SystemExit("Support asset path collides with a reserved render file.")
+              target = (root / key).resolve()
+              if not target.is_relative_to(root.resolve()) or target == root.resolve():
+                  raise SystemExit("Unsafe support asset destination.")
+              target.parent.mkdir(parents=True, exist_ok=True)
+              meta = s3.head_object(Bucket=bucket, Key=key)
+              size = int(meta.get("ContentLength", 0))
+              if size <= 0 or size > 200 * 1024 * 1024:
+                  raise SystemExit("Music/SFX assets must be between 1 byte and 200 MiB.")
+              s3.download_file(bucket, key, str(target))
+              if target.stat().st_size != size:
+                  raise SystemExit("Support asset size mismatch: " + key)
+
+          source_key = object_key(os.environ.get("SOURCE_KEY"), "source_key")
+          output_key = object_key(os.environ.get("OUTPUT_KEY"), "output_key")
+          if source_key == output_key:
+              raise SystemExit("Source and output keys must be different.")
+          if not source_key.startswith("video-input/") or not output_key.startswith("video-output/"):
+              raise SystemExit("Use video-input/ for source objects and video-output/ for rendered MP4 objects.")
+          account = os.environ.get("R2_ACCOUNT_ID", "")
+          access = os.environ.get("R2_ACCESS_KEY_ID", "")
+          secret = os.environ.get("R2_SECRET_ACCESS_KEY", "")
+          bucket = os.environ.get("R2_BUCKET", "")
+          if not all((account, access, secret, bucket)):
+              raise SystemExit("Missing R2 secrets. Configure FORGE_R2_ACCOUNT_ID, FORGE_R2_ACCESS_KEY_ID, FORGE_R2_SECRET_ACCESS_KEY, and FORGE_R2_BUCKET.")
+          try:
+              spec = json.loads(os.environ["EDIT_SPEC_JSON"])
+          except Exception as exc:
+              raise SystemExit("edit_spec_json is not valid JSON.") from exc
+          if not isinstance(spec, dict) or len(os.environ["EDIT_SPEC_JSON"]) > 60000:
+              raise SystemExit("Invalid or oversized edit specification.")
+          endpoint = f"https://{account}.r2.cloudflarestorage.com"
+          s3 = boto3.client("s3", endpoint_url=endpoint, region_name="auto",
+              aws_access_key_id=access, aws_secret_access_key=secret)
+          try:
+              s3.head_object(Bucket=bucket, Key=output_key)
+          except ClientError as exc:
+              code = str(exc.response.get("Error", {}).get("Code", ""))
+              if code not in {"404", "NoSuchKey", "NotFound"}:
+                  raise
+          else:
+              raise SystemExit("Output object already exists; choose a new video-output/ key. Existing objects are never overwritten.")
+          with tempfile.TemporaryDirectory(prefix="forge-video-") as temp:
+              root = Path(temp)
+              source = root / "source.mp4"
+              output = root / "final.mp4"
+              head = s3.head_object(Bucket=bucket, Key=source_key)
+              size = int(head.get("ContentLength", 0))
+              if size <= 0 or size > 4 * 1024 * 1024 * 1024:
+                  raise SystemExit("Source video must be between 1 byte and 4 GiB.")
+              s3.download_file(bucket, source_key, str(source))
+              if source.stat().st_size != size:
+                  raise SystemExit("Downloaded source size does not match R2 metadata.")
+              music = spec.get("music_relative_path")
+              if music:
+                  fetch_support_asset(s3, bucket, root, music)
+              effects = spec.get("sound_effects", [])
+              if not isinstance(effects, list) or len(effects) > 12:
+                  raise SystemExit("Invalid sound_effects list.")
+              for effect in effects:
+                  if not isinstance(effect, dict) or not isinstance(effect.get("relative_path"), str):
+                      raise SystemExit("Invalid sound effect entry.")
+                  fetch_support_asset(s3, bucket, root, effect["relative_path"])
+              result = render_single_clip(str(root), "source.mp4", "final.mp4", spec, approved=True)
+              if not output.is_file() or output.stat().st_size <= 0:
+                  raise SystemExit("Renderer did not create a valid output.")
+              s3.upload_file(str(output), bucket, output_key, ExtraArgs={"ContentType": "video/mp4"})
+              verified = s3.head_object(Bucket=bucket, Key=output_key)
+              if int(verified.get("ContentLength", 0)) != output.stat().st_size:
+                  raise SystemExit("Uploaded output size verification failed.")
+              print(json.dumps({"rendered": True, "single_clip": True,
+                  "source_key": source_key, "output_key": output_key,
+                  "source_size_bytes": size, "output_size_bytes": output.stat().st_size,
+                  "duration_seconds": result["duration_seconds"], "resolution": result["resolution"]}))
+          PY
