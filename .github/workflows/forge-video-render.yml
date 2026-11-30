@@ -73,6 +73,8 @@ jobs:
 
           def fetch_support_asset(s3, bucket, root, relative_path):
               key = object_key(relative_path, "support asset path")
+              if not key.startswith("video-assets/"):
+                  raise SystemExit("Music/SFX objects must use the video-assets/ prefix.")
               if key in {"source.mp4", "final.mp4"}:
                   raise SystemExit("Support asset path collides with a reserved render file.")
               target = (root / key).resolve()
@@ -91,6 +93,8 @@ jobs:
           output_key = object_key(os.environ.get("OUTPUT_KEY"), "output_key")
           if source_key == output_key:
               raise SystemExit("Source and output keys must be different.")
+          if not source_key.startswith("video-input/") or not output_key.startswith("video-output/"):
+              raise SystemExit("Use video-input/ for source objects and video-output/ for rendered MP4 objects.")
           account = os.environ.get("R2_ACCOUNT_ID", "")
           access = os.environ.get("R2_ACCESS_KEY_ID", "")
           secret = os.environ.get("R2_SECRET_ACCESS_KEY", "")
