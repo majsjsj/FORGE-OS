@@ -1,0 +1,60 @@
+name: FORGE One-shot Render Dispatch
+
+on:
+  push:
+    paths:
+      - ".forge-render-trigger"
+
+permissions:
+  contents: read
+  actions: write
+
+jobs:
+  dispatch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+          ref: main
+      - name: Dispatch the approved FORGE render workflow
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REPOSITORY: ${{ github.repository }}
+        run: |
+          python - <<'PY'
+          import json, os, requests
+          from pathlib import Path
+
+          config_path = Path(".forge-render-config.json")
+          config = json.loads(config_path.read_text(encoding="utf-8"))
+          required = ["drive_folder_url", "source_file_id", "output_filename", "edit_spec"]
+          missing = [key for key in required if key not in config]
+          if missing:
+              raise SystemExit("Render config is missing required fields: " + ", ".join(missing))
+          payload = {
+              "ref": "main",
+              "inputs": {
+                  "drive_folder_url": config["drive_folder_url"],
+                  "source_filename": config.get("source_filename", ""),
+                  "source_file_id": config["source_file_id"],
+                  "output_filename": config["output_filename"],
+                  "drive_output_folder_id": config.get("drive_output_folder_id", ""),
+                  "edit_spec_json": json.dumps(config["edit_spec"], ensure_ascii=False, separators=(",", ":"))
+              }
+          }
+          response = requests.post(
+              f"https://api.github.com/repos/{os.environ['REPOSITORY']}/actions/workflows/forge-drive-render.yml/dispatches",
+              headers={
+                  "Authorization": "Bearer " + os.environ["GH_TOKEN"],
+                  "Accept": "application/vnd.github+json",
+                  "X-GitHub-Api-Version": "2022-11-28"
+              },
+              json=payload,
+              timeout=45
+          )
+          if response.status_code != 204:
+              raise SystemExit(f"Workflow dispatch failed: HTTP {response.status_code}: {response.text[:1000]}")
+          print("FORGE render workflow dispatched successfully.")
+          PY
