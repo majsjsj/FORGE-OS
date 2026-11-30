@@ -81,7 +81,7 @@ jobs:
       - name: Install FFmpeg and renderer dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y ffmpeg
+          sudo apt-get install -y ffmpeg fonts-dejavu-core fonts-noto-core fonts-noto-color-emoji
           python -m pip install --upgrade pip
           python -m pip install "gdown==6.1.0" requests
           python -m pip install .
