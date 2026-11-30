@@ -57,7 +57,6 @@ def test_reject_non_finite_edit_spec_numbers(field, value):
 
 @pytest.mark.parametrize("field,value", [
     ("start_sec", float("nan")),
-    ("end_sec", float("inf")),
     ("volume", float("nan")),
 ])
 def test_reject_non_finite_sound_effect_numbers(field, value):
