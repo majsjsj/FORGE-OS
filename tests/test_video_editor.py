@@ -80,3 +80,39 @@ def test_reject_non_finite_caption_numbers(field, value):
         validate_edit_spec({
             "start_sec": 0, "end_sec": 10, "captions": [caption]
         }, 20)
+
+
+
+def test_ffmpeg_renders_one_real_clip_when_available(tmp_path):
+    import shutil
+    import subprocess
+
+    from forge_os.video import probe_video, render_single_clip
+
+    if not shutil.which("ffmpeg") or not shutil.which("ffprobe"):
+        pytest.skip("FFmpeg integration tools are not installed.")
+
+    source = tmp_path / "source.mp4"
+    generated = subprocess.run([
+        "ffmpeg", "-hide_banner", "-loglevel", "error", "-y",
+        "-f", "lavfi", "-i", "testsrc2=size=640x360:rate=30:duration=5",
+        "-f", "lavfi", "-i", "sine=frequency=440:duration=5",
+        "-shortest", "-c:v", "libx264", "-pix_fmt", "yuv420p",
+        "-c:a", "aac", str(source)
+    ], capture_output=True, text=True, timeout=90)
+    if generated.returncode:
+        pytest.skip("Installed FFmpeg does not provide the required test encoders.")
+
+    result = render_single_clip(
+        str(tmp_path), "source.mp4", "exports/clip.mp4",
+        {"start_sec": 1, "end_sec": 3, "aspect_ratio": "9:16",
+         "hook_text": "WAIT FOR IT", "fade_in_sec": 0, "fade_out_sec": 0},
+        approved=True,
+    )
+    final = probe_video(tmp_path / "exports" / "clip.mp4")
+    assert result["rendered"] is True
+    assert result["single_clip"] is True
+    assert final["width"] == 1080
+    assert final["height"] == 1920
+    assert 1.8 <= final["duration_seconds"] <= 2.2
+    assert final["audio"] is True
