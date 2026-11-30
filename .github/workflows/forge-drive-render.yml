@@ -83,7 +83,7 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y ffmpeg
           python -m pip install --upgrade pip
-          python -m pip install "gdown>=5.2,<6" requests
+          python -m pip install "gdown==6.1.0" requests
           python -m pip install .
 
       - name: Download source video from public Drive folder
@@ -100,20 +100,28 @@ jobs:
           name = os.environ["SOURCE_FILENAME"]
           root = Path("forge-drive-input").resolve()
           root.mkdir(parents=True, exist_ok=True)
-          downloaded = gdown.download_folder(
-              url=url, output=str(root), quiet=False,
-              use_cookies=False, remaining_ok=False
+          listing = gdown.download_folder(
+              url=url, output=str(root), quiet=True,
+              use_cookies=False, remaining_ok=False, skip_download=True
           )
-          if not downloaded:
-              raise SystemExit("No files were downloaded. Check that the folder is shared as Anyone with the link - Viewer.")
-          matches = []
-          for item in downloaded:
-              path = Path(item).resolve()
-              if path.is_relative_to(root) and path.is_file() and path.name == name:
-                  matches.append(path)
+          matches = [item for item in listing if Path(item.path).name == name]
           if len(matches) != 1:
               raise SystemExit(f"Expected exactly one file named {name!r}; found {len(matches)}.")
-          source = matches[0]
+          selected = matches[0]
+          relative = Path(selected.path)
+          if relative.is_absolute() or ".." in relative.parts:
+              raise SystemExit("Drive returned an unsafe relative path.")
+          destination = (root / relative).resolve()
+          if not destination.is_relative_to(root):
+              raise SystemExit("Resolved source path escaped the import directory.")
+          destination.parent.mkdir(parents=True, exist_ok=True)
+          downloaded = gdown.download(
+              id=selected.id, output=str(destination), quiet=False,
+              use_cookies=False, resume=True, retries=3
+          )
+          if not downloaded or not destination.is_file():
+              raise SystemExit("The selected Drive video could not be downloaded.")
+          source = destination
           allowed = {".mp4", ".mov", ".m4v", ".mkv", ".webm", ".avi"}
           if source.suffix.lower() not in allowed:
               raise SystemExit("Source file extension is not a supported video format.")
