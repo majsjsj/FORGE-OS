@@ -1,0 +1,252 @@
+name: FORGE Google Drive Video Render (No R2)
+
+on:
+  workflow_dispatch:
+    inputs:
+      drive_folder_url:
+        description: Public Google Drive folder URL containing the source video
+        required: true
+        type: string
+      source_filename:
+        description: Exact source video filename inside that folder
+        required: true
+        type: string
+      output_filename:
+        description: Name for the rendered MP4 in Google Drive
+        required: false
+        default: FORGE_FINAL.mp4
+        type: string
+      drive_output_folder_id:
+        description: Optional destination folder ID (defaults to the source folder)
+        required: false
+        type: string
+      edit_spec_json:
+        description: Claude-reviewed one-clip edit specification JSON
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: forge-drive-render-${{ github.run_id }}
+  cancel-in-progress: false
+
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - name: Validate inputs
+        env:
+          DRIVE_FOLDER_URL: ${{ inputs.drive_folder_url }}
+          SOURCE_FILENAME: ${{ inputs.source_filename }}
+          OUTPUT_FILENAME: ${{ inputs.output_filename }}
+          OUTPUT_FOLDER_ID: ${{ inputs.drive_output_folder_id }}
+          EDIT_SPEC_JSON: ${{ inputs.edit_spec_json }}
+        run: |
+          python - <<'PY'
+          import json, os, re
+          from urllib.parse import urlparse
+          u = urlparse(os.environ["DRIVE_FOLDER_URL"].strip())
+          if u.scheme != "https" or u.hostname not in {"drive.google.com", "www.drive.google.com"}:
+              raise SystemExit("Only an HTTPS Google Drive folder URL is accepted.")
+          if not re.fullmatch(r"/drive/(?:u/0/)?folders/[A-Za-z0-9_-]+/?", u.path) or u.query or u.fragment:
+              raise SystemExit("Provide a clean Google Drive folder URL.")
+          if not os.environ["SOURCE_FILENAME"].strip() or len(os.environ["SOURCE_FILENAME"]) > 240:
+              raise SystemExit("Enter the exact source filename.")
+          name = os.environ["OUTPUT_FILENAME"].strip()
+          if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._ -]{0,180}\.mp4", name, re.I):
+              raise SystemExit("Output filename must be a safe .mp4 filename.")
+          folder = os.environ["OUTPUT_FOLDER_ID"].strip()
+          if folder and not re.fullmatch(r"[A-Za-z0-9_-]{10,200}", folder):
+              raise SystemExit("Invalid Google Drive destination folder ID.")
+          raw = os.environ["EDIT_SPEC_JSON"]
+          if len(raw) > 60000:
+              raise SystemExit("Edit specification is too large.")
+          spec = json.loads(raw)
+          if not isinstance(spec, dict):
+              raise SystemExit("Edit specification must be a JSON object.")
+          PY
+
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+          ref: main
+
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: "3.11"
+
+      - name: Install FFmpeg and renderer dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg
+          python -m pip install --upgrade pip
+          python -m pip install "gdown==6.1.0" requests
+          python -m pip install .
+
+      - name: Download source video from public Drive folder
+        env:
+          DRIVE_FOLDER_URL: ${{ inputs.drive_folder_url }}
+          SOURCE_FILENAME: ${{ inputs.source_filename }}
+        run: |
+          python - <<'PY'
+          import os
+          from pathlib import Path
+          import gdown
+
+          url = os.environ["DRIVE_FOLDER_URL"].strip()
+          name = os.environ["SOURCE_FILENAME"]
+          root = Path("forge-drive-input").resolve()
+          root.mkdir(parents=True, exist_ok=True)
+          listing = gdown.download_folder(
+              url=url, output=str(root), quiet=True,
+              use_cookies=False, remaining_ok=False, skip_download=True
+          )
+          matches = [item for item in listing if Path(item.path).name == name]
+          if len(matches) != 1:
+              raise SystemExit(f"Expected exactly one file named {name!r}; found {len(matches)}.")
+          selected = matches[0]
+          relative = Path(selected.path)
+          if relative.is_absolute() or ".." in relative.parts:
+              raise SystemExit("Drive returned an unsafe relative path.")
+          destination = (root / relative).resolve()
+          if not destination.is_relative_to(root):
+              raise SystemExit("Resolved source path escaped the import directory.")
+          destination.parent.mkdir(parents=True, exist_ok=True)
+          downloaded = gdown.download(
+              id=selected.id, output=str(destination), quiet=False,
+              use_cookies=False, resume=True, retries=3
+          )
+          if not downloaded or not destination.is_file():
+              raise SystemExit("The selected Drive video could not be downloaded.")
+          source = destination
+          allowed = {".mp4", ".mov", ".m4v", ".mkv", ".webm", ".avi"}
+          if source.suffix.lower() not in allowed:
+              raise SystemExit("Source file extension is not a supported video format.")
+          size = source.stat().st_size
+          if size <= 0 or size > 4 * 1024 * 1024 * 1024:
+              raise SystemExit("Source video must be between 1 byte and 4 GiB.")
+          Path("forge-source-path.txt").write_text(str(source), encoding="utf-8")
+          print(f"Source ready: {source.name} ({size} bytes)")
+          PY
+
+      - name: Render and upload MP4 to Google Drive
+        env:
+          SOURCE_PATH_FILE: forge-source-path.txt
+          OUTPUT_FILENAME: ${{ inputs.output_filename }}
+          DRIVE_FOLDER_URL: ${{ inputs.drive_folder_url }}
+          OUTPUT_FOLDER_ID: ${{ inputs.drive_output_folder_id }}
+          EDIT_SPEC_JSON: ${{ inputs.edit_spec_json }}
+          DRIVE_BRIDGE_URL: ${{ secrets.GOOGLE_DRIVE_BRIDGE_URL }}
+          DRIVE_BRIDGE_TOKEN: ${{ secrets.GOOGLE_DRIVE_BRIDGE_TOKEN }}
+          GITHUB_RUN_ID: ${{ github.run_id }}
+        run: |
+          python - <<'PY'
+          import json, os, re
+          from pathlib import Path
+          from urllib.parse import urlparse
+          import requests
+          from forge_os.video import render_single_clip
+
+          bridge_url = os.environ.get("DRIVE_BRIDGE_URL", "").strip()
+          bridge_secret = os.environ.get("DRIVE_BRIDGE_TOKEN", "")
+          if not bridge_url.startswith("https://script.google.com/") or not bridge_secret:
+              raise SystemExit("Google Drive bridge is not configured. Add GOOGLE_DRIVE_BRIDGE_URL and GOOGLE_DRIVE_BRIDGE_TOKEN as GitHub Actions secrets.")
+
+          source = Path(Path(os.environ["SOURCE_PATH_FILE"]).read_text(encoding="utf-8").strip()).resolve()
+          if not source.is_file() or not source.is_relative_to(Path("forge-drive-input").resolve()):
+              raise SystemExit("Downloaded source path is missing or outside the import directory.")
+          output_name = os.environ["OUTPUT_FILENAME"].strip()
+          if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._ -]{0,180}\.mp4", output_name, re.I):
+              raise SystemExit("Invalid output filename.")
+          spec = json.loads(os.environ["EDIT_SPEC_JSON"])
+          work = Path("forge-render-work").resolve()
+          work.mkdir(parents=True, exist_ok=True)
+          import shutil
+          source_local = work / ("source" + source.suffix.lower())
+          shutil.copy2(source, source_local)
+          result = render_single_clip(str(work), source_local.name, "final.mp4", spec, approved=True)
+          output = work / "final.mp4"
+          if not output.is_file() or output.stat().st_size <= 0:
+              raise SystemExit("Renderer did not create a valid MP4.")
+          size = output.stat().st_size
+          if size > 4 * 1024 * 1024 * 1024:
+              raise SystemExit("Rendered output exceeds the 4 GiB upload limit.")
+
+          parsed = urlparse(os.environ["DRIVE_FOLDER_URL"])
+          match = re.fullmatch(r"/drive/(?:u/0/)?folders/([A-Za-z0-9_-]+)/?", parsed.path)
+          if not match:
+              raise SystemExit("Unable to extract the source Drive folder ID.")
+          folder_id = os.environ.get("OUTPUT_FOLDER_ID", "").strip() or match.group(1)
+
+          session = requests.Session()
+          bridge = session.post(bridge_url, json={"bridge_token": bridge_secret}, timeout=60)
+          bridge.raise_for_status()
+          bridge_data = bridge.json()
+          access_token = bridge_data.get("access_token")
+          if not isinstance(access_token, str) or len(access_token) < 100:
+              raise SystemExit("Google Drive bridge did not return a valid OAuth access token.")
+          print("::add-mask::" + access_token)
+          headers = {"Authorization": "Bearer " + access_token}
+          metadata = {"name": output_name, "mimeType": "video/mp4", "parents": [folder_id]}
+          init = session.post(
+              "https://www.googleapis.com/upload/drive/v3/files?uploadType=resumable&supportsAllDrives=true",
+              headers={**headers, "Content-Type": "application/json; charset=UTF-8",
+                       "X-Upload-Content-Type": "video/mp4", "X-Upload-Content-Length": str(size)},
+              json=metadata, timeout=60
+          )
+          init.raise_for_status()
+          upload_url = init.headers.get("Location")
+          if not upload_url:
+              raise SystemExit("Google Drive did not return a resumable upload URL.")
+          chunk_size = 8 * 1024 * 1024
+          response = None
+          with output.open("rb") as stream:
+              offset = 0
+              while offset < size:
+                  chunk = stream.read(chunk_size)
+                  end = offset + len(chunk) - 1
+                  response = session.put(
+                      upload_url, data=chunk,
+                      headers={**headers, "Content-Length": str(len(chunk)),
+                               "Content-Range": f"bytes {offset}-{end}/{size}"},
+                      timeout=300
+                  )
+                  if end + 1 < size:
+                      if response.status_code != 308:
+                          raise SystemExit(f"Drive resumable upload failed at byte {end}: HTTP {response.status_code} {response.text[:500]}")
+                  elif response.status_code not in (200, 201):
+                      raise SystemExit(f"Drive final upload failed: HTTP {response.status_code} {response.text[:500]}")
+                  offset = end + 1
+                  print(f"Uploaded {offset}/{size} bytes")
+          uploaded = response.json()
+          file_id = uploaded.get("id")
+          if not file_id:
+              raise SystemExit("Google Drive upload completed without a file ID.")
+          verify = session.get(
+              f"https://www.googleapis.com/drive/v3/files/{file_id}",
+              headers=headers, params={"fields": "id,name,size,mimeType,webViewLink"}, timeout=60
+          )
+          verify.raise_for_status()
+          info = verify.json()
+          if int(info.get("size", -1)) != size or info.get("mimeType") != "video/mp4":
+              raise SystemExit("Google Drive output verification failed.")
+          print(json.dumps({
+              "rendered": True, "single_clip": True,
+              "source_filename": source.name, "output_filename": info.get("name"),
+              "output_size_bytes": size, "drive_file_id": file_id,
+              "drive_url": info.get("webViewLink") or f"https://drive.google.com/file/d/{file_id}/view",
+              "duration_seconds": result.get("duration_seconds"),
+              "resolution": result.get("resolution")
+          }, ensure_ascii=False))
+          PY
+
+      - name: Keep a short-lived recovery artifact
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: forge-render-${{ github.run_id }}
+          path: forge-render-work/final.mp4
+          if-no-files-found: error
+          retention-days: 3

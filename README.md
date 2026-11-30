@@ -74,6 +74,10 @@ See [chat-operated studio architecture](docs/CHAT-OPERATED-STUDIO.md) for the fu
 
 The stdio MCP server exposes project inspection, safe file operations, planning/routing, studio scaffolding, model status/chat, screenshot comparison, image metadata, and Python pytest. Open this repository in an MCP-compatible host. The checked-in `.mcp.json` is configured for Claude Code.
 
+## Free Google Drive video rendering (no R2)
+
+A manual-only GitHub Actions workflow can download one selected video from a public Google Drive folder, render one continuous MP4 with FFmpeg, and upload the result to a writable Google Drive folder. It uses a small authenticated Google Apps Script token bridge; no Cloudflare R2 bucket or R2 credentials are required. See [Google Drive video render setup](docs/GOOGLE-DRIVE-VIDEO-RENDER.md). GitHub Actions quotas and Google Drive storage/API limits still apply.
+
 ## Honest capability boundaries
 
 This release is a functional foundation, not a fully autonomous software factory. Director routing does not yet execute independent agents. Studio templates are starters, not production apps. Vision currently performs pixel-level comparison, not semantic image understanding or automatic image-to-UI conversion. The repair loop needs an external trusted repair callback. The model gateway connects to an existing model; it does not train FORGE weights.
