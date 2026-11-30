@@ -21,7 +21,10 @@ test("remote MCP advertises Claude's video edit decision handoff tools", async (
   const tools = payload.result.tools;
   const read = tools.find(tool => tool.name === "forge_video_edit_spec_read");
   const save = tools.find(tool => tool.name === "forge_video_edit_spec_save");
+  const cloudRender = tools.find(tool => tool.name === "forge_video_render_cloud");
   assert.ok(read, "read tool should be advertised");
   assert.ok(save, "save tool should be advertised");
+  assert.ok(cloudRender, "cloud render tool should be advertised");
   assert.deepEqual(save.inputSchema.required, ["project_path", "branch", "edit_spec", "confirm"]);
+  assert.deepEqual(cloudRender.inputSchema.required, ["project_path", "branch", "source_key", "output_key", "confirm"]);
 });
