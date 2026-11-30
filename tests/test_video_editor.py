@@ -2,6 +2,7 @@ import pytest
 
 from forge_os.video import validate_edit_spec
 
+
 def test_valid_single_clip_spec():
     spec = validate_edit_spec({"start_sec": 10, "end_sec": 35, "aspect_ratio": "9:16",
         "hook_text": "WAIT FOR IT", "captions": [{"text": "Look!", "start_sec": 0, "end_sec": 2.4}]}, 100)

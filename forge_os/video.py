@@ -4,6 +4,7 @@ Claude makes the creative decision; this module validates and renders exactly on
 Requires ffmpeg/ffprobe on PATH. Optional speech recognition: pip install 'forge-os[video]'.
 """
 from __future__ import annotations
+
 import argparse
 import json
 import math
@@ -13,8 +14,10 @@ import tempfile
 from pathlib import Path
 from forge_os.core.safety import safe_path
 
+
 VIDEO_EXTENSIONS = {".mp4", ".mov", ".mkv", ".webm", ".m4v"}
 MAX_CLIP_SECONDS = 180
+
 
 def _binary(name: str) -> str:
     found = shutil.which(name)
