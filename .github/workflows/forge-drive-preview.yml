@@ -27,7 +27,7 @@ jobs:
           import gdown
           url = "https://drive.google.com/uc?id=1osd6GlHIB4s3Fmss9ma3x5U_gUF6NKNd"
           out = Path("input/source-video")
-          result = gdown.download(url=url, output=str(out), quiet=False, fuzzy=True, use_cookies=False, resume=True, retries=3)
+          result = gdown.download(url=url, output=str(out), quiet=False, use_cookies=False)
           if not result or not out.is_file() or out.stat().st_size <= 0:
               raise SystemExit("Google Drive download failed. Check that the file is shared with anyone who has the link.")
           if out.stat().st_size > 4 * 1024 * 1024 * 1024:
