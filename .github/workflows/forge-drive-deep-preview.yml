@@ -1,0 +1,76 @@
+name: FORGE Deep Preview for Director
+
+on:
+  push:
+    paths:
+      - ".forge-deep-preview-trigger"
+
+permissions:
+  contents: read
+
+jobs:
+  deep-preview:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - name: Install FFmpeg and preview dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg
+          python -m pip install "gdown==6.1.0" "faster-whisper>=1.0"
+
+      - name: Download source video from Google Drive
+        run: |
+          mkdir -p input preview
+          python - <<'PY'
+          from pathlib import Path
+          import gdown
+          url = "https://drive.google.com/uc?id=1osd6GlHIB4s3Fmss9ma3x5U_gUF6NKNd"
+          out = Path("input/source-video")
+          result = gdown.download(url=url, output=str(out), quiet=False, use_cookies=False)
+          if not result or not out.is_file() or out.stat().st_size <= 0:
+              raise SystemExit("Google Drive download failed. Check link sharing.")
+          if out.stat().st_size > 4 * 1024 * 1024 * 1024:
+              raise SystemExit("Source video exceeds the 4 GiB limit.")
+          print(f"Downloaded {out.stat().st_size} bytes")
+          PY
+
+      - name: Extract dense candidate frames and audio
+        run: |
+          set -euo pipefail
+          ffmpeg -hide_banner -loglevel error -ss 525 -i input/source-video -t 140 -vf "fps=1,scale=640:-2" -q:v 3 preview/frame-%03d.jpg
+          ffmpeg -hide_banner -loglevel error -ss 525 -i input/source-video -t 140 -vn -ac 1 -ar 16000 -c:a pcm_s16le preview/candidate.wav
+          echo "Frame count: $(find preview -name 'frame-*.jpg' | wc -l)"
+          echo "Audio size: $(du -h preview/candidate.wav | cut -f1)"
+
+      - name: Transcribe speech with word-level timestamps
+        run: |
+          python - <<'PY'
+          import json
+          from faster_whisper import WhisperModel
+          model = WhisperModel("small", device="cpu", compute_type="int8", cpu_threads=4)
+          segments, info = model.transcribe("preview/candidate.wav", beam_size=3, vad_filter=True, word_timestamps=True)
+          rows = []
+          srt = []
+          index = 1
+          for segment in segments:
+              words = []
+              for word in (segment.words or []):
+                  item = {"start": round(word.start, 3), "end": round(word.end, 3), "text": word.word}
+                  words.append(item)
+                  srt.extend([str(index), f"00:{int(word.start//60):02}:{word.start%60:06.3f}".replace(".", ",") + " --> " + f"00:{int(word.end//60):02}:{word.end%60:06.3f}".replace(".", ","), word.word.strip(), ""])
+                  index += 1
+              rows.append({"start": round(segment.start, 3), "end": round(segment.end, 3), "text": segment.text.strip(), "words": words})
+          report = {"language": info.language, "language_probability": round(info.language_probability, 4), "segments": rows}
+          open("preview/transcript.json", "w", encoding="utf-8").write(json.dumps(report, ensure_ascii=False, indent=2))
+          open("preview/word-timing-source.srt", "w", encoding="utf-8").write("\n".join(srt))
+          print(json.dumps({"language": report["language"], "segments": len(rows), "words": index-1}, ensure_ascii=False))
+          PY
+
+      - name: Upload dense director preview
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: forge-deep-preview
+          path: preview/
+          if-no-files-found: error
+          retention-days: 3
