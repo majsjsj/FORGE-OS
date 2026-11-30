@@ -157,7 +157,6 @@ jobs:
           work = Path("forge-render-work").resolve()
           work.mkdir(parents=True, exist_ok=True)
           import shutil
-          shutil.copy2(source, work / "source" + Path(source.suffix)) if False else None
           source_local = work / ("source" + source.suffix.lower())
           shutil.copy2(source, source_local)
           result = render_single_clip(str(work), source_local.name, "final.mp4", spec, approved=True)
