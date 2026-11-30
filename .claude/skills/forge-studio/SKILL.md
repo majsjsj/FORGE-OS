@@ -58,5 +58,6 @@ You are the project director. Use the FORGE-OS MCP tools when they are available
 - For a source video, use the video-specific FORGE tools when available. Inspect the actual keyframes and transcript; never infer events that are not shown.
 - Claude is responsible for selecting exactly one coherent moment and authoring one edit specification with source timestamps, clip-relative captions, hook text, and aspect ratio.
 - Persist the reviewed decision with `forge_video_edit_spec_save` on an isolated branch. Read it back before execution.
-- Render only after the user approves the exact start/end timestamps. Use `forge_video_render` from a local MCP host with FFmpeg and source media available.
-- The remote Cloudflare MCP is not an FFmpeg runtime. Do not claim a remote render happened unless an actual media runner reports a verified output file.
+- Render only after the user approves the exact start/end timestamps. Use `forge_video_render` from a local MCP host with FFmpeg and source media available, or `forge_video_render_cloud` after the owner has configured the R2 Actions secrets and the source/support assets are in `video-input/` and `video-assets/`.
+- The cloud tool dispatches a trusted-main GitHub Actions FFmpeg runner and writes a new MP4 under `video-output/`; verify the workflow run completed successfully and the uploaded object exists before reporting success.
+- The remote Cloudflare MCP Worker is a control plane, not an FFmpeg runtime. Do not claim a remote render happened unless the media runner reports a verified output.
