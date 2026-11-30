@@ -115,7 +115,7 @@ jobs:
               destination = root / "source.mp4"
               downloaded = gdown.download(
                   id=file_id, output=str(destination), quiet=False,
-                  use_cookies=False, resume=True, retries=3
+                  use_cookies=False, resume=True
               )
               if not downloaded or not destination.is_file():
                   raise SystemExit("The selected Google Drive source file could not be downloaded.")
@@ -137,7 +137,7 @@ jobs:
               destination.parent.mkdir(parents=True, exist_ok=True)
               downloaded = gdown.download(
                   id=selected.id, output=str(destination), quiet=False,
-                  use_cookies=False, resume=True, retries=3
+                  use_cookies=False, resume=True
               )
               if not downloaded or not destination.is_file():
                   raise SystemExit("The selected Drive video could not be downloaded.")
