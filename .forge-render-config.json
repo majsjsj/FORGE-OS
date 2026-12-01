@@ -1,608 +1,599 @@
 {
   "drive_folder_url": "https://drive.google.com/drive/folders/1uAGNbHZgvJtLph7niXg0LnjMKj_cTABp",
   "source_file_id": "1osd6GlHIB4s3Fmss9ma3x5U_gUF6NKNd",
-  "output_filename": "GTA_Myth_Test_Short_63s.mp4",
+  "output_filename": "GTA6_Push_Car_English.mp4",
   "drive_output_folder_id": "1uAGNbHZgvJtLph7niXg0LnjMKj_cTABp",
   "edit_spec": {
-    "start_sec": 554.8,
-    "end_sec": 617.3,
+    "start_sec": 617.85,
+    "end_sec": 642.65,
     "aspect_ratio": "9:16",
-    "hook_text": "النمر مش هيأكلني؟!",
+    "hook_text": "CAN YOU PUSH A CAR IN GTA 6?",
     "captions": [
       {
-        "text": "النمر",
-        "start_sec": 0.15,
-        "end_sec": 0.33
+        "text": "Okay,",
+        "start_sec": 0,
+        "end_sec": 0.38,
+        "color": "white"
       },
       {
-        "text": "مش",
-        "start_sec": 0.57,
-        "end_sec": 0.81
+        "text": "so",
+        "start_sec": 0.44,
+        "end_sec": 0.56,
+        "color": "white"
       },
       {
-        "text": "هيأكلني؟",
-        "start_sec": 0.81,
-        "end_sec": 1.15,
+        "text": "this",
+        "start_sec": 0.56,
+        "end_sec": 0.74,
+        "color": "white"
+      },
+      {
+        "text": "man",
+        "start_sec": 0.74,
+        "end_sec": 0.92,
+        "color": "white"
+      },
+      {
+        "text": "says",
+        "start_sec": 0.92,
+        "end_sec": 1.16,
+        "color": "white"
+      },
+      {
+        "text": "that",
+        "start_sec": 1.16,
+        "end_sec": 1.42,
+        "color": "white"
+      },
+      {
+        "text": "if",
+        "start_sec": 1.42,
+        "end_sec": 1.62,
+        "color": "white"
+      },
+      {
+        "text": "your",
+        "start_sec": 1.62,
+        "end_sec": 1.76,
+        "color": "white"
+      },
+      {
+        "text": "car",
+        "start_sec": 1.76,
+        "end_sec": 2,
+        "color": "cyan",
+        "pop": true
+      },
+      {
+        "text": "ever",
+        "start_sec": 2,
+        "end_sec": 2.18,
+        "color": "white"
+      },
+      {
+        "text": "like",
+        "start_sec": 2.18,
+        "end_sec": 2.34,
+        "color": "white"
+      },
+      {
+        "text": "runs",
+        "start_sec": 2.34,
+        "end_sec": 2.52,
+        "color": "white"
+      },
+      {
+        "text": "out",
+        "start_sec": 2.52,
+        "end_sec": 2.68,
+        "color": "white"
+      },
+      {
+        "text": "of",
+        "start_sec": 2.68,
+        "end_sec": 2.76,
+        "color": "white"
+      },
+      {
+        "text": "gas",
+        "start_sec": 2.76,
+        "end_sec": 3.04,
+        "color": "cyan"
+      },
+      {
+        "text": "or",
+        "start_sec": 3.04,
+        "end_sec": 3.34,
+        "color": "white"
+      },
+      {
+        "text": "just",
+        "start_sec": 3.34,
+        "end_sec": 3.54,
+        "color": "white"
+      },
+      {
+        "text": "won't",
+        "start_sec": 3.54,
+        "end_sec": 3.88,
+        "color": "white"
+      },
+      {
+        "text": "move",
+        "start_sec": 3.88,
+        "end_sec": 4.16,
+        "color": "cyan"
+      },
+      {
+        "text": "you",
+        "start_sec": 4.16,
+        "end_sec": 4.5,
+        "color": "white"
+      },
+      {
+        "text": "can",
+        "start_sec": 4.5,
+        "end_sec": 4.66,
+        "color": "white"
+      },
+      {
+        "text": "literally",
+        "start_sec": 4.66,
+        "end_sec": 4.86,
+        "color": "white",
+        "pop": true
+      },
+      {
+        "text": "push",
+        "start_sec": 4.86,
+        "end_sec": 5.3,
+        "color": "yellow",
+        "pop": true,
+        "emoji": "💪"
+      },
+      {
+        "text": "your",
+        "start_sec": 5.3,
+        "end_sec": 5.64,
+        "color": "white"
+      },
+      {
+        "text": "car",
+        "start_sec": 5.64,
+        "end_sec": 5.92,
+        "color": "cyan",
+        "pop": true
+      },
+      {
+        "text": "So",
+        "start_sec": 5.92,
+        "end_sec": 6.44,
+        "color": "white"
+      },
+      {
+        "text": "what",
+        "start_sec": 6.44,
+        "end_sec": 6.76,
+        "color": "white"
+      },
+      {
+        "text": "Jason",
+        "start_sec": 6.76,
+        "end_sec": 7.12,
+        "color": "white"
+      },
+      {
+        "text": "as",
+        "start_sec": 7.12,
+        "end_sec": 7.6,
+        "color": "white"
+      },
+      {
+        "text": "you",
+        "start_sec": 7.6,
+        "end_sec": 7.7,
+        "color": "white"
+      },
+      {
+        "text": "can",
+        "start_sec": 7.7,
+        "end_sec": 8.02,
+        "color": "white"
+      },
+      {
+        "text": "see",
+        "start_sec": 8.02,
+        "end_sec": 8.26,
+        "color": "white"
+      },
+      {
+        "text": "we've",
+        "start_sec": 8.26,
+        "end_sec": 8.5,
+        "color": "white"
+      },
+      {
+        "text": "been",
+        "start_sec": 8.5,
+        "end_sec": 8.58,
+        "color": "white"
+      },
+      {
+        "text": "working",
+        "start_sec": 8.58,
+        "end_sec": 8.8,
+        "color": "yellow",
+        "pop": true,
         "emoji": "😳"
       },
       {
-        "text": "يا",
-        "start_sec": 1.15,
-        "end_sec": 1.49
+        "text": "out.",
+        "start_sec": 8.8,
+        "end_sec": 9.04,
+        "color": "white"
       },
       {
-        "text": "صاحبي",
-        "start_sec": 1.49,
-        "end_sec": 1.73,
-        "emoji": "😊"
+        "text": "All",
+        "start_sec": 9.18,
+        "end_sec": 9.2,
+        "color": "white"
       },
       {
-        "text": "إنت",
-        "start_sec": 1.85,
-        "end_sec": 2.15
+        "text": "right.",
+        "start_sec": 9.2,
+        "end_sec": 9.28,
+        "color": "white"
       },
       {
-        "text": "مش",
-        "start_sec": 2.15,
-        "end_sec": 2.23
+        "text": "We",
+        "start_sec": 9.3,
+        "end_sec": 9.38,
+        "color": "white"
       },
       {
-        "text": "هتاكلني؟",
-        "start_sec": 2.23,
-        "end_sec": 2.61
+        "text": "got",
+        "start_sec": 9.38,
+        "end_sec": 9.5,
+        "color": "white"
       },
       {
-        "text": "صح؟",
-        "start_sec": 2.63,
-        "end_sec": 2.85
+        "text": "the",
+        "start_sec": 9.5,
+        "end_sec": 9.66,
+        "color": "white"
       },
       {
-        "text": "أوه!",
-        "start_sec": 3.89,
-        "end_sec": 4.21
+        "text": "muscle.",
+        "start_sec": 9.66,
+        "end_sec": 9.96,
+        "color": "cyan"
       },
       {
-        "text": "أوه!",
-        "start_sec": 4.85,
-        "end_sec": 5.25
+        "text": "Let's",
+        "start_sec": 10.34,
+        "end_sec": 10.74,
+        "color": "white"
       },
       {
-        "text": "ياعم",
-        "start_sec": 5.73,
-        "end_sec": 6.13,
+        "text": "see",
+        "start_sec": 10.74,
+        "end_sec": 10.8,
+        "color": "white"
+      },
+      {
+        "text": "if",
+        "start_sec": 10.8,
+        "end_sec": 10.86,
+        "color": "white"
+      },
+      {
+        "text": "we",
+        "start_sec": 10.86,
+        "end_sec": 10.92,
+        "color": "white"
+      },
+      {
+        "text": "can",
+        "start_sec": 10.92,
+        "end_sec": 10.98,
+        "color": "white"
+      },
+      {
+        "text": "push",
+        "start_sec": 10.98,
+        "end_sec": 11.18,
+        "color": "yellow",
+        "pop": true,
+        "emoji": "💪"
+      },
+      {
+        "text": "it",
+        "start_sec": 11.18,
+        "end_sec": 11.38,
+        "color": "white"
+      },
+      {
+        "text": "Here",
+        "start_sec": 11.38,
+        "end_sec": 11.56,
+        "color": "white"
+      },
+      {
+        "text": "we",
+        "start_sec": 11.56,
+        "end_sec": 11.62,
+        "color": "white"
+      },
+      {
+        "text": "go",
+        "start_sec": 11.62,
+        "end_sec": 11.78,
+        "color": "white"
+      },
+      {
+        "text": "three",
+        "start_sec": 11.78,
+        "end_sec": 12.04,
+        "color": "yellow",
+        "pop": true
+      },
+      {
+        "text": "two",
+        "start_sec": 12.04,
+        "end_sec": 12.54,
+        "color": "yellow",
+        "pop": true
+      },
+      {
+        "text": "one,",
+        "start_sec": 12.54,
+        "end_sec": 12.96,
+        "color": "yellow",
+        "pop": true
+      },
+      {
+        "text": "huh?",
+        "start_sec": 12.98,
+        "end_sec": 13.72,
+        "color": "yellow",
+        "pop": true,
         "emoji": "😳"
       },
       {
-        "text": "ابعد",
-        "start_sec": 6.13,
-        "end_sec": 6.49
+        "text": "How",
+        "start_sec": 14.18,
+        "end_sec": 14.58,
+        "color": "white"
       },
       {
-        "text": "عني!",
-        "start_sec": 6.49,
-        "end_sec": 7.41
+        "text": "do",
+        "start_sec": 14.58,
+        "end_sec": 14.66,
+        "color": "white"
       },
       {
-        "text": "يا",
-        "start_sec": 7.97,
-        "end_sec": 8.37
+        "text": "you",
+        "start_sec": 14.66,
+        "end_sec": 14.7,
+        "color": "white"
       },
       {
-        "text": "نهار",
-        "start_sec": 8.37,
-        "end_sec": 8.49
+        "text": "oh,",
+        "start_sec": 14.7,
+        "end_sec": 14.96,
+        "color": "white"
       },
       {
-        "text": "أبيض!",
-        "start_sec": 8.49,
-        "end_sec": 8.65
+        "text": "it's",
+        "start_sec": 14.96,
+        "end_sec": 15.24,
+        "color": "white"
       },
       {
-        "text": "يلا",
-        "start_sec": 8.73,
-        "end_sec": 9.05
+        "text": "working?",
+        "start_sec": 15.24,
+        "end_sec": 15.46,
+        "color": "yellow",
+        "pop": true,
+        "emoji": "😳"
       },
       {
-        "text": "نجري",
-        "start_sec": 9.05,
-        "end_sec": 9.17
+        "text": "Oh",
+        "start_sec": 15.82,
+        "end_sec": 15.98,
+        "color": "white"
       },
       {
-        "text": "تمام",
-        "start_sec": 9.35,
-        "end_sec": 9.63
+        "text": "my",
+        "start_sec": 15.98,
+        "end_sec": 16.1,
+        "color": "white"
       },
       {
-        "text": "هات",
-        "start_sec": 9.69,
-        "end_sec": 9.97
+        "text": "gosh.",
+        "start_sec": 16.1,
+        "end_sec": 16.24,
+        "color": "yellow",
+        "pop": true,
+        "emoji": "🔥"
       },
       {
-        "text": "السلاح",
-        "start_sec": 9.97,
-        "end_sec": 10.27
+        "text": "Wait",
+        "start_sec": 16.34,
+        "end_sec": 16.58,
+        "color": "white"
       },
       {
-        "text": "آسف",
-        "start_sec": 10.33,
-        "end_sec": 10.57
+        "text": "shove.",
+        "start_sec": 16.58,
+        "end_sec": 16.88,
+        "color": "yellow",
+        "pop": true
       },
       {
-        "text": "يا نمر",
-        "start_sec": 10.57,
-        "end_sec": 10.89
+        "text": "Oh",
+        "start_sec": 17.1,
+        "end_sec": 17.26,
+        "color": "white"
       },
       {
-        "text": "أنا آسف",
-        "start_sec": 11.05,
-        "end_sec": 11.51
+        "text": "my",
+        "start_sec": 17.26,
+        "end_sec": 17.36,
+        "color": "white"
       },
       {
-        "text": "آسف",
-        "start_sec": 12.09,
-        "end_sec": 12.95
+        "text": "gosh.",
+        "start_sec": 17.36,
+        "end_sec": 17.54,
+        "color": "yellow",
+        "pop": true,
+        "emoji": "🔥"
       },
       {
-        "text": "ابعد",
-        "start_sec": 13.75,
-        "end_sec": 14.15
+        "text": "We're",
+        "start_sec": 17.6,
+        "end_sec": 17.76,
+        "color": "white"
       },
       {
-        "text": "من",
-        "start_sec": 14.15,
-        "end_sec": 14.35
+        "text": "actually",
+        "start_sec": 17.76,
+        "end_sec": 18.08,
+        "color": "yellow",
+        "pop": true
       },
       {
-        "text": "هنا!",
-        "start_sec": 14.35,
-        "end_sec": 14.63
+        "text": "pushing",
+        "start_sec": 18.08,
+        "end_sec": 18.38,
+        "color": "yellow",
+        "pop": true
       },
       {
-        "text": "أوه!",
-        "start_sec": 15.55,
-        "end_sec": 15.95
+        "text": "the",
+        "start_sec": 18.38,
+        "end_sec": 18.56,
+        "color": "white"
       },
       {
-        "text": "يا نهار!",
-        "start_sec": 15.95,
-        "end_sec": 16.43
+        "text": "car",
+        "start_sec": 18.56,
+        "end_sec": 18.78,
+        "color": "cyan",
+        "pop": true
       },
       {
-        "text": "خلاص",
-        "start_sec": 16.63,
-        "end_sec": 16.93
+        "text": "Okay,",
+        "start_sec": 20.06,
+        "end_sec": 20.46,
+        "color": "white"
       },
       {
-        "text": "الأسطورة",
-        "start_sec": 17.05,
-        "end_sec": 17.57
+        "text": "this",
+        "start_sec": 20.46,
+        "end_sec": 20.8,
+        "color": "white"
       },
       {
-        "text": "فشلت!",
-        "start_sec": 17.57,
-        "end_sec": 17.99,
+        "text": "is",
+        "start_sec": 20.8,
+        "end_sec": 20.92,
+        "color": "white"
+      },
+      {
+        "text": "so",
+        "start_sec": 20.92,
+        "end_sec": 21.1,
+        "color": "white"
+      },
+      {
+        "text": "fake",
+        "start_sec": 21.1,
+        "end_sec": 21.34,
+        "color": "red",
+        "pop": true,
         "emoji": "😂"
       },
       {
-        "text": "النمر",
-        "start_sec": 17.99,
-        "end_sec": 18.15
+        "text": "wait",
+        "start_sec": 21.34,
+        "end_sec": 21.86,
+        "color": "white"
       },
       {
-        "text": "فعلًا",
-        "start_sec": 18.15,
-        "end_sec": 18.37
+        "text": "There's",
+        "start_sec": 21.86,
+        "end_sec": 22.64,
+        "color": "white"
       },
       {
-        "text": "هيأكلك",
-        "start_sec": 18.37,
-        "end_sec": 18.73
+        "text": "no",
+        "start_sec": 22.64,
+        "end_sec": 22.76,
+        "color": "red",
+        "pop": true
       },
       {
-        "text": "أيوه",
-        "start_sec": 21.85,
-        "end_sec": 22.25
+        "text": "way",
+        "start_sec": 22.76,
+        "end_sec": 22.88,
+        "color": "red",
+        "pop": true
       },
       {
-        "text": "تمساح",
-        "start_sec": 22.29,
-        "end_sec": 22.55
+        "text": "Jason",
+        "start_sec": 22.88,
+        "end_sec": 23.3,
+        "color": "white"
       },
       {
-        "text": "هنا!",
-        "start_sec": 22.55,
-        "end_sec": 23.05
+        "text": "just",
+        "start_sec": 23.3,
+        "end_sec": 23.52,
+        "color": "white"
       },
       {
-        "text": "هقرب",
-        "start_sec": 23.05,
-        "end_sec": 23.47
+        "text": "push",
+        "start_sec": 23.52,
+        "end_sec": 23.76,
+        "color": "yellow",
+        "pop": true,
+        "emoji": "💪"
       },
       {
-        "text": "بالعربية",
-        "start_sec": 23.47,
-        "end_sec": 23.63
+        "text": "the",
+        "start_sec": 23.76,
+        "end_sec": 23.9,
+        "color": "white"
       },
       {
-        "text": "هنا",
-        "start_sec": 23.63,
-        "end_sec": 23.97
+        "text": "car",
+        "start_sec": 23.9,
+        "end_sec": 24.08,
+        "color": "cyan",
+        "pop": true
       },
       {
-        "text": "طيب",
-        "start_sec": 24.01,
-        "end_sec": 24.21
+        "text": "that",
+        "start_sec": 24.08,
+        "end_sec": 24.32,
+        "color": "white"
       },
       {
-        "text": "خلينا",
-        "start_sec": 24.23,
-        "end_sec": 24.59
-      },
-      {
-        "text": "نشوف",
-        "start_sec": 24.59,
-        "end_sec": 24.81
-      },
-      {
-        "text": "هل",
-        "start_sec": 24.81,
-        "end_sec": 25.15
-      },
-      {
-        "text": "هيعض",
-        "start_sec": 25.15,
-        "end_sec": 25.57
-      },
-      {
-        "text": "كاوتش",
-        "start_sec": 25.57,
-        "end_sec": 25.89
-      },
-      {
-        "text": "العربية؟",
-        "start_sec": 25.89,
-        "end_sec": 26.19
-      },
-      {
-        "text": "بص",
-        "start_sec": 26.31,
-        "end_sec": 26.43
-      },
-      {
-        "text": "هدوس",
-        "start_sec": 26.51,
-        "end_sec": 26.71
-      },
-      {
-        "text": "الكلاكس!",
-        "start_sec": 26.71,
-        "end_sec": 27.21,
-        "emoji": "😒"
-      },
-      {
-        "text": "يمكن",
-        "start_sec": 27.21,
-        "end_sec": 27.37
-      },
-      {
-        "text": "ده",
-        "start_sec": 27.37,
-        "end_sec": 27.69
-      },
-      {
-        "text": "ينفع",
-        "start_sec": 27.69,
-        "end_sec": 28.25
-      },
-      {
-        "text": "ممكن",
-        "start_sec": 29.51,
-        "end_sec": 29.91
-      },
-      {
-        "text": "نقدر",
-        "start_sec": 29.91,
-        "end_sec": 30.19
-      },
-      {
-        "text": "نسبح",
-        "start_sec": 30.19,
-        "end_sec": 30.75
-      },
-      {
-        "text": "ونبعد",
-        "start_sec": 30.75,
-        "end_sec": 31.41
-      },
-      {
-        "text": "بعيد!",
-        "start_sec": 31.41,
-        "end_sec": 31.87
-      },
-      {
-        "text": "خلاص",
-        "start_sec": 32.51,
-        "end_sec": 32.87
-      },
-      {
-        "text": "الأسطورة",
-        "start_sec": 32.93,
-        "end_sec": 33.09
-      },
-      {
-        "text": "فشلت!",
-        "start_sec": 33.09,
-        "end_sec": 33.63,
-        "emoji": "😂"
-      },
-      {
-        "text": "التماسيح",
-        "start_sec": 33.71,
-        "end_sec": 34.07
-      },
-      {
-        "text": "مش",
-        "start_sec": 34.07,
-        "end_sec": 34.41
-      },
-      {
-        "text": "بتعض",
-        "start_sec": 34.41,
-        "end_sec": 34.83
-      },
-      {
-        "text": "كاوتش",
-        "start_sec": 34.83,
-        "end_sec": 34.99
-      },
-      {
-        "text": "العربية.",
-        "start_sec": 34.99,
-        "end_sec": 35.51
-      },
-      {
-        "text": "طيب",
-        "start_sec": 35.75,
-        "end_sec": 35.97
-      },
-      {
-        "text": "عندنا",
-        "start_sec": 36.03,
-        "end_sec": 36.11
-      },
-      {
-        "text": "اختبار",
-        "start_sec": 36.11,
-        "end_sec": 36.27
-      },
-      {
-        "text": "تاني",
-        "start_sec": 36.27,
-        "end_sec": 36.47
-      },
-      {
-        "text": "عن",
-        "start_sec": 36.47,
-        "end_sec": 36.93
-      },
-      {
-        "text": "التماسيح",
-        "start_sec": 36.93,
-        "end_sec": 37.27
-      },
-      {
-        "text": "بيقولوا",
-        "start_sec": 37.27,
-        "end_sec": 37.53
-      },
-      {
-        "text": "إنك",
-        "start_sec": 37.53,
-        "end_sec": 38.01
-      },
-      {
-        "text": "ممكن",
-        "start_sec": 38.01,
-        "end_sec": 38.51
-      },
-      {
-        "text": "تركب",
-        "start_sec": 38.51,
-        "end_sec": 38.99
-      },
-      {
-        "text": "التمساح",
-        "start_sec": 38.99,
-        "end_sec": 39.79,
-        "emoji": "😳"
-      },
-      {
-        "text": "ومش",
-        "start_sec": 39.79,
-        "end_sec": 40.17
-      },
-      {
-        "text": "عارف",
-        "start_sec": 40.17,
-        "end_sec": 40.59
-      },
-      {
-        "text": "إذا",
-        "start_sec": 40.59,
-        "end_sec": 40.83
-      },
-      {
-        "text": "كان",
-        "start_sec": 40.83,
-        "end_sec": 40.97
-      },
-      {
-        "text": "الكلام",
-        "start_sec": 40.97,
-        "end_sec": 41.17
-      },
-      {
-        "text": "ده",
-        "start_sec": 41.17,
-        "end_sec": 41.45
-      },
-      {
-        "text": "صحيح؟",
-        "start_sec": 41.45,
-        "end_sec": 41.81
-      },
-      {
-        "text": "وبالمناسبة",
-        "start_sec": 41.83,
-        "end_sec": 42.09
-      },
-      {
-        "text": "مش",
-        "start_sec": 42.09,
-        "end_sec": 42.25
-      },
-      {
-        "text": "عارف",
-        "start_sec": 42.25,
-        "end_sec": 42.45
-      },
-      {
-        "text": "ده",
-        "start_sec": 42.45,
-        "end_sec": 42.75
-      },
-      {
-        "text": "قاطور",
-        "start_sec": 42.75,
-        "end_sec": 42.97
-      },
-      {
-        "text": "ولا تمساح؟",
-        "start_sec": 42.97,
-        "end_sec": 43.17
-      },
-      {
-        "text": "مش عارف",
-        "start_sec": 43.17,
-        "end_sec": 43.55
-      },
-      {
-        "text": "بس",
-        "start_sec": 43.71,
-        "end_sec": 44.19
-      },
-      {
-        "text": "لقيت",
-        "start_sec": 44.19,
-        "end_sec": 44.71
-      },
-      {
-        "text": "واحد",
-        "start_sec": 44.71,
-        "end_sec": 44.89
-      },
-      {
-        "text": "هنا",
-        "start_sec": 44.89,
-        "end_sec": 45.33
-      },
-      {
-        "text": "يا صاحبي",
-        "start_sec": 45.43,
-        "end_sec": 45.77
-      },
-      {
-        "text": "يا صاحبي",
-        "start_sec": 45.89,
-        "end_sec": 46.29
-      },
-      {
-        "text": "أقدر",
-        "start_sec": 46.31,
-        "end_sec": 46.59
-      },
-      {
-        "text": "أركبك؟",
-        "start_sec": 46.59,
-        "end_sec": 46.99
-      },
-      {
-        "text": "مش عارف",
-        "start_sec": 47.37,
-        "end_sec": 47.67
-      },
-      {
-        "text": "أعملها",
-        "start_sec": 47.79,
-        "end_sec": 48.17
-      },
-      {
-        "text": "إزاي؟",
-        "start_sec": 48.17,
-        "end_sec": 48.43
-      },
-      {
-        "text": "يمكن",
-        "start_sec": 48.43,
-        "end_sec": 48.67
-      },
-      {
-        "text": "أجي",
-        "start_sec": 48.67,
-        "end_sec": 49.17
-      },
-      {
-        "text": "من وراك؟",
-        "start_sec": 49.17,
-        "end_sec": 49.55,
-        "emoji": "😒"
-      },
-      {
-        "text": "خلاص",
-        "start_sec": 58.39,
-        "end_sec": 58.75
-      },
-      {
-        "text": "فكك",
-        "start_sec": 58.75,
-        "end_sec": 59.31
-      },
-      {
-        "text": "أيوه",
-        "start_sec": 59.39,
-        "end_sec": 59.55
-      },
-      {
-        "text": "مش",
-        "start_sec": 59.55,
-        "end_sec": 59.83
-      },
-      {
-        "text": "هتقدر",
-        "start_sec": 59.83,
-        "end_sec": 60.01
-      },
-      {
-        "text": "تركب",
-        "start_sec": 60.01,
-        "end_sec": 60.35
-      },
-      {
-        "text": "التمساح",
-        "start_sec": 60.35,
-        "end_sec": 60.83
-      },
-      {
-        "text": "يا صاحبي",
-        "start_sec": 60.83,
-        "end_sec": 61.33
+        "text": "far.",
+        "start_sec": 24.32,
+        "end_sec": 24.7,
+        "color": "red",
+        "pop": true,
+        "emoji": "😱"
       }
     ],
     "music_relative_path": null,
-    "music_volume": 0.08,
+    "music_volume": 0,
     "sound_effects": [],
-    "fade_in_sec": 0.08,
-    "fade_out_sec": 0.35,
-    "output_name": "GTA_Myth_Test_Short"
+    "fade_in_sec": 0.06,
+    "fade_out_sec": 0.22,
+    "output_name": "GTA6_Push_Car_English"
   }
 }
