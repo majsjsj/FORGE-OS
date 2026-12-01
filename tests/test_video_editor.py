@@ -20,6 +20,27 @@ def test_reject_invalid_edit_specs(spec, duration):
     with pytest.raises(ValueError): validate_edit_spec(spec, duration)
 
 
+def test_caption_color_highlight_and_pop_are_validated():
+    spec = validate_edit_spec({
+        "start_sec": 0, "end_sec": 5,
+        "captions": [{"text": "PUSH", "start_sec": 1, "end_sec": 1.5,
+                      "color": "yellow", "pop": True, "emoji": "💪"}]
+    }, 10)
+    caption = spec["captions"][0]
+    assert caption["color"] == "0xFFD54A"
+    assert caption["pop"] is True
+    assert caption["emoji"] == "💪"
+
+
+def test_caption_rejects_unknown_color():
+    with pytest.raises(ValueError, match="Caption color"):
+        validate_edit_spec({
+            "start_sec": 0, "end_sec": 5,
+            "captions": [{"text": "PUSH", "start_sec": 1, "end_sec": 1.5,
+                          "color": "purple"}]
+        }, 10)
+
+
 def test_sound_effects_and_fades_are_validated():
     spec = validate_edit_spec({
         "start_sec": 0, "end_sec": 20,
