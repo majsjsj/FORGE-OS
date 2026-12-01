@@ -247,15 +247,15 @@ def render_single_clip(root: str, source_relative_path: str, output_relative_pat
                 "Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text",
             ]
             color_map = {
-                "white": "&H00FFFFFF", "yellow": "&H004AD5FF",
-                "cyan": "&H00FFE649", "red": "&H006C5DFF",
-                "green": "&H00A8E56C",
+                "white": "&H00FFFFFF&", "yellow": "&H004AD5FF&",
+                "cyan": "&H00FFE649&", "red": "&H006C5DFF&",
+                "green": "&H00A8E56C&",
             }
             for caption in spec["captions"]:
                 color = caption["color"]
                 if color.startswith("0x") and len(color) == 8:
                     rgb = color[2:]
-                    color = f"&H00{rgb[4:6]}{rgb[2:4]}{rgb[0:2]}"
+                    color = f"&H00{rgb[4:6]}{rgb[2:4]}{rgb[0:2]}&"
                 else:
                     color = color_map.get(color, "&H00FFFFFF")
                 tags = f"\\an5\\pos(540,1440)\\bord3\\shad2\\blur0.25\\c{color}"
@@ -266,8 +266,8 @@ def render_single_clip(root: str, source_relative_path: str, output_relative_pat
                     f"Dialogue: 0,{ass_time(caption['start_sec'])},{ass_time(caption['end_sec'])},Default,,0,0,0,,{{{tags}}}{text_value}"
                 )
             ass_file = Path(temp) / "captions.ass"
-            ass_file.write_text("\\n".join(ass_rows) + "\\n", encoding="utf-8")
-            ass_path = str(ass_file).replace("\\\\", "/").replace(":", "\\\\:")
+            ass_file.write_text(chr(10).join(ass_rows) + chr(10), encoding="utf-8")
+            ass_path = str(ass_file)
             video_filters.append(f"ass=filename='{ass_path}'")
             for index, caption in enumerate(spec["captions"], 1):
                 if caption.get("emoji"):
