@@ -232,7 +232,7 @@ def render_single_clip(root: str, source_relative_path: str, output_relative_pat
                     if caption["pop"] else "62"
                 )
                 video_filters.append(
-                    f"drawtext=textfile='{caption_path}':font='DejaVu Sans:style=Bold':"
+                    f"drawtext=textfile='{caption_path}':fontfile='/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf':"
                     f"fontcolor={caption['color']}:fontsize='{pop_size}':"
                     "borderw=3:bordercolor=black:shadowcolor=black@0.78:"
                     "shadowx=3:shadowy=3:box=1:boxcolor=black@0.42:boxborderw=14:"
