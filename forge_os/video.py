@@ -121,9 +121,18 @@ def validate_edit_spec(spec: dict, duration: float) -> dict:
         b = _finite_number(item.get("end_sec", -1), "caption end_sec")
         if not (0 <= a < b <= end-start): raise ValueError("Caption timestamps must be relative to the clip and within its duration.")
         emoji = item.get("emoji")
-        if emoji is not None and emoji not in {"😊", "😒", "😳", "🔥", "😂", "💀"}:
+        if emoji is not None and emoji not in {"😊", "😒", "😳", "🔥", "😂", "💀", "😱", "💪", "🚗"}:
             raise ValueError("Caption emoji must be one of the supported expressive emoji.")
-        clean.append({"text": item["text"][:240], "start_sec": a, "end_sec": b, "emoji": emoji})
+        color = item.get("color", "white")
+        palette = {"white": "white", "yellow": "0xFFD54A", "red": "0xFF5D6C",
+                   "cyan": "0x49E6FF", "green": "0x6CE5A8"}
+        if color not in palette:
+            raise ValueError("Caption color must be white, yellow, red, cyan, or green.")
+        pop = item.get("pop", False)
+        if not isinstance(pop, bool):
+            raise TypeError("Caption pop must be a boolean.")
+        clean.append({"text": item["text"][:240], "start_sec": a, "end_sec": b,
+                      "emoji": emoji, "color": palette[color], "pop": pop})
     music = spec.get("music_relative_path")
     if music is not None and (not isinstance(music, str) or len(music) > 500):
         raise ValueError("Invalid music_relative_path.")
@@ -217,11 +226,17 @@ def render_single_clip(root: str, source_relative_path: str, output_relative_pat
                 caption_file = Path(temp) / f"caption_{index:03d}.txt"
                 caption_file.write_text(caption["text"].replace("\n", " "), encoding="utf-8")
                 caption_path = str(caption_file).replace("\\", "/").replace(":", "\\:")
+                pop_size = (
+                    f"if(lt(t\\,{caption['start_sec'] + 0.12:.3f})\\,"
+                    f"44+18*(t-{caption['start_sec']:.3f})/0.12\\,62)"
+                    if caption["pop"] else "62"
+                )
                 video_filters.append(
-                    f"drawtext=textfile='{caption_path}':font='DejaVu Sans':fontcolor=white:"
-                    "fontsize=50:borderw=3:bordercolor=black:shadowcolor=black@0.75:"
-                    "shadowx=3:shadowy=3:box=1:boxcolor=black@0.38:boxborderw=14:"
-                    f"x=(w-text_w)/2:y=h*0.77:enable='between(t,{caption['start_sec']:.3f},{caption['end_sec']:.3f})':text_shaping=1"
+                    f"drawtext=textfile='{caption_path}':font='DejaVu Sans:style=Bold':"
+                    f"fontcolor={caption['color']}:fontsize='{pop_size}':"
+                    "borderw=3:bordercolor=black:shadowcolor=black@0.78:"
+                    "shadowx=3:shadowy=3:box=1:boxcolor=black@0.42:boxborderw=14:"
+                    f"x=(w-text_w)/2:y=h*0.75:enable='between(t,{caption['start_sec']:.3f},{caption['end_sec']:.3f})':text_shaping=1"
                 )
                 if caption.get("emoji"):
                     from PIL import Image, ImageDraw, ImageFont
