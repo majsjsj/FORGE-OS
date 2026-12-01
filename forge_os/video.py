@@ -222,22 +222,54 @@ def render_single_clip(root: str, source_relative_path: str, output_relative_pat
     with tempfile.TemporaryDirectory(prefix="forge-video-") as temp:
         emoji_assets = []
         if spec["captions"]:
+            # Render all word-timed captions through one libass filter. This avoids
+            # building dozens of full-frame drawtext filters for a single short.
+            def ass_time(seconds: float) -> str:
+                centiseconds = max(0, round(seconds * 100))
+                hours, rem = divmod(centiseconds, 360000)
+                minutes, rem = divmod(rem, 6000)
+                secs, cs = divmod(rem, 100)
+                return f"{hours}:{minutes:02d}:{secs:02d}.{cs:02d}"
+
+            ass_rows = [
+                "[Script Info]",
+                "ScriptType: v4.00+",
+                "PlayResX: 1080",
+                "PlayResY: 1920",
+                "WrapStyle: 2",
+                "ScaledBorderAndShadow: yes",
+                "",
+                "[V4+ Styles]",
+                "Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding",
+                "Style: Default,DejaVu Sans,66,&H00FFFFFF,&H000000FF,&H00000000,&H64000000,-1,0,0,0,100,100,0,0,1,3,2,5,40,40,0,1",
+                "",
+                "[Events]",
+                "Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text",
+            ]
+            color_map = {
+                "white": "&H00FFFFFF", "yellow": "&H004AD5FF",
+                "cyan": "&H00FFE649", "red": "&H006C5DFF",
+                "green": "&H00A8E56C",
+            }
+            for caption in spec["captions"]:
+                color = caption["color"]
+                if color.startswith("0x") and len(color) == 8:
+                    rgb = color[2:]
+                    color = f"&H00{rgb[4:6]}{rgb[2:4]}{rgb[0:2]}"
+                else:
+                    color = color_map.get(color, "&H00FFFFFF")
+                tags = f"\\an5\\pos(540,1440)\\bord3\\shad2\\blur0.25\\c{color}"
+                if caption["pop"]:
+                    tags += "\\fscx84\\fscy84\\t(0,120,\\fscx112\\fscy112)\\t(120,190,\\fscx100\\fscy100)"
+                text_value = caption["text"].replace("\\\\", "\\\\\\\\").replace("{", "\\{").replace("}", "\\}")
+                ass_rows.append(
+                    f"Dialogue: 0,{ass_time(caption['start_sec'])},{ass_time(caption['end_sec'])},Default,,0,0,0,,{{{tags}}}{text_value}"
+                )
+            ass_file = Path(temp) / "captions.ass"
+            ass_file.write_text("\\n".join(ass_rows) + "\\n", encoding="utf-8")
+            ass_path = str(ass_file).replace("\\\\", "/").replace(":", "\\\\:")
+            video_filters.append(f"ass=filename='{ass_path}'")
             for index, caption in enumerate(spec["captions"], 1):
-                caption_file = Path(temp) / f"caption_{index:03d}.txt"
-                caption_file.write_text(caption["text"].replace("\n", " "), encoding="utf-8")
-                caption_path = str(caption_file).replace("\\", "/").replace(":", "\\:")
-                pop_size = (
-                    f"if(lt(t\\,{caption['start_sec'] + 0.12:.3f})\\,"
-                    f"44+18*(t-{caption['start_sec']:.3f})/0.12\\,62)"
-                    if caption["pop"] else "62"
-                )
-                video_filters.append(
-                    f"drawtext=textfile='{caption_path}':fontfile='/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf':"
-                    f"fontcolor={caption['color']}:fontsize='{pop_size}':"
-                    "borderw=3:bordercolor=black:shadowcolor=black@0.78:"
-                    "shadowx=3:shadowy=3:box=1:boxcolor=black@0.42:boxborderw=14:"
-                    f"x=(w-text_w)/2:y=h*0.75:enable='between(t,{caption['start_sec']:.3f},{caption['end_sec']:.3f})':text_shaping=1"
-                )
                 if caption.get("emoji"):
                     from PIL import Image, ImageDraw, ImageFont
                     emoji_font_path = Path("/usr/share/fonts/truetype/noto/NotoColorEmoji.ttf")
