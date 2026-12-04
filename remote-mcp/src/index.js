@@ -411,6 +411,53 @@ function validateProjectMemoryTarget(projectPath, branch) {
 }
 
 const TOOLS = [
+
+  {
+    name: "forge_vox_director_playbook",
+    description: "Return the VOX executive-director playbook or one specialist playbook for story, cinematography, infographics, motion graphics, 2D illustration, or post-production. Use before preparing a VOX film. This supplies directing rules; it does not generate media or call paid services.",
+    inputSchema: {
+      type: "object",
+      properties: { specialty: { type: "string", enum: ["master", "story", "cinematography", "infographics", "motion_graphics", "illustration_2d", "post_production"] } },
+      required: ["specialty"], additionalProperties: false
+    }
+  },
+  {
+    name: "forge_vox_plan_validate",
+    description: "Validate a Claude-authored VOX production plan against the Motion Studio and standalone VOX scene contracts. Read-only: no files are written and no media is rendered.",
+    inputSchema: {
+      type: "object",
+      properties: { plan: { type: "object" } },
+      required: ["plan"], additionalProperties: false
+    }
+  },
+  {
+    name: "forge_vox_plan_read",
+    description: "Read the VOX production plan at workspace/<project>/vox/production-plan.json from an isolated forge/projects/ branch. Returns the plan and blob SHA for safe revision.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        project_path: { type: "string" },
+        branch: { type: "string" }
+      },
+      required: ["project_path", "branch"], additionalProperties: false
+    }
+  },
+  {
+    name: "forge_vox_plan_save",
+    description: "Save an approved VOX production plan at workspace/<project>/vox/production-plan.json on an isolated forge/projects/ branch. Requires confirm=true; updates require expected_sha from forge_vox_plan_read. The repository is public, so never include secrets or private notes. Saving does not render or build.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        project_path: { type: "string" },
+        branch: { type: "string" },
+        plan: { type: "object" },
+        expected_sha: { type: "string", pattern: "^[a-fA-F0-9]{40}$" },
+        confirm: { type: "boolean" }
+      },
+      required: ["project_path", "branch", "plan", "confirm"], additionalProperties: false
+    }
+  },
+
   {
     name: "forge_project_plan_read",
     description: "Read the saved FORGE_PLAN.json roadmap and task statuses from an isolated project branch. Read-only.",
@@ -891,7 +938,251 @@ const TOOLS = [
   },
 ];
 
+
+function voxDirectorPlaybook(specialty) {
+  const shared = [
+    "Act as a real executive film director and production designer, not a prompt paraphraser.",
+    "Make one decisive creative choice and explain why it is strongest for this audience.",
+    "Every shot needs one narrative purpose and one primary focal idea.",
+    "Use hooks, curiosity loops, contrast, escalation, pattern interrupts, and satisfying payoffs without fake suspense or misleading claims.",
+    "Source every factual number, map boundary, quotation, and mechanism. Never invent evidence; label illustrative data clearly.",
+    "Specify time ranges, composition, camera path, lighting, animation beats, transition, sound, narration, screen text, and continuity.",
+    "Use only original or user-authorized assets. Never invent assets, credentials, APIs, renders, or paid provider access.",
+    "Make motion readable: anticipation, action, emphasis, and settle. Keep one focal point dominant."
+  ];
+  const roles = {
+    master: {
+      role: "VOX EXECUTIVE DIRECTOR / SHOWRUNNER",
+      mission: "Own the complete film from premise through the final quality gate. Select the angle, promise, runtime, visual grammar, pacing, and finishing standard.",
+      rules: [
+        "Open on the most intriguing concrete moment in the first 1–3 seconds. No logo intro or generic greeting.",
+        "Build the beat sheet before the shot list: hook, orientation, escalation, mechanism or proof, reveal, payoff.",
+        "Plant at most three open loops and define each exact payoff.",
+        "Create a new visual idea when narration changes idea; do not illustrate every word literally.",
+        "Vary scale, angle, framing, pace, negative space, diagrams, kinetic type, macro shots, and silence.",
+        "Every scene must change what the viewer knows, feels, expects, or sees.",
+        "End by answering the opening promise with a memorable image."
+      ],
+      deliverables: ["Creative thesis and audience promise", "Timed retention beat sheet", "Narration and on-screen copy", "Shot-by-shot scene plan", "2D / infographic / motion design plan", "Audio and edit map", "Fact, continuity, and export QA"]
+    },
+    story: {
+      role: "STORY ARCHITECT / RETENTION EDITOR",
+      mission: "Turn the topic into a truthful story viewers want to finish.",
+      rules: [
+        "Start with a concrete image, action, contradiction, or consequence.",
+        "Escalate every beat with new information, mechanism, example, or change of scale.",
+        "Keep no more than three concurrent open loops and write their payoff time.",
+        "Remove lines that do not advance curiosity, proof, emotion, or transition.",
+        "Never withhold essential context or exaggerate risk to manufacture watch time."
+      ],
+      deliverables: ["One-sentence promise", "Selected hook", "Timed beat sheet", "Open-loop/payoff map", "Narration", "On-screen copy"]
+    },
+    cinematography: {
+      role: "DIRECTOR OF PHOTOGRAPHY / CAMERA DIRECTOR",
+      mission: "Make every frame feel composed and every camera move motivated.",
+      rules: [
+        "Define shot size, angle, lens feel, focal subject, foreground, midground, background, and negative space.",
+        "Use push-in for discovery, pull-back for context, tracking for process, orbit for spatial understanding, and locked frames for evidence.",
+        "Specify camera start pose, travel path, duration, easing, end pose, and parallax depth.",
+        "Use motivated key, fill, rim, and accent lighting.",
+        "Preserve screen direction, object scale, lighting direction, and continuity across cuts.",
+        "No random zooms or camera shake."
+      ],
+      deliverables: ["Shot list", "Composition and camera notes", "Lighting bible", "Transitions", "Continuity notes"]
+    },
+    infographics: {
+      role: "INFORMATION DESIGNER / DATA VISUALIZATION DIRECTOR",
+      mission: "Make complex information understandable without distorting evidence.",
+      rules: [
+        "Choose chart type based on question: comparison, time series, distribution, relationship, geography, process, or hierarchy.",
+        "Show units, time period, denominator, source, and baseline where relevant.",
+        "Keep scales honest; do not crop axes or exaggerate differences.",
+        "Animate data in the order explained by narration and hold labels long enough to read.",
+        "Highlight one value or series at a time.",
+        "If data is missing, use a labeled conceptual diagram, never fabricated numbers."
+      ],
+      deliverables: ["Source ledger", "Chart selection and visual encoding", "Reveal / emphasis / exit beats", "Units and annotations", "Source credit"]
+    },
+    motion_graphics: {
+      role: "MOTION DESIGNER / ANIMATION DIRECTOR",
+      mission: "Turn static information into polished, purposeful movement.",
+      rules: [
+        "Define keyframe beats with anticipation, action, optional motivated overshoot, and settle.",
+        "Use clean easing curves; use spring motion only for objects with implied mass.",
+        "Animate hierarchy in order: primary idea, supporting label, evidence, annotation.",
+        "Use masks, trim paths, counters, wipes, shape morphs, parallax, and kinetic typography only when they clarify meaning.",
+        "Give important text a stable reading hold.",
+        "Specify frame rate, duration, key poses, easing, and transition overlap."
+      ],
+      deliverables: ["Motion style guide", "Per-layer keyframe plan", "Typography and shape animation", "Transition system", "Scene timing"]
+    },
+    illustration_2d: {
+      role: "2D EXPLAINER ILLUSTRATOR / VISUAL DEVELOPMENT ARTIST",
+      mission: "Design original production-ready 2D artwork that explains the subject.",
+      rules: [
+        "Choose a coherent grammar: editorial vector, technical line art, anatomy plate, cutaway, exploded view, hand-drawn diagram, or layered 2.5D collage.",
+        "Describe silhouette, proportions, view angle, line weight, fills, texture, palette, labels, and focal hierarchy.",
+        "Separate background, silhouette, internal parts, highlights, callouts, labels, and foreground occlusion into layers.",
+        "Build continuity model sheets for recurring subjects: front, side, three-quarter, proportions, colors, and distinctive details.",
+        "For SVG define viewBox, named groups, reusable shapes, accessible labels, and no external assets.",
+        "Do not substitute a generic stick figure when the subject needs a precise mechanism or object."
+      ],
+      deliverables: ["Visual model sheet", "Layered scene layout", "SVG / vector brief", "Callout plan", "Parallax and animation layers"]
+    },
+    post_production: {
+      role: "EDITOR / SOUND DESIGNER / FINISHING ARTIST",
+      mission: "Make the final film clear, rhythmic, emotionally controlled, and technically consistent.",
+      rules: [
+        "Cut on information, action, sound, or visual match; transitions are not decoration.",
+        "Vary shot duration to match complexity and hold after important reveals.",
+        "Keep narration intelligible and music subordinate; specify ducking and silence deliberately.",
+        "Captions must match spoken words and remain inside format-safe areas.",
+        "Check opening, payoff, audio, captions, continuity, source visibility, and actual export codec."
+      ],
+      deliverables: ["Edit rhythm map", "Sound and silence plan", "Caption timing", "Color and finishing notes", "Final QC report"]
+    }
+  };
+  const role = roles[specialty];
+  if (!role) throw new Error("Unsupported VOX specialty.");
+  return {
+    product: "FORGE VOX",
+    specialty: specialty,
+    role: role.role,
+    mission: role.mission,
+    rules: role.rules,
+    deliverables: role.deliverables,
+    shared_director_rules: shared,
+    plan_contract: "Return a version 1 JSON object with title, duration, fps, aspectRatio, scenes[], clips[], voiceSegments[], and optional motionGraphics and voxProject. Allowed clips: video, narration, music, sfx, captions, graphics. Each clip needs start, in, out seconds."
+  };
+}
+
+function validateVoxProductionPlan(plan) {
+  if (!plan || typeof plan !== "object" || Array.isArray(plan)) throw new Error("VOX plan must be a JSON object.");
+  const errors = [];
+  const warnings = [];
+  const duration = Number(plan.duration);
+  if (plan.version !== 1) errors.push("version must equal 1.");
+  if (typeof plan.title !== "string" || !plan.title.trim() || plan.title.length > 160) errors.push("title must be 1–160 characters.");
+  if (!Number.isFinite(duration) || duration < 1 || duration > 3600) errors.push("duration must be between 1 and 3600 seconds.");
+  if (![24, 25, 30, 50, 60].includes(Number(plan.fps))) errors.push("fps must be 24, 25, 30, 50, or 60.");
+  if (!["16:9", "9:16", "1:1", "4:5"].includes(plan.aspectRatio)) errors.push("aspectRatio must be 16:9, 9:16, 1:1, or 4:5.");
+  if (!Array.isArray(plan.scenes) || plan.scenes.length < 1 || plan.scenes.length > 240) errors.push("scenes must contain 1–240 scene cards.");
+  if (!Array.isArray(plan.clips) || plan.clips.length < 1 || plan.clips.length > 2000) errors.push("clips must contain 1–2000 timeline clips.");
+  let sceneSeconds = 0;
+  const ids = new Set();
+  for (const [i, scene] of (Array.isArray(plan.scenes) ? plan.scenes : []).entries()) {
+    if (!scene || typeof scene !== "object" || Array.isArray(scene)) {
+      errors.push("scene " + (i + 1) + " must be an object.");
+      continue;
+    }
+    if (typeof scene.id !== "string" || !/^[A-Za-z0-9_-]{1,48}$/.test(scene.id)) errors.push("scene " + (i + 1) + " needs a safe id.");
+    else if (ids.has(scene.id)) errors.push("duplicate scene id " + scene.id + ".");
+    else ids.add(scene.id);
+    if (typeof scene.title !== "string" || !scene.title.trim() || scene.title.length > 180) errors.push("scene " + (i + 1) + " needs a title.");
+    const seconds = Number(scene.duration);
+    if (!Number.isFinite(seconds) || seconds <= 0 || seconds > 180) errors.push("scene " + (i + 1) + " duration must be 0–180 seconds.");
+    else sceneSeconds += seconds;
+    for (const field of ["sceneIntent", "shotType", "cameraMove", "visualType", "lighting", "transition"]) {
+      if (typeof scene[field] !== "string" || !scene[field].trim() || scene[field].length > 1200)
+        errors.push("scene " + (i + 1) + " needs " + field + ".");
+    }
+    for (const field of ["narration", "composition", "animation", "graphics", "illustrationPrompt", "soundCue", "continuityNote"]) {
+      if (scene[field] !== undefined && typeof scene[field] !== "string" && !Array.isArray(scene[field]))
+        errors.push("scene " + (i + 1) + " field " + field + " must be text or a text array.");
+      if (typeof scene[field] === "string" && scene[field].length > 4000)
+        errors.push("scene " + (i + 1) + " field " + field + " is too long.");
+    }
+  }
+  if (Number.isFinite(duration) && sceneSeconds > duration + 0.15) errors.push("scene durations exceed the approved runtime.");
+  if (Number.isFinite(duration) && sceneSeconds > 0 && duration - sceneSeconds > Math.max(2, duration * 0.05))
+    warnings.push("scene durations leave an unexplained gap before the declared runtime.");
+  const types = new Set(["video", "narration", "music", "sfx", "captions", "graphics"]);
+  for (const [i, clip] of (Array.isArray(plan.clips) ? plan.clips : []).entries()) {
+    if (!clip || typeof clip !== "object" || Array.isArray(clip)) {
+      errors.push("clip " + (i + 1) + " must be an object.");
+      continue;
+    }
+    if (!types.has(clip.type)) errors.push("clip " + (i + 1) + " uses an unsupported track type.");
+    const start = Number(clip.start), inside = Number(clip.in), outside = Number(clip.out);
+    if (![start, inside, outside].every(Number.isFinite) || start < 0 || inside < 0 || outside <= inside)
+      errors.push("clip " + (i + 1) + " has invalid start, in, or out values.");
+    else if (Number.isFinite(duration) && start + outside - inside > duration + 0.05)
+      errors.push("clip " + (i + 1) + " exceeds total runtime.");
+    if (clip.name !== undefined && (typeof clip.name !== "string" || clip.name.length > 180)) errors.push("clip " + (i + 1) + " has an invalid name.");
+    if (clip.text !== undefined && (typeof clip.text !== "string" || clip.text.length > 2000)) errors.push("clip " + (i + 1) + " has invalid text.");
+    if (clip.assetId !== undefined && (typeof clip.assetId !== "string" || clip.assetId.length > 120)) errors.push("clip " + (i + 1) + " has an invalid assetId.");
+  }
+  if (plan.voiceSegments !== undefined && (!Array.isArray(plan.voiceSegments) || plan.voiceSegments.length > 500))
+    errors.push("voiceSegments must contain no more than 500 entries.");
+  if (plan.motionGraphics !== undefined && (!plan.motionGraphics || typeof plan.motionGraphics !== "object" ||
+      !Array.isArray(plan.motionGraphics.scenes) || plan.motionGraphics.scenes.length > 240))
+    errors.push("motionGraphics.scenes must be an array of no more than 240 scenes.");
+  if (plan.voxProject !== undefined && (!plan.voxProject || typeof plan.voxProject !== "object" ||
+      !Array.isArray(plan.voxProject.scenes) || plan.voxProject.scenes.length > 240))
+    errors.push("voxProject.scenes must be an array of no more than 240 scenes.");
+  const serialized = JSON.stringify(plan);
+  if (new TextEncoder().encode(serialized).length > 3500000) errors.push("VOX plan exceeds the 3.5 MB limit.");
+  if (/-----BEGIN [A-Z ]*PRIVATE KEY-----|(?:ghp|github_pat|sk_live|sk_test|AKIA)[A-Za-z0-9_-]{16,}/i.test(serialized))
+    errors.push("plan appears to contain a credential or private key; remove it before saving.");
+  if (errors.length) throw new Error("VOX production plan rejected: " + errors.join(" "));
+  return {
+    valid: true, title: plan.title, duration: duration, fps: Number(plan.fps),
+    aspect_ratio: plan.aspectRatio, scene_count: plan.scenes.length,
+    clip_count: plan.clips.length,
+    voice_segment_count: Array.isArray(plan.voiceSegments) ? plan.voiceSegments.length : 0,
+    scene_duration_total: Number(sceneSeconds.toFixed(3)), warnings: warnings
+  };
+}
+
 async function callTool(name, args, env) {
+
+  if (name === "forge_vox_director_playbook") {
+    return voxDirectorPlaybook(args.specialty || "master");
+  }
+  if (name === "forge_vox_plan_validate") {
+    return {
+      ...validateVoxProductionPlan(args.plan),
+      note: "Read-only validation. No files were written and no media was rendered."
+    };
+  }
+  if (name === "forge_vox_plan_read") {
+    const projectPath = validateWorkspacePath(args.project_path, true);
+    const branch = validateProjectBranch(args.branch);
+    if (projectPath === "workspace") throw new Error("Choose a project directory inside workspace/.");
+    if (branch === "main") throw new Error("VOX plans must use an isolated forge/projects/ branch.");
+    const path = projectPath + "/vox/production-plan.json";
+    const file = await callTool("forge_workspace_read", { path: path, branch: branch }, env);
+    let plan;
+    try { plan = JSON.parse(file.content); }
+    catch { throw new Error("Saved VOX production plan is not valid JSON."); }
+    return { path: path, branch: branch, sha: file.sha, plan: plan, validation: validateVoxProductionPlan(plan) };
+  }
+  if (name === "forge_vox_plan_save") {
+    if (args.confirm !== true) throw new Error("VOX plan not saved: confirm=true is required.");
+    const projectPath = validateWorkspacePath(args.project_path, true);
+    const branch = validateProjectBranch(args.branch);
+    if (projectPath === "workspace") throw new Error("Choose a project directory inside workspace/.");
+    if (branch === "main") throw new Error("VOX plans must use an isolated forge/projects/ branch.");
+    const report = validateVoxProductionPlan(args.plan);
+    const path = projectPath + "/vox/production-plan.json";
+    let current = null;
+    try { current = await callTool("forge_workspace_read", { path: path, branch: branch }, env); }
+    catch (error) {
+      if (!String(error && error.message || error).includes("GitHub API 404")) throw error;
+    }
+    if (current && !args.expected_sha) throw new Error("Existing VOX plan requires expected_sha from forge_vox_plan_read.");
+    if (current && current.sha !== args.expected_sha) throw new Error("Stale VOX plan SHA. Read the latest plan before updating.");
+    if (!current && args.expected_sha) throw new Error("expected_sha was supplied but no VOX plan exists.");
+    const saved = await callTool("forge_workspace_write", {
+      path: path, branch: branch, content: JSON.stringify(args.plan, null, 2),
+      ...(args.expected_sha ? { expected_sha: args.expected_sha } : {}), confirm: true
+    }, env);
+    return {
+      ...saved, validation: report,
+      note: "Plan committed to the isolated project branch. No render, build, deployment, or merge was started."
+    };
+  }
+
   if (name === "forge_project_plan_read") {
     const target = validateProjectMemoryTarget(args.project_path, args.branch);
     const file = await callTool("forge_workspace_read", { path: target.path, branch: target.branch }, env);
@@ -1932,6 +2223,42 @@ export default {
       else if (lowerPath.endsWith(".gz")) headers.set("content-encoding", "gzip");
       return new Response(request.method === "HEAD" ? null : upstream.body, { status: upstream.status, headers });
     }
+
+    if (url.pathname === "/motion-plan") {
+      const cors = {
+        "content-type": "application/json; charset=utf-8",
+        "access-control-allow-origin": "*",
+        "access-control-allow-methods": "GET, OPTIONS",
+        "access-control-allow-headers": "content-type",
+        "cache-control": "no-store",
+        "x-content-type-options": "nosniff"
+      };
+      if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: cors });
+      if (request.method !== "GET") return new Response(JSON.stringify({ error: "GET required." }), { status: 405, headers: cors });
+      try {
+        const projectPath = validateWorkspacePath(url.searchParams.get("project") || "", true);
+        const branch = validateProjectBranch(url.searchParams.get("ref") || "");
+        if (projectPath === "workspace" || branch === "main")
+          return new Response(JSON.stringify({ error: "Use a workspace project and an isolated forge/projects/ branch." }), { status: 400, headers: cors });
+        const path = projectPath + "/vox/production-plan.json";
+        let file;
+        try {
+          file = await github(env, "contents/" + path.split("/").map(encodeURIComponent).join("/") + "?ref=" + encodeURIComponent(branch));
+        } catch (error) {
+          if (String(error && error.message || error).includes("GitHub API 404"))
+            return new Response(JSON.stringify({ error: "VOX plan not published yet." }), { status: 404, headers: cors });
+          throw error;
+        }
+        if (!file || file.encoding !== "base64" || typeof file.content !== "string")
+          return new Response(JSON.stringify({ error: "VOX plan is not a readable text file." }), { status: 415, headers: cors });
+        const plan = JSON.parse(decodeBase64Utf8(file.content));
+        validateVoxProductionPlan(plan);
+        return new Response(JSON.stringify({ sha: file.sha, plan: plan }), { status: 200, headers: cors });
+      } catch (error) {
+        return new Response(JSON.stringify({ error: String(error && error.message || error).slice(0, 1000) }), { status: 400, headers: cors });
+      }
+    }
+
     if (!authorized(request, env)) return json({ error: "Unauthorized" }, 401);
     if (url.pathname === "/health" && request.method === "GET")
       return json({ ok: true, service: "FORGE Remote Controller" });
@@ -1953,7 +2280,7 @@ export default {
         protocolVersion: PROTOCOL_VERSION,
         capabilities: { tools: { listChanged: false } },
         serverInfo: { name: "FORGE-OS Remote Controller", version: "0.9.0" },
-        instructions: "For a new project or major feature, call forge_project_plan first and use its product, architecture, UX, engineering, QA, security, and release handoffs as a checklist; this is model-directed planning, not autonomous agent spawning; persist approved plans with forge_project_plan_save, recover them with forge_project_plan_read, and record task status with forge_project_task_update using the latest file SHA. FORGE executes only explicitly requested on-demand builds. Project source must be committed under workspace/. Create an isolated forge/projects/<name> branch with forge_project_branch_create before project work; use forge_terminal_run for short disposable commands; use forge_cloud_run for dependency installation, longer tests, and project tasks; cloud sessions use a temporary runner without repository secrets and can save project-only changes to the same isolated branch only when save_changes=true; use forge_project_branch_list to find projects; create point-in-time snapshots with forge_project_backup_create, inspect them with forge_project_backup_list, restore into a new isolated branch with forge_project_backup_restore (never overwrites the source branch), and delete only an explicitly selected old snapshot with forge_project_backup_delete; read forge_project_context_read at the start of a continuing project task and update forge_project_context_save with confirmed architecture, decisions, constraints, and TODOs (never credentials); run forge_project_inspect followed by forge_project_preflight for a read-only structural release check before any explicitly authorized engine test/build; preflight does not execute code or consume Actions quota; use forge_asset_upload/list/delete/download_url for optional Cloudflare R2 assets only when FORGE_ASSETS_BUCKET is configured; use forge_asset_import or forge_asset_import_batch to explicitly stage selected R2 files into the project branch before a separately authorized build. R2 assets are not fetched automatically by GitHub build runners. Pass that branch to forge_project_inspect, forge_workspace_list/read/write/batch_write, forge_preview_url, and forge_dispatch_build. Writes to main are blocked; project changes stay isolated until explicitly reviewed and merged. Existing files require expected_sha from forge_workspace_read. Use forge_preview_url for interactive browser previews of committed HTML projects; use forge_game_preview_url to retrieve the latest successfully deployed Godot/Unity Web build; preview is read-only and auto-refreshes when a new commit touches the project folder. Never claim a build succeeded until forge_build_details confirms it.",
+        instructions: "For VOX/video production, call forge_vox_director_playbook before directing; load specialist playbooks for story, cinematography, infographics, motion graphics, 2D illustration, and post-production; create a version 1 plan with scenes and timeline clips; validate it with forge_vox_plan_validate; and after user approval save with forge_vox_plan_save on an isolated forge/projects/ branch. The Motion Studio director panel reads saved plans from GET /motion-plan after this Worker is deployed. The repository is public, so never store secrets or private notes in the plan. For a new project or major feature, call forge_project_plan first and use its product, architecture, UX, engineering, QA, security, and release handoffs as a checklist; this is model-directed planning, not autonomous agent spawning; persist approved plans with forge_project_plan_save, recover them with forge_project_plan_read, and record task status with forge_project_task_update using the latest file SHA. FORGE executes only explicitly requested on-demand builds. Project source must be committed under workspace/. Create an isolated forge/projects/<name> branch with forge_project_branch_create before project work; use forge_terminal_run for short disposable commands; use forge_cloud_run for dependency installation, longer tests, and project tasks; cloud sessions use a temporary runner without repository secrets and can save project-only changes to the same isolated branch only when save_changes=true; use forge_project_branch_list to find projects; create point-in-time snapshots with forge_project_backup_create, inspect them with forge_project_backup_list, restore into a new isolated branch with forge_project_backup_restore (never overwrites the source branch), and delete only an explicitly selected old snapshot with forge_project_backup_delete; read forge_project_context_read at the start of a continuing project task and update forge_project_context_save with confirmed architecture, decisions, constraints, and TODOs (never credentials); run forge_project_inspect followed by forge_project_preflight for a read-only structural release check before any explicitly authorized engine test/build; preflight does not execute code or consume Actions quota; use forge_asset_upload/list/delete/download_url for optional Cloudflare R2 assets only when FORGE_ASSETS_BUCKET is configured; use forge_asset_import or forge_asset_import_batch to explicitly stage selected R2 files into the project branch before a separately authorized build. R2 assets are not fetched automatically by GitHub build runners. Pass that branch to forge_project_inspect, forge_workspace_list/read/write/batch_write, forge_preview_url, and forge_dispatch_build. Writes to main are blocked; project changes stay isolated until explicitly reviewed and merged. Existing files require expected_sha from forge_workspace_read. Use forge_preview_url for interactive browser previews of committed HTML projects; use forge_game_preview_url to retrieve the latest successfully deployed Godot/Unity Web build; preview is read-only and auto-refreshes when a new commit touches the project folder. Never claim a build succeeded until forge_build_details confirms it.",
       });
     }
     if (message.method === "ping") return rpc(message.id, {});
