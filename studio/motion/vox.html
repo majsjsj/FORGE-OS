@@ -9,7 +9,8 @@
 <div class="field"><label>2D VISUAL SUBJECT / OBJECT</label><input id="visualSubject" value="A moving mechanical joint" maxlength="120"></div>
 <div class="field"><label>NARRATION / EXPLANATION</label><textarea id="narration">A single number can hide a much larger story. Follow the evidence, compare the change, and see what the data reveals.</textarea></div>
 <div class="grid2"><div class="field"><label>KEY METRIC</label><input id="metric" value="72%"></div><div class="field"><label>METRIC LABEL</label><input id="metricLabel" value="CHANGE OVER TIME"></div></div>
-<div class="field"><label>DATA VALUES · COMMA SEPARATED</label><input id="values" value="18,26,34,49,61,72"></div>\n<div class="field"><label>CASEBOARD IMAGES · UP TO 4 AUTHORIZED PHOTOS / DOCUMENTS</label><input id="caseImages" type="file" accept="image/*" multiple><span class="note">For Detective / Crime case board scenes. Images are resized locally and included in the project JSON.</span></div>
+<div class="field"><label>DATA VALUES · COMMA SEPARATED</label><input id="values" value="18,26,34,49,61,72"></div>
+<div class="field"><label>CASEBOARD IMAGES · UP TO 4 AUTHORIZED PHOTOS / DOCUMENTS</label><input id="caseImages" type="file" accept="image/*" multiple><span class="note">For Detective / Crime case board scenes. Images are resized locally and included in the project JSON.</span></div>
 <div class="grid2"><div class="field"><label>VISUAL LANGUAGE</label><select id="visual"><option value="chart">Animated data</option><option value="map">Map / route</option><option value="quote">Editorial quote</option><option value="comparison">Before / after</option><option value="timeline">Historical timeline</option><option value="infographic">Editorial infographic</option><option value="diagram">Explainer flow diagram</option><option value="illustration">2D vector illustration</option><option value="kinetic">Kinetic typography</option><option value="caseboard">Detective / crime case board</option></select></div><div class="field"><label>CAMERA MOVE</label><select id="camera"><option value="push">Slow push-in</option><option value="pan">Lateral pan</option><option value="static">Locked frame</option><option value="drift">Documentary drift</option></select></div></div>
 <div class="field"><label>PROVENANCE / SOURCE NOTE</label><input id="source" value="Add a verifiable source before publishing"></div>
 <div class="grid2"><div class="field"><label>DURATION · SEC</label><input id="duration" type="number" min="3" max="60" value="12"></div><div class="field"><label>ACCENT COLOR</label><input id="accent" type="color" value="#70e2d7"></div></div>
@@ -93,6 +94,7 @@ window.ForgeVOX={
     camera:["push","pan","static","drift"].includes(s.camera)?s.camera:"push",
     source:String(s.source||s.sourceNote||"").slice(0,500),
     duration:Math.max(3,Math.min(60,Number(s.duration)||12)),
+    caseImages:Array.isArray(s.caseImages)?s.caseImages.filter(v=>typeof v==="string"&&v.startsWith("data:image/")).slice(0,4):[],
     accent:/^#[0-9a-f]{6}$/i.test(s.accent||"")?s.accent:"#70e2d7"
    };
   });
