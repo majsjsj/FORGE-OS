@@ -1146,9 +1146,9 @@ function validateVoxProductionPlan(plan) {
         errors.push("scene " + (i + 1) + " field " + field + " is too long.");
     }
   }
-  if (Number.isFinite(duration) && sceneSeconds > duration + 0.15) errors.push("scene durations exceed the approved runtime.");
-  if (Number.isFinite(duration) && sceneSeconds > 0 && duration - sceneSeconds > Math.max(2, duration * 0.05))
-    warnings.push("scene durations leave an unexplained gap before the declared runtime.");
+  if (Number.isFinite(duration) && Array.isArray(plan.scenes) && plan.scenes.length > 0 &&
+      Math.abs(duration - sceneSeconds) > 0.1)
+    errors.push("scene durations must sum to the approved runtime within 0.1 seconds.");
   const types = new Set(["video", "narration", "music", "sfx", "captions", "graphics"]);
   for (const [i, clip] of (Array.isArray(plan.clips) ? plan.clips : []).entries()) {
     if (!clip || typeof clip !== "object" || Array.isArray(clip)) {
