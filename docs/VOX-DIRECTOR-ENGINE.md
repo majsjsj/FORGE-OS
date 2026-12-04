@@ -11,6 +11,12 @@ VOX combines a standalone storyboard and local canvas renderer with Claude-direc
 - `vox-2d-illustrator`: vector art, cutaways, anatomy, exploded views, 2.5D.
 - `vox-post-production`: editing, sound, captions, finishing, export QA.
 
+## Original 2D vector assets
+- Claude can author standalone, self-contained SVG illustrations.
+- Use `forge_vox_illustration_save` to commit approved SVG art under `workspace/<project>/vox/illustrations/`.
+- Use `forge_vox_illustration_read` to inspect and revise an existing illustration with SHA protection.
+- The SVG tool blocks scripts, event handlers, embedded images, foreign objects, and external references. It is not a general-purpose SVG sanitizer.
+
 These skills guide Claude's work; they do not change the underlying model or automatically generate video assets.
 
 ## Remote MCP workflow
