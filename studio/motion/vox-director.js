@@ -277,12 +277,26 @@ function drawCaseboard(g,ctx){
   g.fillStyle="#292723";g.font="800 15px Arial";g.fillText(c.k,c.x+15,c.y+27);
   g.fillStyle="#6d665b";g.font="10px Arial";g.fillText(c.sub,c.x+15,c.y+44);
   const px=c.x+15,py=c.y+58,pw=c.w-30,ph=c.h-88;
-  if(c.kind==="photo"){
+  const assetData=Array.isArray(s.caseImages)?s.caseImages[i]:null;
+  let asset=null;
+  if(assetData){
+   window.__voxCaseboardCache=window.__voxCaseboardCache||{};
+   asset=window.__voxCaseboardCache[assetData];
+   if(!asset){asset=new Image();window.__voxCaseboardCache[assetData]=asset;asset.onload=()=>window.ForgeVOX?.redraw?.();asset.src=assetData;}
+  }
+  if(asset&&asset.complete&&asset.naturalWidth){
+   g.save();g.beginPath();g.rect(px,py,pw,ph);g.clip();
+   const scale=Math.max(pw/asset.naturalWidth,ph/asset.naturalHeight),dw=asset.naturalWidth*scale,dh=asset.naturalHeight*scale;
+   g.drawImage(asset,px+(pw-dw)/2,py+(ph-dh)/2,dw,dh);g.restore();
+   g.fillStyle="rgba(0,0,0,.62)";g.fillRect(px,py+ph-24,pw,24);
+   g.fillStyle="#fff";g.font="10px Arial";g.fillText("USER-SUPPLIED ASSET · VERIFY SOURCE",px+7,py+ph-8);
+   g.strokeStyle=red;g.lineWidth=2;g.strokeRect(px,py,pw,ph);
+  }else if(c.kind==="photo"){
    g.fillStyle="#353b3b";g.fillRect(px,py,pw,ph);
    g.fillStyle="#77766c";g.beginPath();g.arc(px+pw*.52,py+ph*.35,24,0,Math.PI*2);g.fill();
    g.fillStyle="#555a57";g.beginPath();g.ellipse(px+pw*.52,py+ph*.88,58,55,0,Math.PI,Math.PI*2);g.fill();
    g.strokeStyle=red;g.lineWidth=2;g.beginPath();g.arc(px+pw*.52,py+ph*.35,34,0,Math.PI*2);g.stroke();
-   g.fillStyle=paper;g.font="10px Arial";g.fillText("IMAGE SLOT · ADD REAL ASSET",px+5,py+ph-8);
+   g.fillStyle=paper;g.font="10px Arial";g.fillText("UPLOAD VERIFIED IMAGE",px+5,py+ph-8);
   }else if(c.kind==="doc"){
    g.fillStyle="#f4eedf";g.fillRect(px,py,pw,ph);
    for(let j=0;j<6;j++){g.fillStyle=j===1?"#8f3f3c":"#b5ad9e";g.fillRect(px+12,py+13+j*20,pw-(j%2?42:24),j===1?7:3);}
