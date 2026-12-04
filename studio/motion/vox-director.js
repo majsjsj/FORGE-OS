@@ -35,7 +35,7 @@ function inject(){
  '<label>PRIMARY AUDIENCE<input id="voxAudience" value="Curious general audience"></label>',
  '<label>OUTPUT FORMAT<select id="voxFormat"><option value="9:16">Vertical 9:16 · Shorts / Reels</option><option value="16:9" selected>Landscape 16:9 · YouTube</option><option value="1:1">Square 1:1</option><option value="4:5">Portrait 4:5</option></select></label>',
  '<label>DIRECTING MODE<select id="voxMode"><option value="hybrid">Hybrid documentary · recommended</option><option value="2d">Premium 2D explainer</option><option value="infographic">Data-led infographic film</option><option value="motion">Kinetic motion graphics</option><option value="cinematic">Cinematic documentary</option><option value="technical">Technical / anatomy cutaway</option></select></label>',
- '<label>LANGUAGE<select id="voxLanguage"><option value="English">English</option><option value="Arabic">Arabic</option><option value="Arabic with English labels">Arabic + English labels</option></select></label>',
+ '<label>VISUAL STYLE<select id="voxStyle"><option value="cinematic_doc">Premium cinematic documentary</option><option value="detective">Detective / crime mystery casefile</option><option value="investigative">Investigative journalism</option><option value="archival">Historical archive / dossier</option><option value="noir">Minimal noir mystery</option></select></label>\n<label>LANGUAGE<select id="voxLanguage"><option value="English">English</option><option value="Arabic">Arabic</option><option value="Arabic with English labels">Arabic + English labels</option></select></label>',
  '<label>RUNTIME TARGET<input id="voxRuntime" type="number" min="5" max="3600" value="60"></label>',
  '<label>RETENTION INTENSITY<select id="voxRetention"><option value="high">High, but truthful</option><option value="measured">Measured documentary</option><option value="deep">Long-form deep dive</option></select></label>',
  '<label class="wide">STORY PROMISE / WHY SHOULD VIEWERS CARE?<textarea id="voxPromise" placeholder="What surprising thing will the viewer understand by the end?"></textarea></label>',
@@ -58,6 +58,7 @@ function deckState(){
   audience:$("voxAudience")?.value||"",
   format:$("voxFormat")?.value||"16:9",
   mode:$("voxMode")?.value||"hybrid",
+  style:$("voxStyle")?.value||"cinematic_doc",
   language:$("voxLanguage")?.value||"English",
   runtime:Math.max(5,Math.min(3600,Number($("voxRuntime")?.value)||60)),
   retention:$("voxRetention")?.value||"high",
@@ -70,7 +71,7 @@ function loadDeck(){
  try{
   const s=JSON.parse(localStorage.getItem(KEY)||"null");
   if(!s)return;
-  for(const [k,id] of Object.entries({audience:"voxAudience",format:"voxFormat",mode:"voxMode",language:"voxLanguage",runtime:"voxRuntime",retention:"voxRetention",promise:"voxPromise",constraints:"voxConstraints"}))
+  for(const [k,id] of Object.entries({audience:"voxAudience",format:"voxFormat",mode:"voxMode",style:"voxStyle",language:"voxLanguage",runtime:"voxRuntime",retention:"voxRetention",promise:"voxPromise",constraints:"voxConstraints"}))
    if(s[k]!=null&&$(id))$(id).value=s[k];
  }catch(e){}
 }
@@ -79,6 +80,7 @@ function currentProject(){
 }
 function makeBrief(){
  const p=currentProject(),d=deckState();
+ const directorProject={...p,scenes:(p.scenes||[]).map(({caseImages,...scene})=>({...scene,caseImageCount:Array.isArray(caseImages)?caseImages.length:0}))};
  const seed={
   project:p.project||$("project")?.value||"Untitled VOX production",
   headline:$("headline")?.value||"",
@@ -98,10 +100,12 @@ function makeBrief(){
   "## Required first action",
   "Call FORGE MCP forge_vox_director_playbook with specialty=master. Then retrieve the relevant specialists: story, cinematography, infographics, motion_graphics, illustration_2d, and post_production. When working in Claude Code, load .claude/skills/vox-master-director/SKILL.md and the matching specialist skills.","",
   "## Approved brief",
-  JSON.stringify({direction:d,seedScene:seed,existingVoxProject:p},null,2),"",
+  JSON.stringify({direction:d,seedScene:seed,existingVoxProject:directorProject},null,2),"",
   "## Directing standard",
   "- Open on a concrete visual question or truthful surprising moment in the first 1–3 seconds. No logo intro or generic greeting.",
   "- Establish a clear promise, escalate curiosity, and pay off every open loop.",
+  "- If visual style is detective/crime mystery, use a restrained case-file grammar: charcoal evidence-board backgrounds, condensed editorial headlines, archival paper cards, photo/document/map placeholders, red investigation strings and pins, thin connector lines, evidence labels, timestamps, redaction bars, magnified details, and deliberate reveal order. Use red only for links, warnings, or key clues; use warm paper white and muted amber for archival material.",
+  "- Build evidence-board compositions with meaningful connections between supplied/licensed images, maps, documents and timeline nodes. Each connector must express a real relationship; never imply guilt or causation without evidence. Do not fabricate surveillance photos, police records, case numbers, badges, seals, or documentary evidence. Label reconstructions and illustrative visuals clearly.",
   "- Every shot has narrative purpose, composition, focal subject, camera path, lighting, animation beats, transition, sound and continuity.",
   "- Use original 2D illustration, layered vector diagrams, cutaways, exploded views, infographic systems, kinetic type and visual metaphors when they explain the idea better than generic footage.",
   "- Make movement readable: anticipation, action, emphasis, settle. State keyframe timing and easing; no random zoom or shake.",
@@ -155,7 +159,7 @@ function importPlan(file){
  reader.readAsText(file);
 }
 inject();loadDeck();
-["voxAudience","voxFormat","voxMode","voxLanguage","voxRuntime","voxRetention","voxPromise","voxConstraints"].forEach(id=>$(id)?.addEventListener("change",saveDeck));
+["voxAudience","voxFormat","voxMode","voxStyle","voxLanguage","voxRuntime","voxRetention","voxPromise","voxConstraints"].forEach(id=>$(id)?.addEventListener("change",saveDeck));
 $("voxCopyBrief")?.addEventListener("click",copyBrief);
 $("voxDownloadBrief")?.addEventListener("click",()=>download(makeBrief(),"vox-claude-director-brief.md","text/markdown"));
 $("voxImportPlan")?.addEventListener("click",()=>$("voxPlanFile").click());
@@ -253,6 +257,73 @@ function drawKinetic(g,ctx){
  });
  label(g,"ENTER → EMPHASIZE → HOLD",95,605,14,"#a7b5c8","700");
 }
+
+function drawCaseboard(g,ctx){
+ const {w,h,e,s}=ctx,red="#c94b4b",paper="#e6ddc8",muted="#a9a18f";
+ const cards=[
+  {x:95,y:255,w:255,h:235,k:"PHOTO EVIDENCE",sub:"SUPPLIED / LICENSED IMAGE",kind:"photo"},
+  {x:505,y:230,w:270,h:245,k:"DOCUMENT",sub:"VERIFIED SOURCE MATERIAL",kind:"doc"},
+  {x:920,y:270,w:260,h:225,k:"LOCATION / MAP",sub:"CONFIRMED GEOGRAPHY",kind:"map"}
+ ];
+ // Draw investigation strings behind the evidence cards.
+ g.save();g.globalAlpha=.25+.75*e;g.strokeStyle=red;g.lineWidth=3;g.setLineDash([10,7]);
+ const links=[[[350,370],[505,340]],[[775,360],[920,390]],[[220,490],[1030,495]]];
+ links.forEach((l,i)=>{g.beginPath();g.moveTo(l[0][0],l[0][1]);g.bezierCurveTo(l[0][0]+70, l[0][1]+(i===2?65:-45),l[1][0]-70,l[1][1]+(i===2?-45:55),l[1][0],l[1][1]);g.stroke();});
+ g.setLineDash([]);g.restore();
+ cards.forEach((c,i)=>{
+  g.save();g.translate(0,(1-e)*24*(i%2?1:-1));
+  g.fillStyle="rgba(0,0,0,.38)";g.fillRect(c.x+7,c.y+9,c.w,c.h);
+  g.fillStyle=paper;g.fillRect(c.x,c.y,c.w,c.h);
+  g.strokeStyle="#b8ad97";g.lineWidth=2;g.strokeRect(c.x,c.y,c.w,c.h);
+  g.fillStyle="#292723";g.font="800 15px Arial";g.fillText(c.k,c.x+15,c.y+27);
+  g.fillStyle="#6d665b";g.font="10px Arial";g.fillText(c.sub,c.x+15,c.y+44);
+  const px=c.x+15,py=c.y+58,pw=c.w-30,ph=c.h-88;
+  const assetData=Array.isArray(s.caseImages)?s.caseImages[i]:null;
+  let asset=null;
+  if(assetData){
+   window.__voxCaseboardCache=window.__voxCaseboardCache||{};
+   asset=window.__voxCaseboardCache[assetData];
+   if(!asset){asset=new Image();window.__voxCaseboardCache[assetData]=asset;asset.onload=()=>window.ForgeVOX?.redraw?.();asset.src=assetData;}
+  }
+  if(asset&&asset.complete&&asset.naturalWidth){
+   g.save();g.beginPath();g.rect(px,py,pw,ph);g.clip();
+   const scale=Math.max(pw/asset.naturalWidth,ph/asset.naturalHeight),dw=asset.naturalWidth*scale,dh=asset.naturalHeight*scale;
+   g.drawImage(asset,px+(pw-dw)/2,py+(ph-dh)/2,dw,dh);g.restore();
+   g.fillStyle="rgba(0,0,0,.62)";g.fillRect(px,py+ph-24,pw,24);
+   g.fillStyle="#fff";g.font="10px Arial";g.fillText("USER-SUPPLIED ASSET · VERIFY SOURCE",px+7,py+ph-8);
+   g.strokeStyle=red;g.lineWidth=2;g.strokeRect(px,py,pw,ph);
+  }else if(c.kind==="photo"){
+   g.fillStyle="#353b3b";g.fillRect(px,py,pw,ph);
+   g.fillStyle="#77766c";g.beginPath();g.arc(px+pw*.52,py+ph*.35,24,0,Math.PI*2);g.fill();
+   g.fillStyle="#555a57";g.beginPath();g.ellipse(px+pw*.52,py+ph*.88,58,55,0,Math.PI,Math.PI*2);g.fill();
+   g.strokeStyle=red;g.lineWidth=2;g.beginPath();g.arc(px+pw*.52,py+ph*.35,34,0,Math.PI*2);g.stroke();
+   g.fillStyle=paper;g.font="10px Arial";g.fillText("UPLOAD VERIFIED IMAGE",px+5,py+ph-8);
+  }else if(c.kind==="doc"){
+   g.fillStyle="#f4eedf";g.fillRect(px,py,pw,ph);
+   for(let j=0;j<6;j++){g.fillStyle=j===1?"#8f3f3c":"#b5ad9e";g.fillRect(px+12,py+13+j*20,pw-(j%2?42:24),j===1?7:3);}
+   g.fillStyle="#9b3737";g.fillRect(px+pw-76,py+ph-35,60,17);
+   g.fillStyle="#fff";g.font="9px Arial";g.fillText("SOURCE",px+pw-67,py+ph-23);
+  }else{
+   g.fillStyle="#d7d1c2";g.fillRect(px,py,pw,ph);
+   g.strokeStyle="#aaa18e";g.lineWidth=1;
+   for(let j=0;j<5;j++){g.beginPath();g.moveTo(px+8,py+18+j*22);g.lineTo(px+pw-8,py+18+j*22);g.stroke();}
+   g.beginPath();g.moveTo(px+18,py+ph-12);g.lineTo(px+pw*.38,py+25);g.lineTo(px+pw*.68,py+ph*.55);g.lineTo(px+pw-18,py+32);g.stroke();
+   g.fillStyle=red;g.beginPath();g.arc(px+pw*.68,py+ph*.55,7,0,Math.PI*2);g.fill();
+  }
+  g.restore();
+ });
+ // Pins and the central case label.
+ [[350,370],[505,340],[775,360],[920,390],[220,490],[1030,495]].forEach(([x,y],i)=>{
+  g.fillStyle=red;g.beginPath();g.arc(x,y,7+2*e,0,Math.PI*2);g.fill();
+  g.strokeStyle="#f2c7b9";g.lineWidth=2;g.beginPath();g.arc(x,y,12+2*e,0,Math.PI*2);g.stroke();
+ });
+ g.fillStyle=red;g.fillRect(95,525,6,45);
+ g.fillStyle="#e8e1d2";g.font="800 19px 'Arial Narrow',Arial,sans-serif";
+ g.fillText(String(s.metricLabel||"CASE FILE").toUpperCase().slice(0,42),115,545);
+ g.fillStyle=muted;g.font="12px monospace";g.fillText("EVIDENCE LINKS · VERIFY EVERY CONNECTION",115,568);
+ g.fillStyle="#d0c8b8";g.font="11px monospace";g.fillText("SOURCE: "+String(s.source||"ADD VERIFIED SOURCE").toUpperCase().slice(0,70),95,600);
+}
+
 window.ForgeVOXVisuals={
  draw:(type,g,ctx)=>{
   g.save();
@@ -260,6 +331,7 @@ window.ForgeVOXVisuals={
   else if(type==="diagram")drawDiagram(g,ctx);
   else if(type==="illustration")drawIllustration(g,ctx);
   else if(type==="kinetic")drawKinetic(g,ctx);
+  else if(type==="caseboard")drawCaseboard(g,ctx);
   g.restore();
  }
 };

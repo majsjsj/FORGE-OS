@@ -26,7 +26,7 @@ For every scene specify:
 - For 2D, describe virtual camera and parallax layers explicitly.
 - Never use random zooms, nervous shake, or simultaneous competing camera moves.
 
-## Continuity
+## Detective / crime mystery visual grammar\n- Use overhead evidence-table compositions, macro document details, slow lateral moves across a case board, and deliberate push-ins to a relevant clue.\n- Compose image/document clusters with clear hierarchy: primary evidence, supporting evidence, relationship line, then explanatory label.\n- Use motivated practical pools of light, charcoal negative space, warm archival paper and restrained red clue accents. Avoid generic blue hacker UI, excessive glitch, horror gore, or sensationalized police imagery.\n- Keep every connector line attached to the correct evidence node and visually explain the relationship.\n\n## Continuity
 Keep proportions, lens feel, light direction, palette, screen direction, and geography consistent. Record the outgoing pose and the next incoming pose.
 
 ## Output
