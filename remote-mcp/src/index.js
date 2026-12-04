@@ -413,6 +413,29 @@ function validateProjectMemoryTarget(projectPath, branch) {
 const TOOLS = [
 
   {
+    name: "forge_vox_illustration_read",
+    description: "Read a saved VOX vector illustration SVG from workspace/<project>/vox/illustrations on an isolated project branch. Returns SVG source and SHA for safe revision.",
+    inputSchema: {
+      type: "object",
+      properties: { project_path: { type: "string" }, branch: { type: "string" }, filename: { type: "string" } },
+      required: ["project_path", "branch", "filename"], additionalProperties: false
+    }
+  },
+  {
+    name: "forge_vox_illustration_save",
+    description: "Save a Claude-created original SVG vector illustration to workspace/<project>/vox/illustrations/<filename>.svg. Rejects scripts, event handlers, foreign objects, embedded images and external references. Requires confirm=true after user approval; update requires expected_sha from forge_vox_illustration_read.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        project_path: { type: "string" }, branch: { type: "string" }, filename: { type: "string" },
+        svg: { type: "string" }, expected_sha: { type: "string", pattern: "^[a-fA-F0-9]{40}$" }, confirm: { type: "boolean" }
+      },
+      required: ["project_path", "branch", "filename", "svg", "confirm"], additionalProperties: false
+    }
+  },
+
+
+  {
     name: "forge_vox_director_playbook",
     description: "Return the VOX executive-director playbook or one specialist playbook for story, cinematography, infographics, motion graphics, 2D illustration, or post-production. Use before preparing a VOX film. This supplies directing rules; it does not generate media or call paid services.",
     inputSchema: {
@@ -1134,7 +1157,67 @@ function validateVoxProductionPlan(plan) {
   };
 }
 
+
+function validateVoxSvg(svg) {
+  if (typeof svg !== "string" || new TextEncoder().encode(svg).byteLength > 250000)
+    throw new Error("SVG must be UTF-8 text no larger than 250 KB.");
+  const value = svg.trim();
+  if (!/^<svg(?:\s|>)/i.test(value) || !/<\/svg>\s*$/i.test(value) || !/<svg[^>]*\bviewBox\s*=/i.test(value))
+    throw new Error("Illustration must be a complete SVG root with a viewBox.");
+  const unsafe = [
+    /<\s*(script|foreignObject|iframe|object|embed|image)\b/i,
+    /\bon[a-z]+\s*=/i,
+    /javascript\s*:/i,
+    /<!DOCTYPE|<!ENTITY|<\?xml-stylesheet/i,
+    /(?:href|xlink:href)\s*=\s*["'](?!#)/i,
+    /url\s*\(\s*["']?(?!#)/i,
+    /@import/i
+  ];
+  if (unsafe.some(pattern => pattern.test(value)))
+    throw new Error("SVG contains an unsafe script, event handler, embedded object, or external resource reference.");
+  return { valid: true, bytes: new TextEncoder().encode(svg).byteLength, viewBox_present: true };
+}
+function voxIllustrationPath(projectPath, filename) {
+  const project = validateWorkspacePath(projectPath, true);
+  if (project === "workspace") throw new Error("Choose a project directory inside workspace/.");
+  if (typeof filename !== "string" || !/^[a-z0-9][a-z0-9-]{0,63}\.svg$/i.test(filename))
+    throw new Error("filename must be a simple .svg name using letters, numbers, and hyphens.");
+  return project + "/vox/illustrations/" + filename;
+}
+
 async function callTool(name, args, env) {
+
+  if (name === "forge_vox_illustration_read") {
+    const branch = validateProjectBranch(args.branch);
+    if (branch === "main") throw new Error("VOX illustrations must use an isolated forge/projects/ branch.");
+    const path = voxIllustrationPath(args.project_path, args.filename);
+    const file = await callTool("forge_workspace_read", { path: path, branch: branch }, env);
+    if (!/\.svg$/i.test(path) || !/<svg[\s>]/i.test(file.content))
+      throw new Error("The selected file is not a readable SVG illustration.");
+    validateVoxSvg(file.content);
+    return { path: path, branch: branch, sha: file.sha, svg: file.content };
+  }
+  if (name === "forge_vox_illustration_save") {
+    if (args.confirm !== true) throw new Error("Illustration not saved: confirm=true is required.");
+    const branch = validateProjectBranch(args.branch);
+    if (branch === "main") throw new Error("VOX illustrations must use an isolated forge/projects/ branch.");
+    const path = voxIllustrationPath(args.project_path, args.filename);
+    const report = validateVoxSvg(args.svg);
+    let current = null;
+    try { current = await callTool("forge_workspace_read", { path: path, branch: branch }, env); }
+    catch (error) {
+      if (!String(error && error.message || error).includes("GitHub API 404")) throw error;
+    }
+    if (current && !args.expected_sha) throw new Error("Existing illustration requires expected_sha from forge_vox_illustration_read.");
+    if (current && current.sha !== args.expected_sha) throw new Error("Stale illustration SHA. Read the latest SVG before updating.");
+    if (!current && args.expected_sha) throw new Error("expected_sha was supplied but no illustration exists.");
+    const saved = await callTool("forge_workspace_write", {
+      path: path, branch: branch, content: args.svg,
+      ...(args.expected_sha ? { expected_sha: args.expected_sha } : {}), confirm: true
+    }, env);
+    return { ...saved, validation: report, note: "Original SVG illustration committed to the isolated project branch. No render, build, deployment, or merge was started." };
+  }
+
 
   if (name === "forge_vox_director_playbook") {
     return voxDirectorPlaybook(args.specialty || "master");
