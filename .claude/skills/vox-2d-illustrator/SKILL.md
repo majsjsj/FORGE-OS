@@ -24,7 +24,7 @@ For recurring objects or characters record silhouette, proportions, front/side/t
 Separate background, far depth, main silhouette, internal parts, highlights, callouts, labels, and foreground occlusion. State what moves and what stays fixed, including parallax speed.
 
 ## SVG / vector delivery
-Produce valid standalone SVG with viewBox, named groups, clean paths, reusable definitions, explicit fills and strokes, accessible text, and no remote assets or embedded unlicensed imagery.
+Produce valid standalone SVG with viewBox, named groups, clean paths, reusable definitions, explicit fills and strokes, accessible text, and no remote assets or embedded unlicensed imagery. After the user approves the design, save it with MCP forge_vox_illustration_save. Read a saved asset with forge_vox_illustration_read before revising it; pass expected_sha when updating. Do not save drafts without approval.
 
 ## Animation
 Use reveals, strokes, pivots, rotation, translation, part separation, and controlled scale changes. Show cause before effect. Highlight only the component currently discussed and remove the highlight when focus changes.
