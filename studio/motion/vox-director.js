@@ -35,7 +35,7 @@ function inject(){
  '<label>PRIMARY AUDIENCE<input id="voxAudience" value="Curious general audience"></label>',
  '<label>OUTPUT FORMAT<select id="voxFormat"><option value="9:16">Vertical 9:16 · Shorts / Reels</option><option value="16:9" selected>Landscape 16:9 · YouTube</option><option value="1:1">Square 1:1</option><option value="4:5">Portrait 4:5</option></select></label>',
  '<label>DIRECTING MODE<select id="voxMode"><option value="hybrid">Hybrid documentary · recommended</option><option value="2d">Premium 2D explainer</option><option value="infographic">Data-led infographic film</option><option value="motion">Kinetic motion graphics</option><option value="cinematic">Cinematic documentary</option><option value="technical">Technical / anatomy cutaway</option></select></label>',
- '<label>LANGUAGE<select id="voxLanguage"><option value="English">English</option><option value="Arabic">Arabic</option><option value="Arabic with English labels">Arabic + English labels</option></select></label>',
+ '<label>VISUAL STYLE<select id="voxStyle"><option value="cinematic_doc">Premium cinematic documentary</option><option value="detective">Detective / crime mystery casefile</option><option value="investigative">Investigative journalism</option><option value="archival">Historical archive / dossier</option><option value="noir">Minimal noir mystery</option></select></label>\n<label>LANGUAGE<select id="voxLanguage"><option value="English">English</option><option value="Arabic">Arabic</option><option value="Arabic with English labels">Arabic + English labels</option></select></label>',
  '<label>RUNTIME TARGET<input id="voxRuntime" type="number" min="5" max="3600" value="60"></label>',
  '<label>RETENTION INTENSITY<select id="voxRetention"><option value="high">High, but truthful</option><option value="measured">Measured documentary</option><option value="deep">Long-form deep dive</option></select></label>',
  '<label class="wide">STORY PROMISE / WHY SHOULD VIEWERS CARE?<textarea id="voxPromise" placeholder="What surprising thing will the viewer understand by the end?"></textarea></label>',
@@ -57,7 +57,7 @@ function deckState(){
  return {
   audience:$("voxAudience")?.value||"",
   format:$("voxFormat")?.value||"16:9",
-  mode:$("voxMode")?.value||"hybrid",
+  mode:$("voxMode")?.value||"hybrid",\n  style:$("voxStyle")?.value||"cinematic_doc",
   language:$("voxLanguage")?.value||"English",
   runtime:Math.max(5,Math.min(3600,Number($("voxRuntime")?.value)||60)),
   retention:$("voxRetention")?.value||"high",
@@ -70,7 +70,7 @@ function loadDeck(){
  try{
   const s=JSON.parse(localStorage.getItem(KEY)||"null");
   if(!s)return;
-  for(const [k,id] of Object.entries({audience:"voxAudience",format:"voxFormat",mode:"voxMode",language:"voxLanguage",runtime:"voxRuntime",retention:"voxRetention",promise:"voxPromise",constraints:"voxConstraints"}))
+  for(const [k,id] of Object.entries({audience:"voxAudience",format:"voxFormat",mode:"voxMode",style:"voxStyle",language:"voxLanguage",runtime:"voxRuntime",retention:"voxRetention",promise:"voxPromise",constraints:"voxConstraints"}))
    if(s[k]!=null&&$(id))$(id).value=s[k];
  }catch(e){}
 }
@@ -101,7 +101,7 @@ function makeBrief(){
   JSON.stringify({direction:d,seedScene:seed,existingVoxProject:p},null,2),"",
   "## Directing standard",
   "- Open on a concrete visual question or truthful surprising moment in the first 1–3 seconds. No logo intro or generic greeting.",
-  "- Establish a clear promise, escalate curiosity, and pay off every open loop.",
+  "- Establish a clear promise, escalate curiosity, and pay off every open loop.",\n  "- If visual style is detective/crime mystery, use a restrained case-file grammar: charcoal evidence-board backgrounds, condensed editorial headlines, archival paper cards, photo/document/map placeholders, red investigation strings and pins, thin connector lines, evidence labels, timestamps, redaction bars, magnified details, and deliberate reveal order. Use red only for links, warnings, or key clues; use warm paper white and muted amber for archival material.",\n  "- Build evidence-board compositions with meaningful connections between supplied/licensed images, maps, documents and timeline nodes. Each connector must express a real relationship; never imply guilt or causation without evidence. Do not fabricate surveillance photos, police records, case numbers, badges, seals, or documentary evidence. Label reconstructions and illustrative visuals clearly.",
   "- Every shot has narrative purpose, composition, focal subject, camera path, lighting, animation beats, transition, sound and continuity.",
   "- Use original 2D illustration, layered vector diagrams, cutaways, exploded views, infographic systems, kinetic type and visual metaphors when they explain the idea better than generic footage.",
   "- Make movement readable: anticipation, action, emphasis, settle. State keyframe timing and easing; no random zoom or shake.",
