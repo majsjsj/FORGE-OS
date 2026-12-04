@@ -25,7 +25,7 @@ Save the approved plan at `workspace/<project>/vox/production-plan.json`.
 - `duration`: total runtime in seconds.
 - `fps`: 24, 25, 30, 50, or 60.
 - `aspectRatio`: 16:9, 9:16, 1:1, or 4:5.
-- `scenes`: 1–240 scene cards; durations should sum to total runtime.
+- `scenes`: 1–240 scene cards; durations must sum to total runtime within 0.1 seconds.
 - `clips`: 1–2000 timeline clips.
 - `voiceSegments`: timed narration metadata, not audio files.
 - `motionGraphics.scenes`: scenes compatible with the Motion Graphics editor.
