@@ -11,6 +11,12 @@ VOX combines a standalone storyboard and local canvas renderer with Claude-direc
 - `vox-2d-illustrator`: vector art, cutaways, anatomy, exploded views, 2.5D.
 - `vox-post-production`: editing, sound, captions, finishing, export QA.
 
+## Detective / crime mystery visual style
+- The VOX editor includes a `caseboard` visual treatment with animated evidence cards, connector strings, clue pins, document/map placeholders, and a case-file source strip.
+- The Director Desk includes a visual-style preset for detective/crime mystery, investigative journalism, archival dossier, and noir direction. The preset guides Claude's production brief; it does not automatically supply licensed photographs or verified records.
+- Use genuine user-supplied or licensed images/documents. The local caseboard graphic uses labelled placeholders and schematic cards, not real case evidence. Replace placeholders only with verified assets.
+- Every connector line must represent a sourced relationship. Label reconstructions and illustrative material; never fabricate official records, surveillance images, case numbers, police insignia, or guilt.
+
 ## Original 2D vector assets
 - Claude can author standalone, self-contained SVG illustrations.
 - Use `forge_vox_illustration_save` to commit approved SVG art under `workspace/<project>/vox/illustrations/`.
