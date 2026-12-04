@@ -80,6 +80,7 @@ function currentProject(){
 }
 function makeBrief(){
  const p=currentProject(),d=deckState();
+ const directorProject={...p,scenes:(p.scenes||[]).map(({caseImages,...scene})=>({...scene,caseImageCount:Array.isArray(caseImages)?caseImages.length:0}))};
  const seed={
   project:p.project||$("project")?.value||"Untitled VOX production",
   headline:$("headline")?.value||"",
@@ -99,7 +100,7 @@ function makeBrief(){
   "## Required first action",
   "Call FORGE MCP forge_vox_director_playbook with specialty=master. Then retrieve the relevant specialists: story, cinematography, infographics, motion_graphics, illustration_2d, and post_production. When working in Claude Code, load .claude/skills/vox-master-director/SKILL.md and the matching specialist skills.","",
   "## Approved brief",
-  JSON.stringify({direction:d,seedScene:seed,existingVoxProject:p},null,2),"",
+  JSON.stringify({direction:d,seedScene:seed,existingVoxProject:directorProject},null,2),"",
   "## Directing standard",
   "- Open on a concrete visual question or truthful surprising moment in the first 1–3 seconds. No logo intro or generic greeting.",
   "- Establish a clear promise, escalate curiosity, and pay off every open loop.",
@@ -158,7 +159,7 @@ function importPlan(file){
  reader.readAsText(file);
 }
 inject();loadDeck();
-["voxAudience","voxFormat","voxMode","voxLanguage","voxRuntime","voxRetention","voxPromise","voxConstraints"].forEach(id=>$(id)?.addEventListener("change",saveDeck));
+["voxAudience","voxFormat","voxMode","voxStyle","voxLanguage","voxRuntime","voxRetention","voxPromise","voxConstraints"].forEach(id=>$(id)?.addEventListener("change",saveDeck));
 $("voxCopyBrief")?.addEventListener("click",copyBrief);
 $("voxDownloadBrief")?.addEventListener("click",()=>download(makeBrief(),"vox-claude-director-brief.md","text/markdown"));
 $("voxImportPlan")?.addEventListener("click",()=>$("voxPlanFile").click());
