@@ -6,10 +6,11 @@
 <div class="layout"><aside><div class="eyebrow">01 / STORY DIRECTION</div><h1>Make facts feel cinematic.</h1><p class="lead">Build a documentary sequence from narration, evidence, maps, data and visual explanations. Original graphics are generated locally in this browser.</p>
 <div class="field"><label>PROJECT TITLE</label><input id="project" value="The hidden story behind the numbers"></div>
 <div class="field"><label>SCENE HEADLINE</label><input id="headline" value="A world changing faster than we think"></div>
+<div class="field"><label>2D VISUAL SUBJECT / OBJECT</label><input id="visualSubject" value="A moving mechanical joint" maxlength="120"></div>
 <div class="field"><label>NARRATION / EXPLANATION</label><textarea id="narration">A single number can hide a much larger story. Follow the evidence, compare the change, and see what the data reveals.</textarea></div>
 <div class="grid2"><div class="field"><label>KEY METRIC</label><input id="metric" value="72%"></div><div class="field"><label>METRIC LABEL</label><input id="metricLabel" value="CHANGE OVER TIME"></div></div>
 <div class="field"><label>DATA VALUES · COMMA SEPARATED</label><input id="values" value="18,26,34,49,61,72"></div>
-<div class="grid2"><div class="field"><label>VISUAL LANGUAGE</label><select id="visual"><option value="chart">Animated data</option><option value="map">Map / route</option><option value="quote">Editorial quote</option><option value="comparison">Before / after</option><option value="timeline">Historical timeline</option></select></div><div class="field"><label>CAMERA MOVE</label><select id="camera"><option value="push">Slow push-in</option><option value="pan">Lateral pan</option><option value="static">Locked frame</option><option value="drift">Documentary drift</option></select></div></div>
+<div class="grid2"><div class="field"><label>VISUAL LANGUAGE</label><select id="visual"><option value="chart">Animated data</option><option value="map">Map / route</option><option value="quote">Editorial quote</option><option value="comparison">Before / after</option><option value="timeline">Historical timeline</option><option value="infographic">Editorial infographic</option><option value="diagram">Explainer flow diagram</option><option value="illustration">2D vector illustration</option><option value="kinetic">Kinetic typography</option></select></div><div class="field"><label>CAMERA MOVE</label><select id="camera"><option value="push">Slow push-in</option><option value="pan">Lateral pan</option><option value="static">Locked frame</option><option value="drift">Documentary drift</option></select></div></div>
 <div class="field"><label>PROVENANCE / SOURCE NOTE</label><input id="source" value="Add a verifiable source before publishing"></div>
 <div class="grid2"><div class="field"><label>DURATION · SEC</label><input id="duration" type="number" min="3" max="60" value="12"></div><div class="field"><label>ACCENT COLOR</label><input id="accent" type="color" value="#70e2d7"></div></div>
 <div class="actions"><button class="btn primary" id="update">UPDATE SCENE</button><button class="btn" id="add">＋ ADD SCENE</button></div><p class="note">VOX creates visual treatments, not verified facts. Confirm every statistic, map boundary, quote and source before publishing. No external stock assets are bundled.</p></aside>
@@ -18,7 +19,7 @@
 <div class="below"><section class="card"><h3>SEQUENCE / STORYBOARD</h3><div id="scenes"></div><p class="note">Each scene stores its own headline, narration, metric, data and visual treatment. Select a scene to edit it.</p></section><section class="card"><h3>EDITORIAL CHECKLIST</h3><div class="note">✓ Distinct visual hierarchy and cinematic typography<br><br>✓ Animated charts, map-route schematic, quote, comparison and timeline treatments<br><br>✓ Camera motion, scene sequence and local MP4 export where browser H.264 recording is available, with WebM fallback<br><br>○ Connect verified map datasets and licensed imagery<br><br>○ Add voice-over waveform, sound design and full multitrack finishing in FORGE EDIT<br><br>MP4/H.264 is attempted first when this browser reports a supported encoder; the export validates the MP4 container before downloading. If MP4 recording is unavailable, VOX falls back to WebM. Actual encoder support and output must still be verified on the target device.</div><div class="status" id="renderStatus">NO RENDER YET</div></section></div></main></div>
 <script>
 (()=>{const $=id=>document.getElementById(id),c=$("screen"),g=c.getContext("2d");let scenes=[],selected=0,raf=0,recording=null;
-const fields=["headline","narration","metric","metricLabel","values","visual","camera","source","duration","accent"];
+const fields=["headline","visualSubject","narration","metric","metricLabel","values","visual","camera","source","duration","accent"];
 function read(){return Object.fromEntries(fields.map(k=>[k,$(k).value]));}
 function apply(s){fields.forEach(k=>$(k).value=s[k]??"");$("project").value=s.project||$("project").value;}
 function clean(s){return String(s||"").replace(/[&<>"]/g,"").slice(0,150);}
@@ -33,6 +34,7 @@ if(s.visual==="chart"){const vals=String(s.values).split(",").map(Number).filter
 else if(s.visual==="map"){g.strokeStyle="rgba(112,226,215,.25)";g.lineWidth=2;for(let i=0;i<12;i++){g.beginPath();g.ellipse(630,390,180+i*24,80+i*12,i*.12,0,Math.PI*2);g.stroke()}const pts=[[340,420],[470,300],[630,360],[780,240],[940,330]];g.beginPath();pts.forEach((p,i)=>i?g.lineTo(...p):g.moveTo(...p));g.strokeStyle=a;g.lineWidth=7;g.stroke();pts.forEach(([x,y],i)=>{g.beginPath();g.arc(x,y,8+5*e,0,Math.PI*2);g.fillStyle=i===pts.length-1?"#f4bd70":a;g.fill()});g.fillStyle="#fff";g.font="900 70px Arial";g.fillText(clean(s.metric),90,580);g.font="18px Arial";g.fillStyle="#aab8ca";g.fillText("SCHEMATIC ROUTE · REPLACE WITH VERIFIED GEOGRAPHIC DATA",90,620);}
 else if(s.visual==="quote"){g.fillStyle=a;g.font="150px Georgia";g.fillText("“",100,390);g.fillStyle="#fff";g.font="italic 42px Georgia";wrap(s.narration,180,330,880,62);g.fillStyle="#aab8ca";g.font="18px Arial";g.fillText(clean(s.source),185,570);}
 else if(s.visual==="comparison"){g.fillStyle="rgba(255,255,255,.07)";g.fillRect(100,270,500,260);g.fillRect(680,270,500,260);g.fillStyle="#aab8ca";g.font="20px Arial";g.fillText("BEFORE",130,315);g.fillText("AFTER",710,315);g.fillStyle=a;g.fillRect(145,370,300,22);g.fillRect(725,370,Math.max(30,400*e),22);g.fillStyle="#fff";g.font="900 72px Arial";g.fillText("01",145,490);g.fillText(clean(s.metric),725,490);}
+else if(["infographic","diagram","illustration","kinetic"].includes(s.visual)){if(window.ForgeVOXVisuals?.draw)window.ForgeVOXVisuals.draw(s.visual,g,{w,h,a,e,s});}
 else{const x0=150,y=450,step=950/Math.max(1,String(s.values).split(",").length-1);g.strokeStyle=a;g.lineWidth=5;g.beginPath();String(s.values).split(",").forEach((v,i)=>{const x=x0+i*step,yy=y-(Number(v)||0)*2.5*e;i?g.lineTo(x,yy):g.moveTo(x,yy);g.fillStyle=a;g.fillRect(x-5,yy-5,10,10)});g.stroke();g.fillStyle="#aab8ca";g.font="20px Arial";g.fillText("THEN",140,530);g.fillText("NOW",1050,530);}
 g.fillStyle="#d5deea";g.font="21px Arial";wrap(s.narration,88,640,1040,28);g.fillStyle="#8292a8";g.font="13px Arial";g.fillText(clean(s.source),88,690);g.restore();$("clock").textContent="00:"+String(Math.floor(t*Number(s.duration||12))).padStart(2,"0")+" / 00:"+String(Number(s.duration||12)).padStart(2,"0");}
 $("update").onclick=sync;$("add").onclick=()=>addScene({headline:"A new visual chapter",metric:"NEW",visual:"chart"});$("scenes").onclick=e=>{const b=e.target.closest("[data-scene]");if(!b)return;sync();selected=Number(b.dataset.scene);apply(scenes[selected]);renderList();draw(1);};$("prev").onclick=()=>{sync();selected=Math.max(0,selected-1);apply(scenes[selected]);renderList();draw(1)};$("next").onclick=()=>{sync();selected=Math.min(scenes.length-1,selected+1);apply(scenes[selected]);renderList();draw(1)};
@@ -46,6 +48,35 @@ function drawSequence(at){let cursor=0;for(let i=0;i<scenes.length;i++){const s=
 $("play").onclick=()=>{sync();cancelAnimationFrame(raf);const total=sequenceDuration(),start=performance.now();const tick=n=>{const elapsed=Math.min(total,(n-start)/1000);drawSequence(elapsed);if(elapsed<total)raf=requestAnimationFrame(tick);else $("status").textContent="FULL SEQUENCE COMPLETE · "+scenes.length+" SCENES";};$("status").textContent="PLAYING FULL SEQUENCE · "+scenes.length+" SCENES";raf=requestAnimationFrame(tick);};
 $("record").onclick=()=>{sync();if(!c.captureStream||!window.MediaRecorder){$("renderStatus").textContent="Video recording unavailable in this browser.";return;}if(recording&&recording.state!=="inactive")return;const mp4Types=["video/mp4;codecs=avc1.42E01E","video/mp4;codecs=avc1.4D401E","video/mp4"],webmTypes=["video/webm;codecs=vp9","video/webm;codecs=vp8","video/webm"],mime=mp4Types.find(x=>MediaRecorder.isTypeSupported(x))||webmTypes.find(x=>MediaRecorder.isTypeSupported(x));if(!mime){$("renderStatus").textContent="This browser cannot record MP4 or WebM.";return;}const isMp4=mime.startsWith("video/mp4"),stream=c.captureStream(30),chunks=[],total=sequenceDuration();let stopped=false;try{recording=new MediaRecorder(stream,{mimeType:mime,videoBitsPerSecond:8000000});}catch(err){stream.getTracks().forEach(t=>t.stop());$("renderStatus").textContent="Recorder could not start: "+err.message;return;}recording.ondataavailable=e=>{if(e.data.size)chunks.push(e.data);};recording.onerror=e=>{$("renderStatus").textContent="Recording error: "+(e.error?.message||"unknown error");};recording.onstop=async()=>{if(stopped)return;stopped=true;try{const blob=new Blob(chunks,{type:mime});if(isMp4){const sig=new Uint8Array(await blob.slice(0,16).arrayBuffer()),box=String.fromCharCode(...sig.slice(4,8));if(box!=="ftyp"&&box!=="styp")throw new Error("The browser did not produce a valid MP4 container; no file was downloaded.");}const u=URL.createObjectURL(blob),a=document.createElement("a");a.href=u;a.download=isMp4?"forge-vox-full-sequence.mp4":"forge-vox-full-sequence.webm";a.click();setTimeout(()=>URL.revokeObjectURL(u),5000);$("renderStatus").textContent=(isMp4?"MP4 saved":"WebM fallback saved")+" · "+scenes.length+" scenes · "+(blob.size/1048576).toFixed(1)+" MB";}catch(err){$("renderStatus").textContent="Export validation failed: "+err.message;}finally{stream.getTracks().forEach(t=>t.stop());}};recording.start();$("renderStatus").textContent="Recording full sequence · "+scenes.length+" scenes · "+total.toFixed(1)+" sec";const start=performance.now();const tick=n=>{const elapsed=Math.min(total,(n-start)/1000);drawSequence(elapsed);if(elapsed<total&&recording.state==="recording")requestAnimationFrame(tick);else if(recording.state==="recording")recording.stop();};requestAnimationFrame(tick);};
 
+
+window.ForgeVOX={
+ exportData:()=>{sync();return {format:"forge-vox-v2",version:2,project:$("project").value,scenes:scenes.map(s=>({...s}))};},
+ importData:data=>{
+  const source=data&& (data.voxProject||data.vox_project||data);
+  if(!source||!Array.isArray(source.scenes)||source.scenes.length<1||source.scenes.length>240)throw Error("A VOX plan must contain 1–240 scenes.");
+  const allowed=new Set(["chart","map","quote","comparison","timeline","infographic","diagram","illustration","kinetic"]);
+  const next=source.scenes.map((s,i)=>{
+   if(!s||typeof s!=="object"||Array.isArray(s))throw Error("Invalid scene "+(i+1)+".");
+   return {
+    headline:String(s.headline||s.title||("Scene "+(i+1))).slice(0,150),
+    visualSubject:String(s.visualSubject||s.subject||"").slice(0,120),
+    narration:String(s.narration||s.voiceover||"").slice(0,4000),
+    metric:String(s.metric||"").slice(0,40),
+    metricLabel:String(s.metricLabel||s.label||"").slice(0,120),
+    values:String(Array.isArray(s.values)?s.values.join(","):(s.values||"")).slice(0,300),
+    visual:allowed.has(s.visual)?s.visual:"infographic",
+    camera:["push","pan","static","drift"].includes(s.camera)?s.camera:"push",
+    source:String(s.source||s.sourceNote||"").slice(0,500),
+    duration:Math.max(3,Math.min(60,Number(s.duration)||12)),
+    accent:/^#[0-9a-f]{6}$/i.test(s.accent||"")?s.accent:"#70e2d7"
+   };
+  });
+  scenes=next.map((s,i)=>({...s,id:"vox-import-"+(i+1)}));selected=0;apply(scenes[0]);
+  if(source.project)$("project").value=String(source.project).slice(0,150);
+  renderList();draw(1);return {ok:true,scenes:scenes.length};
+ }
+};
+
 addScene({});
 })();
-</script></body></html>
+</script><script src="vox-director.js"></script></body></html>
