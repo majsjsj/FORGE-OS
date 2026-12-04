@@ -27,7 +27,7 @@ These skills guide Claude's work; they do not change the underlying model or aut
 5. Present the plan for user approval.
 6. After approval, save via `forge_vox_plan_save` to an isolated `forge/projects/` branch.
 7. The plan is saved at `workspace/<project>/vox/production-plan.json`.
-8. Motion Studio polls `/motion-plan?project=<workspace-path>&ref=<project-branch>` after the Worker change is deployed.
+8. The standalone VOX editor currently imports a JSON plan file. The read-only `/motion-plan?project=<workspace-path>&ref=<project-branch>` endpoint exposes the saved public-repository plan as JSON for external clients; the editor does not automatically sync from it yet.
 
 ## Public repository boundary
 The plan is committed to a public repository. Never store private notes, passwords, tokens, keys, payment details, personal data, or licensed media in it.
