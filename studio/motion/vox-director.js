@@ -183,7 +183,7 @@ function drawInfographic(g,ctx){
  if(value!==null){
   const max=Math.max(1,...vals),ratio=Math.max(0,Math.min(1,value/max));
   g.strokeStyle=ctx.a;g.beginPath();g.arc(cx,cy,r,-Math.PI/2,-Math.PI/2+Math.PI*2*ratio*ctx.e);g.stroke();
-  label(g,String(value),cx-28,cy+12,35,"#fff","800");
+  label(g,String(ctx.s.metric||value),cx-28,cy+12,35,"#fff","800");
  }else{label(g,"—",cx-12,cy+12,35,"#fff","800");}
  label(g,ctx.s.metricLabel||"KEY METRIC",x0+24,top+226,15,"#aebbd0","700");
  if(vals.length){
