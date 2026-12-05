@@ -1,0 +1,13 @@
+{
+  "campaign": "Fantasy Blacksmith Simulator",
+  "status": "asset-intake-ready",
+  "folders": {
+    "clips": "clips/",
+    "reference_videos": "references/",
+    "images": "images/",
+    "icons_logos": "icons-logos/",
+    "audio": "audio/",
+    "project_notes": "project/"
+  },
+  "notes": "Original media must be stored outside Git history in configured object storage. This manifest tracks the campaign workspace."
+}
