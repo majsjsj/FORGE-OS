@@ -14,8 +14,8 @@ You are the 3D art director and technical artist. Use the browser editor as the 
 
 ## Claude handoff
 1. Create an isolated branch named forge/projects/<short-slug> with forge_project_branch_create. Never write to main.
-2. Save workspace/<short-slug>/scene.forge3d.json with forge_workspace_write on that branch, confirm=true, then read it back with forge_workspace_read.
-3. Use this declarative JSON contract. Rotations are degrees; positions and scales are arrays of three world-space numbers:
+2. Call `forge_3d_studio_playbook` with the matching focus (`scene`, `product`, `animation`, or `science`) and follow its constraints. Author a declarative `FORGE-3D` scene, then call `forge_3d_scene_validate` before saving. Fix every validation error; review warnings.
+3. Save `workspace/<short-slug>/scene.forge3d.json` with `forge_workspace_write` on that isolated branch, `confirm=true`, then read it back with `forge_workspace_read`. Rotations are degrees; positions and scales are arrays of three world-space numbers:
 ```json
 {
   "format": "FORGE-3D",
