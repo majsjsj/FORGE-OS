@@ -585,7 +585,6 @@ function snapshot() {
 }
 function recordHistory() {
   const state = snapshot();
-  if (state === lastSnapshot) return;
   history.push(state);
   if (history.length > 40) history.shift();
   redoHistory = [];
@@ -868,9 +867,10 @@ function makeAnimationClips(exportScene) {
       const q = new THREE.Quaternion().setFromEuler(euler);
       return [q.x, q.y, q.z, q.w];
     });
-    tracks.push(new THREE.VectorKeyframeTrack(target.uuid + ".position", times, positions));
-    tracks.push(new THREE.QuaternionKeyframeTrack(target.uuid + ".quaternion", times, quaternions));
-    tracks.push(new THREE.VectorKeyframeTrack(target.uuid + ".scale", times, scales));
+    const trackNode = target.name || original.name;
+    tracks.push(new THREE.VectorKeyframeTrack(trackNode + ".position", times, positions));
+    tracks.push(new THREE.QuaternionKeyframeTrack(trackNode + ".quaternion", times, quaternions));
+    tracks.push(new THREE.VectorKeyframeTrack(trackNode + ".scale", times, scales));
   }
   return tracks.length ? [new THREE.AnimationClip("FORGE Timeline", -1, tracks)] : [];
 }
@@ -1213,12 +1213,17 @@ async function loadLinkedSceneFromURL() {
   if (!filePath.startsWith("workspace/") || parts.some((part) => !part || part === "." || part === "..")) {
     throw new Error("Shared scene file must be inside workspace/.");
   }
-  const encodedBranch = branch.split("/").map(encodeURIComponent).join("/");
   const encodedFile = parts.map(encodeURIComponent).join("/");
-  const url = "https://raw.githubusercontent.com/majsjsj/FORGE-OS/" + encodedBranch + "/" + encodedFile;
-  const response = await fetch(url, { cache: "no-store" });
+  const url = "https://api.github.com/repos/majsjsj/FORGE-OS/contents/" + encodedFile + "?ref=" + encodeURIComponent(branch);
+  const response = await fetch(url, { cache: "no-store", headers: { Accept: "application/vnd.github+json" } });
   if (!response.ok) throw new Error("Shared scene file returned HTTP " + response.status);
-  const data = await response.json();
+  const payload = await response.json();
+  if (!payload || typeof payload.content !== "string" || payload.encoding !== "base64") {
+    throw new Error("GitHub did not return a readable UTF-8 scene file.");
+  }
+  const binary = atob(payload.content.replace(/\\s/g, ""));
+  const bytes = Uint8Array.from(binary, (character) => character.charCodeAt(0));
+  const data = JSON.parse(new TextDecoder().decode(bytes));
   replaceSceneFromJSON(data);
   return true;
 }
