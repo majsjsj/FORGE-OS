@@ -238,13 +238,7 @@ for f in range(1, 361, 3):
         spark.scale = (on, on, on)
         spark.keyframe_insert(data_path="scale", frame=f)
 
-# Set linear interpolation for mechanical motion.
-for obj in [crank_root, *pistons, *rod_objects, *spark_objects]:
-    if obj.animation_data and obj.animation_data.action:
-        for fc in obj.animation_data.action.fcurves:
-            for kp in fc.keyframe_points:
-                kp.interpolation = "LINEAR"
-
+# Blender 5.2 uses layered Actions; keep its native keyframe interpolation API.
 # ---------- Lighting ----------
 def area_light(name, loc, energy, color, size, target=(0, 0, 1.4)):
     bpy.ops.object.light_add(type="AREA", location=loc)
@@ -281,10 +275,6 @@ aim_camera(90, (2.4, -8.0, 3.7), (0, 0, 1.55))
 aim_camera(180, (-3.8, -8.6, 3.5), (0, 0, 1.55))
 aim_camera(270, (-1.0, -7.2, 5.8), (0, 0, 1.45))
 aim_camera(360, (4.4, -8.8, 5.0), (0, 0, 1.45))
-for fc in camera.animation_data.action.fcurves:
-    for kp in fc.keyframe_points:
-        kp.interpolation = "BEZIER"
-
 def hud_text(body, y, size, mat, start, end, name):
     curve = bpy.data.curves.new(name, "FONT")
     curve.body = body
