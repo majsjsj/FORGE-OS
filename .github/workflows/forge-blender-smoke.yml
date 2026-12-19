@@ -1,0 +1,88 @@
+name: FORGE Blender Cloud Smoke Test
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/forge-blender-smoke.yml"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: forge-blender-smoke-test
+  cancel-in-progress: false
+
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout workflow source
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: main
+          path: source
+          persist-credentials: false
+
+      - name: Checkout isolated Blender project
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: forge/projects/blender-cloud-test
+          path: project
+          persist-credentials: false
+
+      - name: Install official Blender 5.2.5 LTS
+        env:
+          BLENDER_VERSION: "5.2.5"
+        run: |
+          set -euo pipefail
+          archive="blender-$BLENDER_VERSION-linux-x64.tar.xz"
+          base="https://download.blender.org/release/Blender5.2"
+          curl --fail --location --retry 3 --retry-all-errors "$base/$archive" -o "$RUNNER_TEMP/$archive"
+          curl --fail --location --retry 3 --retry-all-errors "$base/$archive.sha256" -o "$RUNNER_TEMP/$archive.sha256"
+          expected="$(awk -v file="$archive" '$2 == file {print $1; exit}' "$RUNNER_TEMP/$archive.sha256")"
+          test "\${#expected}" -eq 64
+          printf '%s  %s\n' "$expected" "$RUNNER_TEMP/$archive" | sha256sum --check -
+          mkdir -p "$RUNNER_TEMP/blender"
+          tar -xJf "$RUNNER_TEMP/$archive" --strip-components=1 -C "$RUNNER_TEMP/blender"
+          echo "$RUNNER_TEMP/blender" >> "$GITHUB_PATH"
+          "$RUNNER_TEMP/blender/blender" --background --factory-startup --python-expr "import bpy; print('FORGE Blender runtime ready:', bpy.app.version_string)"
+
+      - name: Install FFmpeg
+        run: |
+          if ! command -v ffmpeg >/dev/null 2>&1; then
+            sudo apt-get update
+            sudo apt-get install -y ffmpeg
+          fi
+          ffmpeg -version | head -n 1
+
+      - name: Build and render Blender scene
+        working-directory: project
+        run: |
+          set -euo pipefail
+          blender --background --factory-startup --python workspace/tests/blender-cloud-test/build_scene.py
+          test -s workspace/tests/blender-cloud-test/outputs/forge_orbital_studio.blend
+          test -s workspace/tests/blender-cloud-test/outputs/preview.png
+          test -s workspace/tests/blender-cloud-test/outputs/forge_orbital_preview.mp4
+          file workspace/tests/blender-cloud-test/outputs/*
+
+      - name: Save verified outputs to isolated project branch
+        working-directory: project
+        env:
+          GH_TOKEN: \${{ github.token }}
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add workspace/tests/blender-cloud-test/outputs
+          git commit -m "FORGE: save Blender cloud smoke-test renders" || echo "No output changes to commit"
+          git -c http.extraheader="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)" push origin HEAD:refs/heads/forge/projects/blender-cloud-test
+
+      - name: Upload render outputs
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: forge-blender-cloud-test-outputs
+          path: project/workspace/tests/blender-cloud-test/outputs/
+          if-no-files-found: error
+          retention-days: 7
