@@ -40,9 +40,9 @@ jobs:
           archive="blender-$BLENDER_VERSION-linux-x64.tar.xz"
           base="https://download.blender.org/release/Blender5.2"
           curl --fail --location --retry 3 --retry-all-errors "$base/$archive" -o "$RUNNER_TEMP/$archive"
-          curl --fail --location --retry 3 --retry-all-errors "$base/$archive.sha256" -o "$RUNNER_TEMP/$archive.sha256"
-          expected="$(awk -v file="$archive" '$2 == file {print $1; exit}' "$RUNNER_TEMP/$archive.sha256")"
-          test "\${#expected}" -eq 64
+          curl --fail --location --retry 3 --retry-all-errors "$base/blender-$BLENDER_VERSION.sha256" -o "$RUNNER_TEMP/blender-$BLENDER_VERSION.sha256"
+          expected="$(awk -v file="$archive" '$2 == file {print $1; exit}' "$RUNNER_TEMP/blender-$BLENDER_VERSION.sha256")"
+          test "${#expected}" -eq 64
           printf '%s  %s\n' "$expected" "$RUNNER_TEMP/$archive" | sha256sum --check -
           mkdir -p "$RUNNER_TEMP/blender"
           tar -xJf "$RUNNER_TEMP/$archive" --strip-components=1 -C "$RUNNER_TEMP/blender"
@@ -62,15 +62,16 @@ jobs:
         run: |
           set -euo pipefail
           blender --background --factory-startup --python workspace/tests/blender-cloud-test/build_scene.py
-          test -s workspace/tests/blender-cloud-test/outputs/forge_orbital_studio.blend
-          test -s workspace/tests/blender-cloud-test/outputs/preview.png
-          test -s workspace/tests/blender-cloud-test/outputs/forge_orbital_preview.mp4
+          test -s workspace/tests/blender-cloud-test/outputs/engine_cutaway_explainer.blend
+          test -s workspace/tests/blender-cloud-test/outputs/engine_explainer_poster.png
+          test -s workspace/tests/blender-cloud-test/outputs/how_a_car_engine_works.mp4
+          test -s workspace/tests/blender-cloud-test/outputs/voiceover_script.txt
           file workspace/tests/blender-cloud-test/outputs/*
 
       - name: Save verified outputs to isolated project branch
         working-directory: project
         env:
-          GH_TOKEN: \${{ github.token }}
+          GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
           git config user.name "github-actions[bot]"
