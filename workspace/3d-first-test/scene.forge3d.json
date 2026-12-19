@@ -1,0 +1,259 @@
+{
+  "format": "FORGE-3D",
+  "version": 1,
+  "name": "FORGE 3D — First Product Studio",
+  "background": "#141b2a",
+  "lighting": "studio",
+  "objects": [
+    {
+      "type": "box",
+      "name": "Obsidian Display Plinth",
+      "position": [
+        0,
+        0.12,
+        0
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        3.8,
+        0.32,
+        2.8
+      ],
+      "material": {
+        "color": "#1c293d",
+        "roughness": 0.28,
+        "metalness": 0.58
+      }
+    },
+    {
+      "type": "cylinder",
+      "name": "Sculpture Stem",
+      "position": [
+        0,
+        0.95,
+        0
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        0.34,
+        1.35,
+        0.34
+      ],
+      "material": {
+        "color": "#8c9baa",
+        "roughness": 0.24,
+        "metalness": 0.82
+      }
+    },
+    {
+      "type": "sphere",
+      "name": "Hero Orb",
+      "position": [
+        0,
+        2.1,
+        0
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        0.78,
+        0.78,
+        0.78
+      ],
+      "material": {
+        "color": "#d6b46d",
+        "roughness": 0.2,
+        "metalness": 0.78
+      }
+    },
+    {
+      "type": "torus",
+      "name": "Gold Orbit Ring",
+      "position": [
+        0,
+        2.1,
+        0
+      ],
+      "rotation": [
+        88,
+        0,
+        22
+      ],
+      "scale": [
+        1.18,
+        1.18,
+        1.18
+      ],
+      "material": {
+        "color": "#e8c77d",
+        "roughness": 0.19,
+        "metalness": 0.88
+      },
+      "keyframes": [
+        {
+          "frame": 0,
+          "position": [
+            0,
+            2.1,
+            0
+          ],
+          "rotation": [
+            88,
+            0,
+            22
+          ],
+          "scale": [
+            1.18,
+            1.18,
+            1.18
+          ]
+        },
+        {
+          "frame": 72,
+          "position": [
+            0,
+            2.1,
+            0
+          ],
+          "rotation": [
+            88,
+            0,
+            382
+          ],
+          "scale": [
+            1.18,
+            1.18,
+            1.18
+          ]
+        }
+      ]
+    },
+    {
+      "type": "torus",
+      "name": "Titanium Cross Ring",
+      "position": [
+        0,
+        2.1,
+        0
+      ],
+      "rotation": [
+        34,
+        64,
+        8
+      ],
+      "scale": [
+        1.32,
+        1.32,
+        1.32
+      ],
+      "material": {
+        "color": "#7ea3c5",
+        "roughness": 0.23,
+        "metalness": 0.86
+      }
+    },
+    {
+      "type": "sphere",
+      "name": "Accent Sphere A",
+      "position": [
+        -1.22,
+        0.74,
+        0.45
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        0.2,
+        0.2,
+        0.2
+      ],
+      "material": {
+        "color": "#9bbbd3",
+        "roughness": 0.14,
+        "metalness": 0.55
+      }
+    },
+    {
+      "type": "sphere",
+      "name": "Accent Sphere B",
+      "position": [
+        1.22,
+        0.74,
+        -0.45
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        0.2,
+        0.2,
+        0.2
+      ],
+      "material": {
+        "color": "#c18a68",
+        "roughness": 0.35,
+        "metalness": 0.35
+      }
+    },
+    {
+      "type": "pointLight",
+      "name": "Warm Accent Light",
+      "position": [
+        -3.5,
+        3.8,
+        2.4
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "color": "#ffc98c",
+      "intensity": 28,
+      "distance": 14
+    },
+    {
+      "type": "pointLight",
+      "name": "Cool Rim Accent",
+      "position": [
+        3.2,
+        2.8,
+        -3
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "color": "#7eabff",
+      "intensity": 30,
+      "distance": 14
+    }
+  ]
+}
