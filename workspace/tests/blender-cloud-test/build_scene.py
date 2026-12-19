@@ -21,8 +21,9 @@ for block in bpy.data.materials:
     bpy.data.materials.remove(block)
 
 scene = bpy.context.scene
-scene.render.engine = "BLENDER_EEVEE_NEXT"
-scene.eevee.taa_render_samples = 16
+scene.render.engine = "BLENDER_EEVEE"
+if hasattr(scene, "eevee") and hasattr(scene.eevee, "taa_render_samples"):
+    scene.eevee.taa_render_samples = 12
 scene.render.resolution_x = 720
 scene.render.resolution_y = 1280
 scene.render.resolution_percentage = 75
@@ -181,19 +182,24 @@ shaft.location = (0, 0, 0)
 shaft.rotation_euler = (0, 0, 0)
 
 phases = [0, math.pi, math.pi, 0]
+crank_radius = 0.30
 rod_objects = []
 pistons = []
 spark_objects = []
 for i, (x, phase) in enumerate(zip(xs, phases)):
     web = cyl(f"Crank web {i+1}", (x, 0, 0), 0.40, 0.18, copper, axis_x=True, vertices=40)
     web.parent = crank_root
+    web.rotation_euler = (0, math.pi / 2, 0)
     web.location = (x, 0, 0)
     pin = cyl(f"Offset crank pin {i+1}", (x, 0.30, 0), 0.135, 0.24, silver, axis_x=True, vertices=32)
     pin.parent = crank_root
-    pin.location = (x, 0, 0.30)
+    pin.rotation_euler = (0, math.pi / 2, 0)
+    pin.location = (x, crank_radius * math.sin(phase), crank_radius * math.cos(phase))
     piston = cyl(f"Moving piston {i+1}", (x, 0, 2.0), 0.345, 0.32, silver, vertices=64)
     for k in range(3):
-        torus(f"Piston ring {i+1}-{k+1}", (x, 0, 2.0 + (k-1)*0.075), 0.342, 0.018, gold)
+        ring = torus(f"Piston ring {i+1}-{k+1}", (x, 0, 2.0 + (k-1)*0.075), 0.342, 0.018, gold)
+        ring.parent = piston
+        ring.location = (0, 0, (k-1)*0.075)
     pistons.append(piston)
     rod = link_cylinder(f"Animated connecting rod {i+1}", copper, 0.105)
     rod_objects.append(rod)
@@ -207,7 +213,7 @@ for i, (x, phase) in enumerate(zip(xs, phases)):
 # Crankshaft root turns around the X axis.
 for f in range(1, 361, 6):
     theta = (f - 1) / 359 * math.tau * 2
-    crank_root.rotation_euler.x = theta
+    crank_root.rotation_euler.x = -theta
     crank_root.keyframe_insert(data_path="rotation_euler", frame=f, index=0)
 
 # Piston and connecting-rod kinematics; keyframe densely enough for smooth 20 fps playback.
@@ -301,7 +307,7 @@ def hud_text(body, y, size, mat, start, end, name):
     obj.keyframe_insert(data_path="scale", frame=min(360, end+8))
     return obj
 
-hud_text("THE ENGINE\\nINSIDE", 2.40, 0.34, white, 1, 55, "Opening title")
+hud_text("THE ENGINE\nINSIDE", 2.40, 0.34, white, 1, 55, "Opening title")
 hud_text("FOUR STROKES. ONE POWERFUL IDEA.", 1.78, 0.13, muted, 8, 68, "Opening subheading")
 hud_text("01  /  INTAKE", 2.46, 0.27, muted, 62, 132, "Intake title")
 hud_text("AIR + FUEL ENTER THE CYLINDER", 1.98, 0.145, white, 62, 132, "Intake caption")
