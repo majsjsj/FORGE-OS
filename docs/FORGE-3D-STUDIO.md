@@ -1,5 +1,7 @@
 # FORGE 3D Studio
 
+FORGE 3D now has two execution modes: the existing interactive Three.js editor and an optional native Blender 5.2.5 LTS CPU/headless runner. See [FORGE Blender Cloud Runtime](FORGE-BLENDER-CLOUD.md) for its exact scope and limits.
+
 Browser editor: https://majsjsj.github.io/FORGE-OS/studio/3d/
 
 ## Current capabilities
@@ -23,4 +25,4 @@ The `.claude/skills/forge-3d-studio/SKILL.md` provides the director workflow. Cl
 A scene project may contain `format: FORGE-3D`, `version: 1`, `name`, `background`, `lighting`, and an `objects` array. Each object supports `type`, `name`, `position`, `rotation` in degrees, `scale`, `material`, `visible`, and optional `keyframes`. Supported mesh types are `box`, `cube`, `sphere`, `cylinder`, `cone`, `torus`, `plane`, `torusKnot`, and `icosphere`; `pointLight` and `camera` are also supported.
 
 ## Boundaries
-This is a focused browser scene editor, not the Blender desktop application. It does not currently provide sculpting, topology editing, UV unwrapping, node graphs, physics simulation, compositing, or MP4 rendering. PNG is a realtime viewport capture, not a path-traced render. GLB/OBJ export is designed for continuing work in Blender or another 3D application.
+The browser page itself remains a focused Three.js editor, not the Blender desktop application. Native Blender sculpt/mesh operations, UVs, shader/geometry nodes, simulation setup, compositing, CPU rendering, and MP4 encoding are performed by separate headless Blender Python jobs. These jobs create editable `.blend` files but do not provide a streamed Blender GUI. PNG from the browser page is a realtime viewport capture, not a path-traced render. GLB/OBJ export is designed for continuing work in Blender or another 3D application.
