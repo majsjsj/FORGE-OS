@@ -94,7 +94,7 @@ jobs:
           checksum_path="$RUNNER_TEMP/$archive.sha256"
           curl --fail --location --retry 3 --retry-all-errors "$base/$archive" -o "$archive_path"
           curl --fail --location --retry 3 --retry-all-errors "$base/$archive.sha256" -o "$checksum_path"
-          expected="$(awk -v file="$archive" '$2 == file || $2 == "*" file {print $1; exit}' "$checksum_path")"
+          expected="$(awk -v file="$archive" '$2 == file {print $1; exit}' "$checksum_path")"
           test "${#expected}" -eq 64 || { echo "::error::Could not read the official Blender SHA-256 checksum."; exit 1; }
           printf '%s  %s\n' "$expected" "$archive_path" | sha256sum --check -
           mkdir -p "$RUNNER_TEMP/blender"
@@ -105,6 +105,11 @@ jobs:
       - name: Confirm FFmpeg availability
         if: ${{ inputs.runtime == 'blender' }}
         run: |
+          set -euo pipefail
+          if ! command -v ffmpeg >/dev/null 2>&1; then
+            sudo apt-get update
+            sudo apt-get install -y ffmpeg
+          fi
           command -v ffmpeg
           ffmpeg -version | head -n 1
 
