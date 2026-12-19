@@ -76,7 +76,7 @@ test("Blender cloud dispatch selects the pinned official LTS runtime", async () 
 
   const dispatch = calls.find(call => call.path === "actions/workflows/forge-cloud-session.yml/dispatches");
   assert.ok(dispatch);
-  assert.equal(dispatch.body.ref, branch);
+  assert.equal(dispatch.body.ref, "main");
   assert.equal(dispatch.body.inputs.runtime, "blender");
   assert.equal(dispatch.body.inputs.project_branch, branch);
   assert.equal(dispatch.body.inputs.save_changes, "true");
