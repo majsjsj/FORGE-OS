@@ -430,13 +430,15 @@ function forge3DStudioPlaybook(focus = "scene") {
   return {
     title: "FORGE 3D STUDIO DIRECTOR",
     editor: "https://majsjsj.github.io/FORGE-OS/studio/3d/",
-    engine: "Browser-based Three.js scene editor; this is not the Blender desktop application.",
+    engine: "Dual mode: realtime Three.js browser editor plus official Blender 5.2.5 LTS running headless on a temporary free GitHub-hosted CPU runner. The Blender runner is batch automation, not a persistent interactive desktop or live screen stream.",
     workflow: [
-      "Create a fresh isolated forge/projects/<slug> branch using forge_project_branch_create.",
-      "Author a declarative FORGE-3D JSON scene and call forge_3d_scene_validate before writing.",
-      "Save workspace/<slug>/scene.forge3d.json with forge_workspace_write, branch=<isolated branch>, confirm=true. Read it back with forge_workspace_read.",
-      "Return the editor URL with URL-encoded branch and file query parameters. The editor loads the committed scene from the public GitHub raw file.",
-      "For revisions, read the current file first, use its returned SHA for the update, validate again, and provide the updated editor URL."
+      "Create or reuse an isolated forge/projects/<slug> branch using forge_project_branch_create; never write project files to main.",
+      "Use the browser editor for interactive scene blocking and fast WebGL previews. Author and validate its declarative FORGE-3D scene with forge_3d_scene_validate.",
+      "For native Blender-only work such as sculpt-mode mesh operations, UV unwrap, Shader Editor nodes, Geometry Nodes, simulation setup, compositor nodes, or MP4 rendering, write a bpy automation script at workspace/<slug>/blender/build.py. Use Blender's Python API and save a native .blend file plus compact preview/output files under workspace/<slug>/outputs/.",
+      "Run actual Blender on the cloud with forge_cloud_run using branch=<isolated branch>, project_path=workspace/<slug>, runtime=blender, command='\"$BLENDER_BIN\" --background --factory-startup --python blender/build.py', save_changes=true, and confirm=true after the user requests the run. The job downloads and verifies the official Blender 5.2.5 LTS binary, then gives the script up to 20 minutes on CPU.",
+      "Use forge_cloud_latest, forge_cloud_details, and forge_cloud_logs to inspect the job. Do not state that it finished until the run reports success.",
+      "Return the project branch and direct GitHub file links for the saved .blend, preview image, and MP4. The project branch is public; do not save private material, credentials, or unlicensed assets.",
+      "For browser scene revisions, read the current file first, preserve its SHA, validate again, and provide the updated editor URL."
     ],
     scene_schema: {
       format: "FORGE-3D", version: 1,
@@ -458,16 +460,18 @@ function forge3DStudioPlaybook(focus = "scene") {
       }
     },
     capabilities: [
-      "Realtime WebGL viewport with orbit, pan, zoom, orthographic-like axis views, and transform gizmos.",
+      "Realtime WebGL viewport with orbit, pan, zoom, axis views, and transform gizmos.",
       "Primitive mesh creation, object outliner, selection, visibility, duplication, deletion, and focus.",
-      "PBR surface controls and material presets; world background and lighting presets.",
-      "Cameras, point lights, transform keyframes, timeline scrubbing and playback.",
-      "Import GLB/GLTF/OBJ; export GLB with supported transform animation, OBJ, FORGE scene JSON, and viewport PNG."
+      "PBR surface controls, material presets, world background, lighting presets, cameras, point lights, keyframes, and timeline.",
+      "Native Blender Python automation for mesh editing and sculpt-mode operations, UV mapping/unwrapping, material Shader Nodes, Geometry Nodes, animation, physics/simulation setup, compositing, CPU rendering, and H.264 MP4 encoding, subject to Blender's Python API and the runtime budget.",
+      "Save native .blend projects and PNG/MP4 outputs from Blender jobs; use browser editor GLB/OBJ import and export for quick interactive handoff."
     ],
     limits: [
-      "No full Blender parity; no sculpting, retopology, UV editor, node-based shader graph, physics simulation, compositor, or MP4 render pipeline.",
-      "PNG is a realtime viewport capture, not path-traced rendering.",
-      "Runtime Three.js modules are loaded from jsDelivr, so the browser needs network access."
+      "The free Blender runner is temporary and CPU-only: no GPU/Cycles GPU acceleration, no always-on session, no remote desktop, and no live Blender UI streaming. Each Blender command is limited to 20 minutes.",
+      "Complex Cycles scenes, simulations, high resolutions, long animations, and very dense sculpt meshes may exceed free CPU time. Use low-sample previews, Eevee/Workbench where suitable, and final CPU Cycles only when practical.",
+      "Blender Python automation creates and edits real Blender data, but it is not direct finger-driven sculpting in a streamed Blender desktop. The native .blend can later be opened in desktop Blender.",
+      "The browser Three.js viewport remains a separate simplified editor; its PNG capture is a realtime viewport image, not a path-traced render.",
+      "Three.js runtime modules load from jsDelivr, so the browser needs network access."
     ],
     direction: [...shared, ...(focusRules[focus] || focusRules.scene)]
   };
@@ -974,12 +978,13 @@ const TOOLS = [
   },
   {
     name: "forge_cloud_run",
-    description: "Run a user-requested setup, dependency installation, test, or project command in a fresh isolated GitHub-hosted cloud workspace. The runner is temporary, has no repository secrets, and has a 10-minute command limit. Requires confirm=true. Set save_changes=true only when the user explicitly wants resulting project files committed to the same isolated forge/projects/ branch; saved changes are limited to 200 files and 50 MB per session. This consumes GitHub Actions quota.",
+    description: "Run a user-requested command in a fresh isolated GitHub-hosted cloud workspace. runtime=standard provides the existing shell environment; runtime=blender installs the official Blender 5.2.5 LTS binary and FFmpeg for CPU/headless Blender Python automation, native .blend creation, UV and node workflows, still rendering, and MP4 export. The runner is temporary, has no repository secrets, and commands are limited to 10 minutes (standard) or 20 minutes (Blender). Requires confirm=true. Set save_changes=true only when the user explicitly wants resulting project files committed to the same isolated forge/projects/ branch; saves are limited by the workflow's project-delta size limits. This consumes GitHub Actions runner time.",
     inputSchema: {
       type: "object",
       properties: {
         branch: { type: "string", description: "Existing forge/projects/ branch; main is not allowed." },
         project_path: { type: "string", description: "Project directory inside workspace/." },
+        runtime: { type: "string", enum: ["standard", "blender"], description: "Optional execution runtime. Use blender for actual Blender 5.2.5 LTS background jobs; defaults to standard." },
         command: { type: "string", description: "Command to run in the project folder, maximum 8000 characters. Never include secrets." },
         save_changes: { type: "boolean", description: "Optional; true commits changed files back to this project branch. Defaults to false." },
         confirm: { type: "boolean" }
@@ -2152,14 +2157,20 @@ if (name === "forge_vox_plan_save") {
     if (projectPath === "workspace") throw new Error("Choose a project directory inside workspace/.");
     if (typeof args.command !== "string" || !args.command.trim() || args.command.length > 8000 || args.command.includes("\0"))
       throw new Error("command must be non-empty, contain no NUL bytes, and be no longer than 8000 characters.");
+    const runtime = args.runtime === undefined ? "standard" : args.runtime;
+    if (!["standard", "blender"].includes(runtime))
+      throw new Error("runtime must be standard or blender.");
     const saveChanges = args.save_changes === true;
     await branchHead(env, branch);
     await github(env, `actions/workflows/${CLOUD_WORKFLOW}/dispatches`, {
       method: "POST",
-      body: JSON.stringify({ ref: branch, inputs: { project_branch: branch, project_path: projectPath, command: args.command, save_changes: String(saveChanges) } })
+      body: JSON.stringify({ ref: branch, inputs: { project_branch: branch, project_path: projectPath, runtime, command: args.command, save_changes: String(saveChanges) } })
     });
-    return { accepted: true, branch, project_path: projectPath, save_changes: saveChanges, command_timeout_seconds: 600, workflow: CLOUD_WORKFLOW,
-      message: saveChanges ? "Cloud session accepted. Changed files will be committed only inside the selected project directory and only to the same isolated branch. Use forge_cloud_latest/details/logs to inspect it." : "Cloud session accepted. Changes are temporary and will be discarded when the runner ends. Use forge_cloud_latest/details/logs to inspect it." };
+    const commandTimeout = runtime === "blender" ? 1200 : 600;
+    return { accepted: true, branch, project_path: projectPath, runtime, save_changes: saveChanges, command_timeout_seconds: commandTimeout, workflow: CLOUD_WORKFLOW,
+      message: runtime === "blender"
+        ? "Blender cloud job accepted. Official Blender 5.2.5 LTS will run headless on CPU; use forge_cloud_latest/details/logs to inspect progress. This is a temporary batch runner, not a live desktop."
+        : (saveChanges ? "Cloud session accepted. Changed files will be committed only inside the selected project directory and only to the same isolated branch. Use forge_cloud_latest/details/logs to inspect it." : "Cloud session accepted. Changes are temporary and will be discarded when the runner ends. Use forge_cloud_latest/details/logs to inspect it.") };
   }
 
   if (name === "forge_cloud_latest") {

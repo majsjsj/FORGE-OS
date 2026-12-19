@@ -11,6 +11,14 @@ on:
         description: Project directory inside workspace/
         required: true
         type: string
+      runtime:
+        description: Standard cloud shell or official Blender LTS headless runtime
+        required: true
+        default: standard
+        type: choice
+        options:
+          - standard
+          - blender
       command:
         description: Setup, test, or project command (max 8000 chars)
         required: true
@@ -31,17 +39,21 @@ concurrency:
 jobs:
   execute:
     runs-on: ubuntu-latest
-    timeout-minutes: 12
+    timeout-minutes: 30
     steps:
       - name: Validate branch and project directory
         env:
           PROJECT_BRANCH: ${{ inputs.project_branch }}
           PROJECT_PATH: ${{ inputs.project_path }}
+          RUNTIME: ${{ inputs.runtime }}
         run: |
           python - <<'PY'
           import os
           from pathlib import Path
           branch = os.environ["PROJECT_BRANCH"]
+          runtime = os.environ["RUNTIME"]
+          if runtime not in {"standard", "blender"}:
+              raise SystemExit("Unsupported cloud runtime.")
           raw = os.environ["PROJECT_PATH"]
           p = Path(raw)
           if not branch.startswith("forge/projects/") or ".." in branch or "//" in branch:
@@ -70,17 +82,51 @@ jobs:
           print(f"Cloud workspace ready: {resolved.relative_to(root)}")
           PY
 
+      - name: Install official Blender 5.2.5 LTS (CPU / headless)
+        if: ${{ inputs.runtime == 'blender' }}
+        env:
+          BLENDER_VERSION: 5.2.5
+        run: |
+          set -euo pipefail
+          archive="blender-$BLENDER_VERSION-linux-x64.tar.xz"
+          base="https://download.blender.org/release/Blender5.2"
+          archive_path="$RUNNER_TEMP/$archive"
+          checksum_path="$RUNNER_TEMP/$archive.sha256"
+          curl --fail --location --retry 3 --retry-all-errors "$base/$archive" -o "$archive_path"
+          curl --fail --location --retry 3 --retry-all-errors "$base/$archive.sha256" -o "$checksum_path"
+          expected="$(awk -v file="$archive" '$2 == file {print $1; exit}' "$checksum_path")"
+          test "${#expected}" -eq 64 || { echo "::error::Could not read the official Blender SHA-256 checksum."; exit 1; }
+          printf '%s  %s\n' "$expected" "$archive_path" | sha256sum --check -
+          mkdir -p "$RUNNER_TEMP/blender"
+          tar -xJf "$archive_path" --strip-components=1 -C "$RUNNER_TEMP/blender"
+          test -x "$RUNNER_TEMP/blender/blender"
+          echo "BLENDER_BIN=$RUNNER_TEMP/blender/blender" >> "$GITHUB_ENV"
+          "$RUNNER_TEMP/blender/blender" --background --factory-startup --python-expr "import bpy; print('FORGE Blender runtime ready:', bpy.app.version_string)"
+      - name: Confirm FFmpeg availability
+        if: ${{ inputs.runtime == 'blender' }}
+        run: |
+          set -euo pipefail
+          if ! command -v ffmpeg >/dev/null 2>&1; then
+            sudo apt-get update
+            sudo apt-get install -y ffmpeg
+          fi
+          command -v ffmpeg
+          ffmpeg -version | head -n 1
+
       - name: Execute in isolated cloud workspace
         env:
           PROJECT_PATH: ${{ inputs.project_path }}
           COMMAND: ${{ inputs.command }}
+          RUNTIME: ${{ inputs.runtime }}
         shell: bash
         run: |
           set -euo pipefail
           cd "$PROJECT_PATH"
-          printf 'FORGE Cloud Execution Session\nBranch: %s\nProject: %s\n' "$GITHUB_REF_NAME" "$PROJECT_PATH"
+          printf 'FORGE Cloud Execution Session\nBranch: %s\nProject: %s\nRuntime: %s\n' "$GITHUB_REF_NAME" "$PROJECT_PATH" "$RUNTIME"
           printf '\n$ %s\n\n' "$COMMAND"
-          timeout --signal=TERM --kill-after=10s 600s bash -lc "$COMMAND"
+          session_timeout=600
+          if [[ "$RUNTIME" == "blender" ]]; then session_timeout=1200; fi
+          timeout --signal=TERM --kill-after=10s "${session_timeout}s" bash -lc "$COMMAND"
 
       - name: Package safe project delta
         if: ${{ inputs.save_changes }}
