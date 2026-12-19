@@ -54,12 +54,16 @@ jobs:
         run: |
           if ! command -v ffmpeg >/dev/null 2>&1; then
             sudo apt-get update
-            sudo apt-get install -y ffmpeg
+            sudo apt-get install -y ffmpeg libegl1 libegl-mesa0 libgl1 libglx-mesa0 libgbm1 libxkbcommon0
           fi
           ffmpeg -version | head -n 1
 
       - name: Build and render Blender scene
         working-directory: project
+        env:
+          LIBGL_ALWAYS_SOFTWARE: "1"
+          EGL_PLATFORM: "surfaceless"
+          MESA_LOADER_DRIVER_OVERRIDE: "llvmpipe"
         run: |
           set -euo pipefail
           blender --background --factory-startup --python workspace/tests/blender-cloud-test/build_scene.py
