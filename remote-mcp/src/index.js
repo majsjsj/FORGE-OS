@@ -430,13 +430,15 @@ function forge3DStudioPlaybook(focus = "scene") {
   return {
     title: "FORGE 3D STUDIO DIRECTOR",
     editor: "https://majsjsj.github.io/FORGE-OS/studio/3d/",
-    engine: "Browser-based Three.js scene editor; this is not the Blender desktop application.",
+    engine: "Dual mode: realtime Three.js browser editor plus official Blender 5.2.5 LTS running headless on a temporary free GitHub-hosted CPU runner. The Blender runner is batch automation, not a persistent interactive desktop or live screen stream.",
     workflow: [
-      "Create a fresh isolated forge/projects/<slug> branch using forge_project_branch_create.",
-      "Author a declarative FORGE-3D JSON scene and call forge_3d_scene_validate before writing.",
-      "Save workspace/<slug>/scene.forge3d.json with forge_workspace_write, branch=<isolated branch>, confirm=true. Read it back with forge_workspace_read.",
-      "Return the editor URL with URL-encoded branch and file query parameters. The editor loads the committed scene from the public GitHub raw file.",
-      "For revisions, read the current file first, use its returned SHA for the update, validate again, and provide the updated editor URL."
+      "Create or reuse an isolated forge/projects/<slug> branch using forge_project_branch_create; never write project files to main.",
+      "Use the browser editor for interactive scene blocking and fast WebGL previews. Author and validate its declarative FORGE-3D scene with forge_3d_scene_validate.",
+      "For native Blender-only work such as sculpt-mode mesh operations, UV unwrap, Shader Editor nodes, Geometry Nodes, simulation setup, compositor nodes, or MP4 rendering, write a bpy automation script at workspace/<slug>/blender/build.py. Use Blender's Python API and save a native .blend file plus compact preview/output files under workspace/<slug>/outputs/.",
+      "Run actual Blender on the cloud with forge_cloud_run using branch=<isolated branch>, project_path=workspace/<slug>, runtime=blender, command='\"$BLENDER_BIN\" --background --factory-startup --python blender/build.py', save_changes=true, and confirm=true after the user requests the run. The job downloads and verifies the official Blender 5.2.5 LTS binary, then gives the script up to 20 minutes on CPU.",
+      "Use forge_cloud_latest, forge_cloud_details, and forge_cloud_logs to inspect the job. Do not state that it finished until the run reports success.",
+      "Return the project branch and direct GitHub file links for the saved .blend, preview image, and MP4. The project branch is public; do not save private material, credentials, or unlicensed assets.",
+      "For browser scene revisions, read the current file first, preserve its SHA, validate again, and provide the updated editor URL."
     ],
     scene_schema: {
       format: "FORGE-3D", version: 1,
@@ -458,16 +460,18 @@ function forge3DStudioPlaybook(focus = "scene") {
       }
     },
     capabilities: [
-      "Realtime WebGL viewport with orbit, pan, zoom, orthographic-like axis views, and transform gizmos.",
+      "Realtime WebGL viewport with orbit, pan, zoom, axis views, and transform gizmos.",
       "Primitive mesh creation, object outliner, selection, visibility, duplication, deletion, and focus.",
-      "PBR surface controls and material presets; world background and lighting presets.",
-      "Cameras, point lights, transform keyframes, timeline scrubbing and playback.",
-      "Import GLB/GLTF/OBJ; export GLB with supported transform animation, OBJ, FORGE scene JSON, and viewport PNG."
+      "PBR surface controls, material presets, world background, lighting presets, cameras, point lights, keyframes, and timeline.",
+      "Native Blender Python automation for mesh editing and sculpt-mode operations, UV mapping/unwrapping, material Shader Nodes, Geometry Nodes, animation, physics/simulation setup, compositing, CPU rendering, and H.264 MP4 encoding, subject to Blender's Python API and the runtime budget.",
+      "Save native .blend projects and PNG/MP4 outputs from Blender jobs; use browser editor GLB/OBJ import and export for quick interactive handoff."
     ],
     limits: [
-      "No full Blender parity; no sculpting, retopology, UV editor, node-based shader graph, physics simulation, compositor, or MP4 render pipeline.",
-      "PNG is a realtime viewport capture, not path-traced rendering.",
-      "Runtime Three.js modules are loaded from jsDelivr, so the browser needs network access."
+      "The free Blender runner is temporary and CPU-only: no GPU/Cycles GPU acceleration, no always-on session, no remote desktop, and no live Blender UI streaming. Each Blender command is limited to 20 minutes.",
+      "Complex Cycles scenes, simulations, high resolutions, long animations, and very dense sculpt meshes may exceed free CPU time. Use low-sample previews, Eevee/Workbench where suitable, and final CPU Cycles only when practical.",
+      "Blender Python automation creates and edits real Blender data, but it is not direct finger-driven sculpting in a streamed Blender desktop. The native .blend can later be opened in desktop Blender.",
+      "The browser Three.js viewport remains a separate simplified editor; its PNG capture is a realtime viewport image, not a path-traced render.",
+      "Three.js runtime modules load from jsDelivr, so the browser needs network access."
     ],
     direction: [...shared, ...(focusRules[focus] || focusRules.scene)]
   };
