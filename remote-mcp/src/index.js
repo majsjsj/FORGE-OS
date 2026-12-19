@@ -974,12 +974,13 @@ const TOOLS = [
   },
   {
     name: "forge_cloud_run",
-    description: "Run a user-requested setup, dependency installation, test, or project command in a fresh isolated GitHub-hosted cloud workspace. The runner is temporary, has no repository secrets, and has a 10-minute command limit. Requires confirm=true. Set save_changes=true only when the user explicitly wants resulting project files committed to the same isolated forge/projects/ branch; saved changes are limited to 200 files and 50 MB per session. This consumes GitHub Actions quota.",
+    description: "Run a user-requested command in a fresh isolated GitHub-hosted cloud workspace. runtime=standard provides the existing shell environment; runtime=blender installs the official Blender 5.2.5 LTS binary and FFmpeg for CPU/headless Blender Python automation, native .blend creation, UV and node workflows, still rendering, and MP4 export. The runner is temporary, has no repository secrets, and commands are limited to 10 minutes (standard) or 20 minutes (Blender). Requires confirm=true. Set save_changes=true only when the user explicitly wants resulting project files committed to the same isolated forge/projects/ branch; saves are limited by the workflow's project-delta size limits. This consumes GitHub Actions runner time.",
     inputSchema: {
       type: "object",
       properties: {
         branch: { type: "string", description: "Existing forge/projects/ branch; main is not allowed." },
         project_path: { type: "string", description: "Project directory inside workspace/." },
+        runtime: { type: "string", enum: ["standard", "blender"], description: "Optional execution runtime. Use blender for actual Blender 5.2.5 LTS background jobs; defaults to standard." },
         command: { type: "string", description: "Command to run in the project folder, maximum 8000 characters. Never include secrets." },
         save_changes: { type: "boolean", description: "Optional; true commits changed files back to this project branch. Defaults to false." },
         confirm: { type: "boolean" }
@@ -2152,14 +2153,20 @@ if (name === "forge_vox_plan_save") {
     if (projectPath === "workspace") throw new Error("Choose a project directory inside workspace/.");
     if (typeof args.command !== "string" || !args.command.trim() || args.command.length > 8000 || args.command.includes("\0"))
       throw new Error("command must be non-empty, contain no NUL bytes, and be no longer than 8000 characters.");
+    const runtime = args.runtime === undefined ? "standard" : args.runtime;
+    if (!["standard", "blender"].includes(runtime))
+      throw new Error("runtime must be standard or blender.");
     const saveChanges = args.save_changes === true;
     await branchHead(env, branch);
     await github(env, `actions/workflows/${CLOUD_WORKFLOW}/dispatches`, {
       method: "POST",
-      body: JSON.stringify({ ref: branch, inputs: { project_branch: branch, project_path: projectPath, command: args.command, save_changes: String(saveChanges) } })
+      body: JSON.stringify({ ref: branch, inputs: { project_branch: branch, project_path: projectPath, runtime, command: args.command, save_changes: String(saveChanges) } })
     });
-    return { accepted: true, branch, project_path: projectPath, save_changes: saveChanges, command_timeout_seconds: 600, workflow: CLOUD_WORKFLOW,
-      message: saveChanges ? "Cloud session accepted. Changed files will be committed only inside the selected project directory and only to the same isolated branch. Use forge_cloud_latest/details/logs to inspect it." : "Cloud session accepted. Changes are temporary and will be discarded when the runner ends. Use forge_cloud_latest/details/logs to inspect it." };
+    const commandTimeout = runtime === "blender" ? 1200 : 600;
+    return { accepted: true, branch, project_path: projectPath, runtime, save_changes: saveChanges, command_timeout_seconds: commandTimeout, workflow: CLOUD_WORKFLOW,
+      message: runtime === "blender"
+        ? "Blender cloud job accepted. Official Blender 5.2.5 LTS will run headless on CPU; use forge_cloud_latest/details/logs to inspect progress. This is a temporary batch runner, not a live desktop."
+        : (saveChanges ? "Cloud session accepted. Changed files will be committed only inside the selected project directory and only to the same isolated branch. Use forge_cloud_latest/details/logs to inspect it." : "Cloud session accepted. Changes are temporary and will be discarded when the runner ends. Use forge_cloud_latest/details/logs to inspect it.") };
   }
 
   if (name === "forge_cloud_latest") {
