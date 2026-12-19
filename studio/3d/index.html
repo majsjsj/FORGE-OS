@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#101116">
+<meta name="description" content="FORGE 3D Studio — browser-based 3D scene creation, materials, lighting, animation, and export.">
+<title>FORGE 3D Studio — 3D Workspace</title>
+<link rel="stylesheet" href="forge-3d.css">
+<script type="importmap">
+{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.169.0/examples/jsm/"}}
+</script>
+</head>
+<body>
+<div class="app-shell">
+  <header class="topbar">
+    <a class="brand" href="../../" aria-label="FORGE home"><span class="brand-mark">F</span><span>FORGE <b>3D</b></span><small>STUDIO</small></a>
+    <div class="project-title-wrap"><span class="project-dot"></span><input id="projectName" value="Untitled 3D Scene" aria-label="Project name" maxlength="80"></div>
+    <div class="top-actions">
+      <button class="top-btn" id="undoBtn" title="Undo (Ctrl+Z)" disabled>↶</button>
+      <button class="top-btn" id="redoBtn" title="Redo (Ctrl+Y)" disabled>↷</button>
+      <span class="top-divider"></span>
+      <button class="top-btn" id="newBtn">NEW</button>
+      <button class="top-btn" id="openBtn">OPEN</button>
+      <button class="top-btn" id="saveBtn">SAVE</button>
+      <button class="top-btn export-top" id="exportMenuBtn">EXPORT ▾</button>
+    </div>
+  </header>
+
+  <nav class="main-toolbar" aria-label="Scene tools">
+    <div class="tool-group">
+      <button class="tool-btn active" data-mode="select" title="Select (Q)">↖ <span>Select</span></button>
+      <button class="tool-btn" data-mode="translate" title="Move (G)">✣ <span>Move</span></button>
+      <button class="tool-btn" data-mode="rotate" title="Rotate (R)">⟳ <span>Rotate</span></button>
+      <button class="tool-btn" data-mode="scale" title="Scale (S)">⤢ <span>Scale</span></button>
+    </div>
+    <span class="toolbar-separator"></span>
+    <div class="tool-group compact">
+      <button class="tool-btn text-tool" id="spaceBtn" title="Toggle local / world space">WORLD</button>
+      <button class="tool-btn text-tool" id="snapBtn" title="Toggle snapping">SNAP OFF</button>
+    </div>
+    <span class="toolbar-separator"></span>
+    <div class="tool-group compact">
+      <button class="tool-btn text-tool" id="frameBtn" title="Focus selected object (F)">FOCUS</button>
+      <button class="tool-btn text-tool" id="gridBtn" title="Toggle grid">GRID ✓</button>
+      <button class="tool-btn text-tool" id="axesBtn" title="Toggle axes">AXES ✓</button>
+    </div>
+    <div class="toolbar-spacer"></div>
+    <label class="view-select-label">VIEW
+      <select id="viewSelect" aria-label="Viewport camera">
+        <option value="perspective">Perspective</option><option value="front">Front</option><option value="back">Back</option><option value="right">Right</option><option value="left">Left</option><option value="top">Top</option>
+      </select>
+    </label>
+    <label class="view-select-label">SHADING
+      <select id="shadingSelect" aria-label="Viewport shading"><option value="material">Material</option><option value="solid">Solid</option><option value="wireframe">Wireframe</option></select>
+    </label>
+  </nav>
+
+  <main class="workspace">
+    <aside class="panel left-panel">
+      <div class="panel-heading"><span>SCENE COLLECTION</span><span class="panel-count" id="objectCount">0 OBJECTS</span></div>
+      <div class="outliner" id="outliner" role="tree" aria-label="Scene objects"></div>
+      <div class="panel-heading add-heading"><span>ADD OBJECT</span><span class="micro-label">PRIMITIVES</span></div>
+      <div class="add-grid">
+        <button class="add-tile" data-add="cube"><span class="primitive-icon cube-icon">◇</span>Cube</button>
+        <button class="add-tile" data-add="sphere"><span class="primitive-icon sphere-icon">◉</span>Sphere</button>
+        <button class="add-tile" data-add="cylinder"><span class="primitive-icon cylinder-icon">▤</span>Cylinder</button>
+        <button class="add-tile" data-add="cone"><span class="primitive-icon cone-icon">△</span>Cone</button>
+        <button class="add-tile" data-add="torus"><span class="primitive-icon torus-icon">◎</span>Torus</button>
+        <button class="add-tile" data-add="plane"><span class="primitive-icon plane-icon">▱</span>Plane</button>
+        <button class="add-tile" data-add="knot"><span class="primitive-icon knot-icon">♾</span>Torus Knot</button>
+        <button class="add-tile" data-add="icosphere"><span class="primitive-icon ico-icon">⬡</span>Icosphere</button>
+      </div>
+      <div class="panel-heading add-heading"><span>SCENE SETUP</span></div>
+      <div class="stacked-actions">
+        <button id="addCameraBtn">＋ Add Camera</button>
+        <button id="addLightBtn">＋ Add Point Light</button>
+        <button id="studioLightBtn">✦ Studio Lighting Preset</button>
+      </div>
+      <div class="left-foot"><span class="status-led"></span> LOCAL SCENE · AUTO-SAVE ENABLED</div>
+    </aside>
+
+    <section class="viewport-column">
+      <div class="viewport-head">
+        <div><span class="viewport-title">3D VIEWPORT</span><span class="viewport-subtitle" id="selectionLabel">No selection</span></div>
+        <div class="viewport-head-actions"><span class="camera-chip">◉ PERSPECTIVE</span><button id="fullscreenBtn" class="icon-action" title="Fullscreen viewport">⛶</button></div>
+      </div>
+      <div class="viewport-frame" id="viewportFrame">
+        <canvas id="viewport" aria-label="Interactive 3D scene viewport"></canvas>
+        <div class="viewport-watermark">FORGE <b>3D</b></div>
+        <div class="viewport-hint">DRAG TO ORBIT <i>·</i> RIGHT-DRAG TO PAN <i>·</i> SCROLL TO ZOOM</div>
+        <div class="loading-screen" id="loadingScreen"><span class="loader-ring"></span><b>Preparing 3D workspace</b><small>Initializing viewport and scene tools…</small></div>
+        <div class="toast" id="toast" role="status" aria-live="polite"></div>
+      </div>
+      <section class="timeline">
+        <div class="timeline-head">
+          <div class="timeline-name"><span class="timeline-icon">◷</span><b>ANIMATION TIMELINE</b><small id="playState">STOPPED</small></div>
+          <div class="timeline-controls"><button id="firstFrameBtn" title="First frame">|◀</button><button id="playBtn" class="play-button" title="Play / pause">▶</button><button id="lastFrameBtn" title="Last frame">▶|</button><button id="keyframeBtn" class="key-button">＋ KEYFRAME</button></div>
+          <div class="timeline-meta"><label>FPS <input id="fpsInput" type="number" value="24" min="1" max="120"></label><label>END <input id="endFrameInput" type="number" value="250" min="1" max="9999"></label></div>
+        </div>
+        <div class="timeline-track"><div class="frame-ruler" id="frameRuler"></div><input id="frameSlider" type="range" min="0" max="250" value="0" step="1" aria-label="Current animation frame"><div class="frame-marker" id="frameMarker"></div></div>
+        <div class="timeline-foot"><span id="frameReadout">FRAME 000 / 250</span><span id="keyframeReadout">0 KEYFRAMES</span><span>LINEAR / TRANSFORM KEYS</span></div>
+      </section>
+    </section>
+
+    <aside class="panel right-panel">
+      <div class="inspector-tabs"><button class="inspector-tab active">OBJECT</button><button class="inspector-tab" id="materialTab">MATERIAL</button><button class="inspector-tab" id="worldTab">WORLD</button></div>
+      <div id="inspector" class="inspector-content"><div class="empty-inspector"><div class="empty-cube">◇</div><b>Select an object</b><span>Choose an object in the scene collection or viewport to edit its properties.</span></div></div>
+      <div class="panel-heading material-heading"><span>MATERIAL PRESETS</span></div>
+      <div class="material-presets">
+        <button data-material="porcelain"><i class="swatch porcelain"></i>Porcelain</button>
+        <button data-material="chrome"><i class="swatch chrome"></i>Chrome</button>
+        <button data-material="gold"><i class="swatch gold"></i>Gold</button>
+        <button data-material="rubber"><i class="swatch rubber"></i>Rubber</button>
+        <button data-material="glass"><i class="swatch glass"></i>Glass</button>
+        <button data-material="matte"><i class="swatch matte"></i>Matte</button>
+      </div>
+      <div class="inspector-foot"><span>TRANSFORM</span><span>LOCAL / WORLD</span></div>
+    </aside>
+  </main>
+
+  <footer class="statusbar"><span><i class="status-led"></i><b id="engineStatus">ENGINE READY</b></span><span id="objectStatus">SCENE OBJECTS: 0</span><span id="renderStatus">REALTIME VIEWPORT · WEBGL</span><span class="status-right">FORGE-OS <b>3D STUDIO</b> / PREVIEW BUILD</span></footer>
+</div>
+
+<input id="projectFileInput" type="file" accept=".forge3d,.json,.glb,.gltf,.obj" hidden>
+<div class="export-popover" id="exportPopover" hidden>
+  <div class="export-heading">EXPORT SCENE <span>×</span></div>
+  <button data-export="glb"><b>GLB / GLTF BINARY</b><small>Portable 3D scene · materials · cameras</small></button>
+  <button data-export="obj"><b>OBJ MODEL</b><small>Geometry interchange format</small></button>
+  <button data-export="project"><b>FORGE PROJECT</b><small>Editable scene file with transforms and keyframes</small></button>
+  <button data-export="png"><b>PNG RENDER</b><small>Capture the current viewport</small></button>
+</div>
+<script type="module" src="forge-3d.js"></script>
+</body>
+</html>
