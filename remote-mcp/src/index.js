@@ -2164,7 +2164,7 @@ if (name === "forge_vox_plan_save") {
     await branchHead(env, branch);
     await github(env, `actions/workflows/${CLOUD_WORKFLOW}/dispatches`, {
       method: "POST",
-      body: JSON.stringify({ ref: branch, inputs: { project_branch: branch, project_path: projectPath, runtime, command: args.command, save_changes: String(saveChanges) } })
+      body: JSON.stringify({ ref: "main", inputs: { project_branch: branch, project_path: projectPath, runtime, command: args.command, save_changes: String(saveChanges) } })
     });
     const commandTimeout = runtime === "blender" ? 1200 : 600;
     return { accepted: true, branch, project_path: projectPath, runtime, save_changes: saveChanges, command_timeout_seconds: commandTimeout, workflow: CLOUD_WORKFLOW,
