@@ -410,6 +410,160 @@ function validateProjectMemoryTarget(projectPath, branch) {
   return { path: path + "/FORGE_PLAN.json", branch: selectedBranch };
 }
 
+
+function forge3DStudioPlaybook(focus = "scene") {
+  const shared = [
+    "Act as a senior 3D art director and technical artist, not a prompt paraphraser.",
+    "Compose a deliberate scene with one clear hero subject, supporting forms, negative space, believable proportions, and a designed camera angle.",
+    "Use physically based materials intentionally; specify base color, roughness, and metalness. Do not make every surface mirror-shiny.",
+    "Use a clear lighting hierarchy. Prefer soft key/fill/rim lighting for product work; use warm/cool separation for cinematic scenes.",
+    "Name every object clearly and keep the outliner readable.",
+    "For animation, author multiple purposeful transform keyframes and a clear frame range; avoid motion without narrative intent.",
+    "Use only original or user-authorized assets. Never claim a render, simulation, or export occurred unless a real tool result confirms it."
+  ];
+  const focusRules = {
+    scene: ["Start with camera, world background, ground plane, lighting, then compose hero and supporting geometry."],
+    product: ["Default to a restrained studio set, three-quarter camera, hero material, soft contact shadows, and polished but controlled reflections."],
+    animation: ["Set FPS and end frame deliberately. Key location, rotation, and scale on purposeful frames; use smooth easing and a readable silhouette."],
+    science: ["Keep geometry and mechanisms technically plausible. Use scale references and restraint; do not invent anatomical or scientific details."]
+  };
+  return {
+    title: "FORGE 3D STUDIO DIRECTOR",
+    editor: "https://majsjsj.github.io/FORGE-OS/studio/3d/",
+    engine: "Browser-based Three.js scene editor; this is not the Blender desktop application.",
+    workflow: [
+      "Create a fresh isolated forge/projects/<slug> branch using forge_project_branch_create.",
+      "Author a declarative FORGE-3D JSON scene and call forge_3d_scene_validate before writing.",
+      "Save workspace/<slug>/scene.forge3d.json with forge_workspace_write, branch=<isolated branch>, confirm=true. Read it back with forge_workspace_read.",
+      "Return the editor URL with URL-encoded branch and file query parameters. The editor loads the committed scene from the public GitHub raw file.",
+      "For revisions, read the current file first, use its returned SHA for the update, validate again, and provide the updated editor URL."
+    ],
+    scene_schema: {
+      format: "FORGE-3D", version: 1,
+      fields: {
+        name: "string",
+        background: "optional #RRGGBB",
+        lighting: "studio | dramatic | warm",
+        objects: "array of object specifications"
+      },
+      object: {
+        type: "box | cube | sphere | cylinder | cone | torus | plane | torusKnot | icosphere | pointLight | camera",
+        name: "string",
+        position: "[x,y,z] world units",
+        rotation: "[x,y,z] degrees",
+        scale: "[x,y,z]",
+        material: "{color:#RRGGBB,roughness:0..1,metalness:0..1,opacity:0..1,transparent:boolean}",
+        visible: "optional boolean",
+        keyframes: "optional [{frame,position,rotation,scale}]"
+      }
+    },
+    capabilities: [
+      "Realtime WebGL viewport with orbit, pan, zoom, orthographic-like axis views, and transform gizmos.",
+      "Primitive mesh creation, object outliner, selection, visibility, duplication, deletion, and focus.",
+      "PBR surface controls and material presets; world background and lighting presets.",
+      "Cameras, point lights, transform keyframes, timeline scrubbing and playback.",
+      "Import GLB/GLTF/OBJ; export GLB with supported transform animation, OBJ, FORGE scene JSON, and viewport PNG."
+    ],
+    limits: [
+      "No full Blender parity; no sculpting, retopology, UV editor, node-based shader graph, physics simulation, compositor, or MP4 render pipeline.",
+      "PNG is a realtime viewport capture, not path-traced rendering.",
+      "Runtime Three.js modules are loaded from jsDelivr, so the browser needs network access."
+    ],
+    direction: [...shared, ...(focusRules[focus] || focusRules.scene)]
+  };
+}
+
+function validateForge3DScene(scene) {
+  const errors = [];
+  const warnings = [];
+  const supported = new Set(["box", "cube", "sphere", "cylinder", "cone", "torus", "plane", "torusknot", "icosphere", "pointlight", "camera"]);
+  const validVector = (value, label, maxAbs = 100000) => {
+    if (!Array.isArray(value) || value.length !== 3 || value.some((v) => typeof v !== "number" || !Number.isFinite(v) || Math.abs(v) > maxAbs)) {
+      errors.push(label + " must be an array of exactly three finite numbers (absolute value <= " + maxAbs + ").");
+      return false;
+    }
+    return true;
+  };
+  const validMaterial = (material, label) => {
+    if (material === undefined) return;
+    if (!material || typeof material !== "object" || Array.isArray(material)) {
+      errors.push(label + " must be an object.");
+      return;
+    }
+    if (material.color !== undefined && (typeof material.color !== "string" || !/^#[0-9a-f]{6}$/i.test(material.color))) errors.push(label + ".color must be a #RRGGBB color.");
+    for (const key of ["roughness", "metalness", "opacity"]) {
+      if (material[key] !== undefined && (typeof material[key] !== "number" || !Number.isFinite(material[key]) || material[key] < 0 || material[key] > 1)) {
+        errors.push(label + "." + key + " must be between 0 and 1.");
+      }
+    }
+    if (material.transparent !== undefined && typeof material.transparent !== "boolean") errors.push(label + ".transparent must be boolean.");
+  };
+  if (!scene || typeof scene !== "object" || Array.isArray(scene)) {
+    return { valid: false, errors: ["scene must be a JSON object."], warnings, object_count: 0, mesh_count: 0, light_count: 0, camera_count: 0, keyframe_count: 0, note: "Read-only validation; no files were written." };
+  }
+  if (scene.format !== "FORGE-3D") errors.push('format must equal "FORGE-3D".');
+  if (scene.version !== 1) errors.push("version must equal 1.");
+  if (scene.name !== undefined && (typeof scene.name !== "string" || !scene.name.trim() || scene.name.length > 80)) errors.push("name must be a non-empty string up to 80 characters.");
+  if (scene.background !== undefined && (typeof scene.background !== "string" || !/^#[0-9a-f]{6}$/i.test(scene.background))) errors.push("background must be a #RRGGBB color.");
+  if (scene.lighting !== undefined && !["studio", "dramatic", "warm"].includes(scene.lighting)) errors.push("lighting must be studio, dramatic, or warm.");
+  if (!Array.isArray(scene.objects)) errors.push("objects must be an array.");
+  const objects = Array.isArray(scene.objects) ? scene.objects : [];
+  if (objects.length > 150) errors.push("objects may contain at most 150 entries.");
+  let mesh_count = 0, light_count = 0, camera_count = 0, keyframe_count = 0;
+  const names = new Set();
+  for (let index = 0; index < Math.min(objects.length, 150); index++) {
+    const item = objects[index];
+    const prefix = "objects[" + index + "]";
+    if (!item || typeof item !== "object" || Array.isArray(item)) { errors.push(prefix + " must be an object."); continue; }
+    const type = String(item.type || "").toLowerCase();
+    if (!supported.has(type)) { errors.push(prefix + ".type is not supported."); continue; }
+    if (typeof item.name !== "string" || !item.name.trim() || item.name.length > 80) errors.push(prefix + ".name must be a non-empty string up to 80 characters.");
+    else if (names.has(item.name)) warnings.push("Duplicate object name: " + item.name + "."); else names.add(item.name);
+    if (item.position !== undefined) validVector(item.position, prefix + ".position");
+    else warnings.push(prefix + " has no position; editor defaults it to the origin.");
+    if (item.rotation !== undefined) validVector(item.rotation, prefix + ".rotation", 360000);
+    if (item.scale !== undefined && validVector(item.scale, prefix + ".scale", 1000) && item.scale.some((v) => v === 0)) errors.push(prefix + ".scale values must not be zero.");
+    if (item.visible !== undefined && typeof item.visible !== "boolean") errors.push(prefix + ".visible must be boolean.");
+    if (["pointlight", "camera"].includes(type)) {
+      if (type === "pointlight") {
+        light_count++;
+        if (item.color !== undefined && (typeof item.color !== "string" || !/^#[0-9a-f]{6}$/i.test(item.color))) errors.push(prefix + ".color must be #RRGGBB.");
+        if (item.intensity !== undefined && (typeof item.intensity !== "number" || !Number.isFinite(item.intensity) || item.intensity < 0 || item.intensity > 1000)) errors.push(prefix + ".intensity must be between 0 and 1000.");
+        if (item.distance !== undefined && (typeof item.distance !== "number" || !Number.isFinite(item.distance) || item.distance < 0 || item.distance > 10000)) errors.push(prefix + ".distance must be between 0 and 10000.");
+      } else {
+        camera_count++;
+        if (item.fov !== undefined && (typeof item.fov !== "number" || !Number.isFinite(item.fov) || item.fov < 1 || item.fov > 179)) errors.push(prefix + ".fov must be between 1 and 179.");
+      }
+    } else {
+      mesh_count++;
+      validMaterial(item.material, prefix + ".material");
+    }
+    if (item.keyframes !== undefined) {
+      if (!Array.isArray(item.keyframes) || item.keyframes.length > 200) { errors.push(prefix + ".keyframes must be an array with at most 200 entries."); continue; }
+      let previous = -1;
+      for (let ki = 0; ki < item.keyframes.length; ki++) {
+        const key = item.keyframes[ki];
+        const kp = prefix + ".keyframes[" + ki + "]";
+        if (!key || typeof key !== "object" || !Number.isInteger(key.frame) || key.frame < 0 || key.frame > 100000) { errors.push(kp + ".frame must be an integer from 0 to 100000."); continue; }
+        if (key.frame <= previous) errors.push(prefix + ".keyframes must be ordered by unique ascending frame numbers.");
+        previous = key.frame;
+        validVector(key.position, kp + ".position");
+        validVector(key.rotation, kp + ".rotation", 360000);
+        validVector(key.scale, kp + ".scale", 1000);
+        if (Array.isArray(key.scale) && key.scale.some((v) => v === 0)) errors.push(kp + ".scale values must not be zero.");
+        keyframe_count++;
+      }
+    }
+  }
+  if (objects.length === 0) warnings.push("The scene has no objects yet.");
+  if (camera_count === 0) warnings.push("No user camera is defined; the editor viewport camera will be used.");
+  return {
+    valid: errors.length === 0, errors, warnings,
+    object_count: objects.length, mesh_count, light_count, camera_count, keyframe_count,
+    note: "Read-only FORGE-3D schema validation. No repository files were written, no media was rendered, and no build was started."
+  };
+}
+
 const TOOLS = [
 {
     name: "forge_vox_illustration_read",
@@ -433,6 +587,24 @@ const TOOLS = [
     }
   },
 {
+    name: "forge_3d_studio_playbook",
+    description: "Return the FORGE 3D Studio workflow, supported scene schema, art-direction rules, and browser editor handoff. Use before creating or revising a browser 3D scene. Does not render media or call paid services.",
+    inputSchema: {
+      type: "object",
+      properties: { focus: { type: "string", enum: ["scene", "product", "animation", "science"] } },
+      required: ["focus"], additionalProperties: false
+    }
+  },
+  {
+    name: "forge_3d_scene_validate",
+    description: "Validate a declarative FORGE-3D scene JSON before saving it to an isolated project branch. Read-only; does not write a file, build, or render.",
+    inputSchema: {
+      type: "object",
+      properties: { scene: { type: "object" } },
+      required: ["scene"], additionalProperties: false
+    }
+  },
+  {
     name: "forge_vox_director_playbook",
     description: "Return the VOX executive-director playbook or one specialist playbook for story, cinematography, infographics, motion graphics, 2D illustration, or post-production. Use before preparing a VOX film. This supplies directing rules; it does not generate media or call paid services.",
     inputSchema: {
@@ -1248,7 +1420,15 @@ if (name === "forge_vox_illustration_save") {
     return { ...saved, validation: report, note: "Original SVG illustration committed to the isolated project branch. No render, build, deployment, or merge was started." };
   }
 
-if (name === "forge_vox_director_playbook") {
+if (name === "forge_3d_studio_playbook") {
+    return forge3DStudioPlaybook(args.focus || "scene");
+  }
+
+  if (name === "forge_3d_scene_validate") {
+    return validateForge3DScene(args.scene);
+  }
+
+  if (name === "forge_vox_director_playbook") {
     return voxDirectorPlaybook(args.specialty || "master");
   }
 
