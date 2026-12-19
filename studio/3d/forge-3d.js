@@ -642,6 +642,7 @@ function refreshAfterEdit() {
 }
 let autosaveTimer = 0;
 function queueAutosave() {
+  lastSnapshot = snapshot();
   clearTimeout(autosaveTimer);
   autosaveTimer = setTimeout(() => {
     try {
@@ -737,7 +738,7 @@ function buildDeclarativeScene(data) {
     }
     object.name = safeName(spec.name || type);
     const pos = Array.isArray(spec.position) ? spec.position : [0, 0.7, 0];
-    const rot = Array.isArray(spec.rotation) ? spec.rotation : [0, 0, 0];
+    const rot = Array.isArray(spec.rotation) ? spec.rotation : (type === "plane" ? [-90, 0, 0] : [0, 0, 0]);
     const scale = Array.isArray(spec.scale) ? spec.scale : [1, 1, 1];
     object.position.fromArray(pos.slice(0, 3));
     object.rotation.set(
