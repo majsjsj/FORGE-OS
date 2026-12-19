@@ -531,12 +531,52 @@ function serializableScene() {
   prune(copy);
   return copy;
 }
+function makeDeclarativeObjects() {
+  const geometryTypes = {
+    BoxGeometry: "box", SphereGeometry: "sphere", CylinderGeometry: "cylinder",
+    ConeGeometry: "cone", TorusGeometry: "torus", PlaneGeometry: "plane",
+    TorusKnotGeometry: "torusKnot", IcosahedronGeometry: "icosphere"
+  };
+  return sceneObjectsForTree().filter((obj) => !obj.userData?.__locked).map((obj) => {
+    const base = {
+      name: safeName(obj.name),
+      position: obj.position.toArray(),
+      rotation: [THREE.MathUtils.radToDeg(obj.rotation.x), THREE.MathUtils.radToDeg(obj.rotation.y), THREE.MathUtils.radToDeg(obj.rotation.z)],
+      scale: obj.scale.toArray(),
+      visible: obj.visible
+    };
+    if (obj.isPointLight) return { ...base, type: "pointLight", color: "#" + obj.color.getHexString(), intensity: obj.intensity, distance: obj.distance };
+    if (obj.isCamera) return { ...base, type: "camera", fov: obj.fov || 50 };
+    if (!obj.isMesh) return null;
+    const type = geometryTypes[obj.geometry?.type];
+    if (!type) return null;
+    const mat = materialFromObject(obj);
+    return {
+      ...base, type,
+      material: mat ? {
+        color: "#" + mat.color.getHexString(),
+        roughness: mat.roughness ?? 0.5,
+        metalness: mat.metalness ?? 0,
+        opacity: mat.opacity ?? 1,
+        transparent: !!mat.transparent
+      } : undefined,
+      keyframes: obj.userData.keyframes?.map((key) => ({
+        frame: key.frame, position: key.position,
+        rotation: key.rotation.slice(0, 3).map((v) => THREE.MathUtils.radToDeg(v)),
+        scale: key.scale
+      }))
+    };
+  }).filter(Boolean);
+}
 function projectObject() {
   return {
     format: "FORGE-3D",
     version: 1,
     name: safeName($("projectName").value),
     savedAt: new Date().toISOString(),
+    background: "#" + (scene.background?.isColor ? scene.background.getHexString() : "171b25"),
+    lighting: "studio",
+    objects: makeDeclarativeObjects(),
     scene: serializableScene().toJSON()
   };
 }
@@ -651,7 +691,84 @@ function restoreLocal() {
     return false;
   }
 }
+function buildDeclarativeScene(data) {
+  const helper = transform.getHelper();
+  if (helper.parent) helper.parent.remove(helper);
+  scene = new THREE.Scene();
+  scene.background = new THREE.Color(data.background || "#171b25");
+  scene.fog = new THREE.Fog(scene.background, 24, 80);
+  addViewHelpers();
+  createGround();
+  createLighting();
+  const lighting = data.lighting || "studio";
+  if (lighting === "dramatic" || lighting === "warm") {
+    const hemi = scene.getObjectByName("Ambient Fill");
+    const key = scene.getObjectByName("Key Light");
+    const rim = scene.getObjectByName("Rim Light");
+    if (lighting === "dramatic") {
+      hemi.intensity = 0.38; key.intensity = 4.1; rim.intensity = 2.2;
+      key.color.set("#ffd4a5"); rim.color.set("#779cff");
+    } else {
+      hemi.intensity = 1.1; key.intensity = 3.3; rim.intensity = 0.9;
+      key.color.set("#ffca8d"); rim.color.set("#e6a17e");
+    }
+  }
+  for (const spec of (Array.isArray(data.objects) ? data.objects : [])) {
+    if (!spec || typeof spec !== "object") continue;
+    const type = String(spec.type || "box").toLowerCase();
+    let object;
+    if (type === "pointlight") {
+      object = new THREE.PointLight(spec.color || "#ffe4bd", Number(spec.intensity ?? 35), Number(spec.distance ?? 22), 2);
+      object.castShadow = true;
+    } else if (type === "camera") {
+      object = new THREE.PerspectiveCamera(Number(spec.fov || 50), camera.aspect, 0.1, 1000);
+    } else {
+      const primitive = type === "box" ? "cube" : type === "torusknot" ? "knot" : type;
+      const known = ["cube", "sphere", "cylinder", "cone", "torus", "plane", "knot", "icosphere"];
+      if (!known.includes(primitive)) continue;
+      const materialSpec = spec.material || {};
+      const material = createMaterial(materialSpec.color || "#7baebd", Number(materialSpec.roughness ?? 0.45), Number(materialSpec.metalness ?? 0.12));
+      material.opacity = Number(materialSpec.opacity ?? 1);
+      material.transparent = !!materialSpec.transparent || material.opacity < 1;
+      object = new THREE.Mesh(makePrimitive(primitive), material);
+      object.castShadow = true;
+      object.receiveShadow = true;
+      if (primitive === "plane") object.rotation.x = -Math.PI / 2;
+    }
+    object.name = safeName(spec.name || type);
+    const pos = Array.isArray(spec.position) ? spec.position : [0, 0.7, 0];
+    const rot = Array.isArray(spec.rotation) ? spec.rotation : [0, 0, 0];
+    const scale = Array.isArray(spec.scale) ? spec.scale : [1, 1, 1];
+    object.position.fromArray(pos.slice(0, 3));
+    object.rotation.set(
+      THREE.MathUtils.degToRad(Number(rot[0] || 0)),
+      THREE.MathUtils.degToRad(Number(rot[1] || 0)),
+      THREE.MathUtils.degToRad(Number(rot[2] || 0))
+    );
+    object.scale.fromArray(scale.slice(0, 3));
+    object.visible = spec.visible !== false;
+    if (Array.isArray(spec.keyframes)) {
+      object.userData.keyframes = spec.keyframes.map((key) => ({
+        frame: Number(key.frame) || 0,
+        position: Array.isArray(key.position) ? key.position.slice(0, 3) : object.position.toArray(),
+        rotation: (Array.isArray(key.rotation) ? key.rotation : [0, 0, 0]).slice(0, 3).map((v) => THREE.MathUtils.degToRad(Number(v) || 0)),
+        scale: Array.isArray(key.scale) ? key.scale.slice(0, 3) : object.scale.toArray()
+      })).sort((a, b) => a.frame - b.frame);
+    }
+    scene.add(object);
+    if (object.isCamera) activeCamera = object;
+  }
+  if (data.name) $("projectName").value = safeName(data.name);
+  selected = null;
+  setSelection(null);
+  orbit.target.set(0, 0.6, 0);
+  refreshAfterEdit();
+}
 function replaceSceneFromJSON(data) {
+  if (data.format === "FORGE-3D" && !data.scene && Array.isArray(data.objects)) {
+    buildDeclarativeScene(data);
+    return;
+  }
   if (data.format === "FORGE-3D" && data.scene) {
     const next = new THREE.ObjectLoader().parse(data.scene);
     if (data.name) $("projectName").value = data.name;
@@ -733,9 +850,33 @@ function cloneForExport() {
   });
   return clone;
 }
+function makeAnimationClips(exportScene) {
+  const tracks = [];
+  const fps = Math.max(1, Math.min(120, Number($("fpsInput").value) || 24));
+  for (const original of sceneObjectsForTree()) {
+    const keys = original.userData.keyframes;
+    if (!Array.isArray(keys) || keys.length < 2) continue;
+    const target = exportScene.getObjectByName(original.name);
+    if (!target) continue;
+    const sorted = [...keys].sort((a, b) => a.frame - b.frame);
+    const times = sorted.map((key) => key.frame / fps);
+    const positions = sorted.flatMap((key) => key.position);
+    const scales = sorted.flatMap((key) => key.scale);
+    const quaternions = sorted.flatMap((key) => {
+      const euler = new THREE.Euler().fromArray(key.rotation);
+      const q = new THREE.Quaternion().setFromEuler(euler);
+      return [q.x, q.y, q.z, q.w];
+    });
+    tracks.push(new THREE.VectorKeyframeTrack(target.uuid + ".position", times, positions));
+    tracks.push(new THREE.QuaternionKeyframeTrack(target.uuid + ".quaternion", times, quaternions));
+    tracks.push(new THREE.VectorKeyframeTrack(target.uuid + ".scale", times, scales));
+  }
+  return tracks.length ? [new THREE.AnimationClip("FORGE Timeline", -1, tracks)] : [];
+}
 function exportGLB() {
   setStatus("EXPORTING GLB…", "busy");
   const exportScene = cloneForExport();
+  const animations = makeAnimationClips(exportScene);
   new GLTFExporter().parse(exportScene, (result) => {
     const blob = new Blob([result], { type: "model/gltf-binary" });
     downloadBlob(blob, fileBaseName() + ".glb");
@@ -745,7 +886,7 @@ function exportGLB() {
     console.error(error);
     setStatus("GLB EXPORT FAILED", "error");
     toast("GLB export failed: " + (error?.message || "unknown error"));
-  }, { binary: true, onlyVisible: true, trs: true });
+  }, { binary: true, onlyVisible: true, trs: true, animations });
 }
 function exportOBJ() {
   try {
@@ -1058,11 +1199,41 @@ function wireUI() {
     else if (event.key === " ") { event.preventDefault(); playAnimation(); }
   });
 }
+async function loadLinkedSceneFromURL() {
+  const params = new URLSearchParams(window.location.search);
+  const branch = params.get("branch");
+  const filePath = params.get("file");
+  if (!branch && !filePath) return false;
+  if (!branch || !filePath) throw new Error("Both branch and file parameters are required.");
+  if (!/^forge\/projects\/[a-z0-9._/-]+$/i.test(branch) || branch.includes("..")) {
+    throw new Error("Shared scene links must point to an isolated forge/projects branch.");
+  }
+  const parts = filePath.split("/");
+  if (!filePath.startsWith("workspace/") || parts.some((part) => !part || part === "." || part === "..")) {
+    throw new Error("Shared scene file must be inside workspace/.");
+  }
+  const encodedBranch = branch.split("/").map(encodeURIComponent).join("/");
+  const encodedFile = parts.map(encodeURIComponent).join("/");
+  const url = "https://raw.githubusercontent.com/majsjsj/FORGE-OS/" + encodedBranch + "/" + encodedFile;
+  const response = await fetch(url, { cache: "no-store" });
+  if (!response.ok) throw new Error("Shared scene file returned HTTP " + response.status);
+  const data = await response.json();
+  replaceSceneFromJSON(data);
+  return true;
+}
 async function boot() {
   try {
     initRenderer();
     wireUI();
-    if (!restoreLocal()) {
+    let linked = false;
+    try {
+      linked = await loadLinkedSceneFromURL();
+    } catch (error) {
+      console.error(error);
+      toast("Shared scene could not load: " + error.message);
+      setStatus("REMOTE PROJECT LOAD FAILED", "error");
+    }
+    if (!linked && !restoreLocal()) {
       history = [];
       redoHistory = [];
       lastSnapshot = snapshot();
