@@ -107,9 +107,10 @@
     const engagementScore = Math.min(15, engagement * 1200);
     const freshnessScore = Math.max(0, 15 - Math.log2(ageHours + 1) * 2.2);
     const newChannelBonus = video.channelAgeDays <= 90 ? 8 : 0;
-    const firstUploadBonus = video.channelVideoCount > 0 && video.channelVideoCount <= 2 ? 10 : 0;
+    const firstUploadBonus = video.channelVideoCount === 1 ? 10 : 0;
+    const lowUploadBonus = video.channelVideoCount > 1 && video.channelVideoCount <= 3 ? 4 : 0;
     const measuredBonus = video.observedVph == null ? 0 : 5;
-    return Math.round(Math.max(0, Math.min(100, velocityScore + reachScore + engagementScore + freshnessScore + newChannelBonus + firstUploadBonus + measuredBonus)));
+    return Math.round(Math.max(0, Math.min(100, velocityScore + reachScore + engagementScore + freshnessScore + newChannelBonus + firstUploadBonus + lowUploadBonus + measuredBonus)));
   }
   function decorateVideo(video) {
     const ageHours = Math.max(0.25, (Date.now() - new Date(video.publishedAt).getTime()) / 3600000);
@@ -119,7 +120,8 @@
     video.engagement = (number(video.likes) + number(video.comments)) / Math.max(1, number(video.views));
     video.score = breakoutScore(video);
     video.newChannel = video.channelAgeDays <= 90;
-    video.firstUpload = video.channelVideoCount > 0 && video.channelVideoCount <= 2;
+    video.firstUpload = video.channelVideoCount === 1;
+    video.lowUploadCount = video.channelVideoCount > 1 && video.channelVideoCount <= 3;
     return video;
   }
 
@@ -195,8 +197,9 @@
     const vphText = video.observedVph == null ? formatNumber(video.lifetimeVph) + '/h avg*' :
       formatNumber(video.observedVph) + '/h Δ';
     const signals = [];
-    if (video.firstUpload) signals.push('<span class="signal gold">VERY NEW CHANNEL</span>');
+    if (video.firstUpload) signals.push('<span class="signal gold">FIRST PUBLIC VIDEO</span>');
     else if (video.newChannel) signals.push('<span class="signal gold">NEW CHANNEL</span>');
+    else if (video.lowUploadCount) signals.push('<span class="signal gold">LOW UPLOAD COUNT</span>');
     if (video.viewsPerSub != null && video.viewsPerSub >= 5) signals.push('<span class="signal cyan">' + escapeHtml(video.viewsPerSub.toFixed(1)) + '× SUBS</span>');
     if (video.observedVph != null) signals.push('<span class="signal cyan">MEASURED GROWTH</span>');
     const title = escapeHtml(video.title);
