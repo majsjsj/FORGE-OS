@@ -126,7 +126,9 @@
   async function api(resource, params) {
     const key = getKey();
     if (!key) throw new Error('Add your YouTube API key in API SETTINGS first.');
-    const query = new URLSearchParams(Object.assign({}, params, { key }));
+    const cleanParams = Object.fromEntries(Object.entries(params).filter(entry => entry[1] !== undefined && entry[1] !== null && entry[1] !== ''));
+    cleanParams.key = key;
+    const query = new URLSearchParams(cleanParams);
     const response = await fetch(API + '/' + resource + '?' + query.toString());
     const data = await response.json();
     if (!response.ok) {
