@@ -19,10 +19,10 @@
   ],
   "format": {
    "duration": "101.000000",
-   "size": "32004604"
+   "size": "32038784"
   }
  },
- "loudness": "  -1.4 dBFS\n[Parsed_ebur128_0 @ 0x7f8034002080] Summary:\n\n  Integrated loudness:\n    I:         -14.6 LUFS\n    Threshold: -25.4 LUFS\n\n  Loudness range:\n    LRA:         3.5 LU\n    Threshold: -35.6 LUFS\n    LRA low:   -17.4 LUFS\n    LRA high:  -13.8 LUFS\n\n  True peak:\n    Peak:       -1.4 dBFS\n[out#0/null @ 0x55d05aca0d40] video:0KiB audio:9470KiB subtitle:0KiB other streams:0KiB global headers:0KiB muxing overhead: unknown\nsize=N/A time=00:01:41.01 bitrate=N/A speed= 354x elapsed=0:00:00.28    \n",
+ "loudness": "  -1.4 dBFS\n[Parsed_ebur128_0 @ 0x7f0fe4002080] Summary:\n\n  Integrated loudness:\n    I:         -14.6 LUFS\n    Threshold: -25.4 LUFS\n\n  Loudness range:\n    LRA:         3.5 LU\n    Threshold: -35.6 LUFS\n    LRA low:   -17.4 LUFS\n    LRA high:  -13.8 LUFS\n\n  True peak:\n    Peak:       -1.4 dBFS\n[out#0/null @ 0x55e9ddd4fd40] video:0KiB audio:9470KiB subtitle:0KiB other streams:0KiB global headers:0KiB muxing overhead: unknown\nsize=N/A time=00:01:41.01 bitrate=N/A speed= 415x elapsed=0:00:00.24    \n",
  "scene_starts": [
   0.0,
   8.433333333333334,
