@@ -32,8 +32,26 @@
         <button class="button button-ghost" id="openSettings">API SETTINGS</button>
       </section>
 
+      <section class="today-section" aria-labelledby="todayHeading">
+        <div class="today-heading">
+          <div>
+            <div class="section-kicker">01 / DAILY TREND PULSE</div>
+            <h2 id="todayHeading">Today's strongest videos</h2>
+            <p id="todaySummary">Discover standout public uploads from the last 24 hours. This feed refreshes once per local day when the studio is opened.</p>
+          </div>
+          <div class="today-actions">
+            <span id="todayUpdatedAt">NOT UPDATED TODAY</span>
+            <button class="button button-primary" id="refreshDailyButton">REFRESH TODAY'S PICKS</button>
+          </div>
+        </div>
+        <div id="todayResults" class="results-grid">
+          <div class="empty-state"><div class="empty-icon">◷</div><h3>Daily trend feed is ready</h3><p>Connect your YouTube API key to load the strongest recent uploads.</p></div>
+        </div>
+        <div class="notice">Daily discovery uses public videos published in the last rolling 24 hours, sorted by YouTube view-count search and then ranked by FORGE's breakout signals. It is not an official YouTube Trending list. The daily snapshot is saved in this browser.</div>
+      </section>
+
       <section class="search-panel">
-        <div class="section-kicker">01 / DISCOVERY FILTERS</div>
+        <div class="section-kicker">02 / DISCOVERY FILTERS</div>
         <div class="search-row">
           <label class="field query-field"><span>SEARCH TOPIC / KEYWORD</span><input id="query" type="search" placeholder="e.g. strange science, hidden history, تجربة علمية" maxlength="100"></label>
           <button class="button button-primary search-button" id="searchButton"><span>⌕</span> SCAN YOUTUBE</button>
@@ -53,7 +71,7 @@
 
       <section class="results-section">
         <div class="results-heading">
-          <div><div class="section-kicker">02 / BREAKOUT WATCHLIST</div><h2>Emerging signals</h2><p id="resultSummary">Run a scan to discover fresh videos with unusual performance.</p></div>
+          <div><div class="section-kicker">03 / BREAKOUT WATCHLIST</div><h2>Emerging signals</h2><p id="resultSummary">Run a scan to discover fresh videos with unusual performance.</p></div>
           <div class="sort-tools"><label class="field compact"><span>SORT RESULTS</span><select id="sort"><option value="score">Breakout score</option><option value="views">Total views</option><option value="vph">Views / hour*</option><option value="published">Newest</option><option value="ratio">Views / subscribers</option></select></label></div>
         </div>
         <div id="results" class="results-grid">
@@ -62,7 +80,7 @@
       </section>
 
       <section class="method-panel">
-        <div class="section-kicker">03 / HOW TO READ THE RADAR</div>
+        <div class="section-kicker">04 / HOW TO READ THE RADAR</div>
         <div class="method-grid">
           <div><b>Breakout score</b><p>A heuristic 0–100 indicator combining views per subscriber, lifetime average views per hour, engagement and new-channel signals. It is not an official YouTube metric.</p></div>
           <div><b>Measured growth</b><p>When the same video is scanned again on this browser, the radar compares saved view-count snapshots to estimate observed views per hour.</p></div>
