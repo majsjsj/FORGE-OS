@@ -1115,6 +1115,50 @@ const TOOLS = [
     inputSchema: { type: "object", properties: {}, additionalProperties: false }
   },
   {
+    name: "forge_viral_radar_search",
+    description: "Search recent public YouTube videos in Arabic, English, or both; enrich results with public video/channel statistics and rank small-channel breakout candidates. Requires the Cloudflare Worker secret YOUTUBE_API_KEY. A first scan provides lifetime-average velocity estimates; use repeat scans or user-provided snapshots for measured growth. Does not expose private channel analytics.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        q: { type: "string", minLength: 2, maxLength: 100, description: "Topic keywords to search, for example science experiments, psychology, mystery stories, or شرح علمي." },
+        language: { type: "string", enum: ["ar", "en", "both"] },
+        published_within_hours: { type: "integer", minimum: 1, maximum: 720 },
+        order: { type: "string", enum: ["date", "viewCount", "relevance"] },
+        max_results: { type: "integer", minimum: 5, maximum: 25 },
+        region_code: { type: "string", pattern: "^[A-Z]{2}$" }
+      },
+      required: ["q", "language"],
+      additionalProperties: false
+    }
+  },
+  {
+    name: "forge_viral_video_analyze",
+    description: "Analyze one public YouTube video and its channel: public stats, channel age and upload count, comparison with recent uploads, breakout signals, and up to three thumbnails returned as image content for visual inspection. Optional user-supplied transcript and frame notes can be included. YouTube Data API does not provide arbitrary public transcripts, exact view history, CTR, retention, or original video frames.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        video_id: { type: "string", pattern: "^[A-Za-z0-9_-]{11}$" },
+        transcript: { type: "string", maxLength: 50000 },
+        frame_notes: { type: "string", maxLength: 8000 }
+      },
+      required: ["video_id"],
+      additionalProperties: false
+    }
+  },
+  {
+    name: "forge_viral_channel_analyze",
+    description: "Analyze a public YouTube channel by channel ID or @handle. Returns channel stats, creation date, recent upload sample, outlier ranking, and up to three recent thumbnails as image content. Private YouTube Studio analytics require OAuth from the channel owner.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        channel_id_or_handle: { type: "string", minLength: 3, maxLength: 100 },
+        max_results: { type: "integer", minimum: 5, maximum: 25 }
+      },
+      required: ["channel_id_or_handle"],
+      additionalProperties: false
+    }
+  },
+  {
     name: "forge_health",
     description: "Check that the authenticated FORGE remote controller is online and configured. Does not start a build.",
     inputSchema: { type: "object", properties: {}, additionalProperties: false },
@@ -1390,6 +1434,248 @@ function voxIllustrationPath(projectPath, filename) {
   if (typeof filename !== "string" || !/^[a-z0-9][a-z0-9-]{0,63}\.svg$/i.test(filename))
     throw new Error("filename must be a simple .svg name using letters, numbers, and hyphens.");
   return project + "/vox/illustrations/" + filename;
+}
+
+
+function medianNumber(values) {
+  const sorted = values.filter(value => Number.isFinite(value)).sort((a, b) => a - b);
+  if (!sorted.length) return null;
+  const middle = Math.floor(sorted.length / 2);
+  return sorted.length % 2 ? sorted[middle] : (sorted[middle - 1] + sorted[middle]) / 2;
+}
+
+function formatYoutubeDuration(value) {
+  const match = String(value || "").match(/PT(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?/);
+  if (!match) return null;
+  const hours = Number(match[1] || 0), minutes = Number(match[2] || 0), seconds = Number(match[3] || 0);
+  return hours ? hours + ":" + String(minutes).padStart(2, "0") + ":" + String(seconds).padStart(2, "0") :
+    minutes + ":" + String(seconds).padStart(2, "0");
+}
+
+async function youtubeApi(env, resource, params = {}) {
+  const key = env.YOUTUBE_API_KEY;
+  if (typeof key !== "string" || key.length < 20)
+    throw new Error("YouTube API is not configured. Add the YOUTUBE_API_KEY Secret to the FORGE Remote MCP Worker.");
+  const query = new URLSearchParams();
+  for (const [name, value] of Object.entries(params)) {
+    if (value !== undefined && value !== null && value !== "") query.set(name, String(value));
+  }
+  query.set("key", key);
+  const response = await fetch("https://www.googleapis.com/youtube/v3/" + resource + "?" + query.toString(), {
+    headers: { "accept": "application/json" },
+    cf: { cacheTtl: 30, cacheEverything: false }
+  });
+  const data = await response.json().catch(() => ({}));
+  if (!response.ok) {
+    const reason = data.error?.errors?.[0]?.reason || data.error?.status || "";
+    const message = data.error?.message || "YouTube Data API request failed.";
+    throw new Error("YouTube API " + response.status + (reason ? " (" + reason + ")" : "") + ": " + message);
+  }
+  return data;
+}
+
+function youtubeChannelSummary(channel) {
+  const snippet = channel.snippet || {}, stats = channel.statistics || {};
+  const created = snippet.publishedAt ? new Date(snippet.publishedAt).getTime() : null;
+  return {
+    channel_id: channel.id,
+    title: snippet.title || "Unknown channel",
+    description: snippet.description || "",
+    custom_url: snippet.customUrl || null,
+    country: snippet.country || null,
+    created_at: snippet.publishedAt || null,
+    channel_age_days: created ? Math.max(0, (Date.now() - created) / 86400000) : null,
+    subscribers: stats.hiddenSubscriberCount ? null : Number(stats.subscriberCount || 0),
+    subscriber_count_hidden: Boolean(stats.hiddenSubscriberCount),
+    total_views: Number(stats.viewCount || 0),
+    public_video_count: Number(stats.videoCount || 0),
+    thumbnail_url: snippet.thumbnails?.high?.url || snippet.thumbnails?.medium?.url || null
+  };
+}
+
+function youtubeVideoSummary(video, channel) {
+  const snippet = video.snippet || {}, stats = video.statistics || {}, channelSummary = youtubeChannelSummary(channel || {});
+  const views = Number(stats.viewCount || 0);
+  const likes = stats.likeCount == null ? null : Number(stats.likeCount);
+  const comments = stats.commentCount == null ? null : Number(stats.commentCount);
+  const publishedAt = snippet.publishedAt || new Date().toISOString();
+  const ageHours = Math.max(0.25, (Date.now() - new Date(publishedAt).getTime()) / 3600000);
+  const lifetimeViewsPerHour = views / ageHours;
+  const viewsPerSubscriber = channelSummary.subscribers ? views / channelSummary.subscribers : null;
+  const engagementRate = (Number(likes || 0) + Number(comments || 0)) / Math.max(1, views);
+  const firstUploadSignal = channelSummary.public_video_count === 1;
+  const lowUploadCountSignal = channelSummary.public_video_count > 1 && channelSummary.public_video_count <= 3;
+  const newChannelSignal = channelSummary.channel_age_days != null && channelSummary.channel_age_days <= 90;
+  const velocityScore = Math.min(30, Math.log10(lifetimeViewsPerHour + 1) * 7);
+  const reachScore = viewsPerSubscriber == null ? 10 : Math.min(35, Math.max(0, Math.log10(viewsPerSubscriber + 1) * 17));
+  const engagementScore = Math.min(15, engagementRate * 1200);
+  const freshnessScore = Math.max(0, 15 - Math.log2(ageHours + 1) * 2.2);
+  const breakoutScore = Math.round(Math.max(0, Math.min(100, velocityScore + reachScore + engagementScore +
+    freshnessScore + (newChannelSignal ? 8 : 0) + (firstUploadSignal ? 10 : 0) + (lowUploadCountSignal ? 4 : 0))));
+  return {
+    video_id: video.id,
+    title: snippet.title || "Untitled video",
+    description: snippet.description || "",
+    channel_id: snippet.channelId || channelSummary.channel_id,
+    channel_title: snippet.channelTitle || channelSummary.title,
+    published_at: publishedAt,
+    duration: formatYoutubeDuration(video.contentDetails?.duration),
+    views, likes, comments,
+    thumbnail_url: snippet.thumbnails?.maxres?.url || snippet.thumbnails?.high?.url || snippet.thumbnails?.medium?.url || null,
+    video_url: "https://www.youtube.com/watch?v=" + encodeURIComponent(video.id),
+    age_hours: Math.round(ageHours * 10) / 10,
+    lifetime_average_views_per_hour: Math.round(lifetimeViewsPerHour),
+    views_to_subscribers_ratio: viewsPerSubscriber == null ? null : Math.round(viewsPerSubscriber * 100) / 100,
+    engagement_rate: Math.round(engagementRate * 10000) / 10000,
+    breakout_score: breakoutScore,
+    new_channel_signal: newChannelSignal,
+    first_upload_signal: firstUploadSignal,
+    low_upload_count_signal: lowUploadCountSignal,
+    channel: channelSummary
+  };
+}
+
+async function youtubeSearchVideos(env, q, language, maxResults, order, hours, regionCode) {
+  const publishedAfter = hours ? new Date(Date.now() - hours * 3600000).toISOString() : undefined;
+  const search = await youtubeApi(env, "search", {
+    part: "snippet", type: "video", q, relevanceLanguage: language,
+    maxResults, order, publishedAfter, regionCode
+  });
+  const ids = Array.from(new Set((search.items || []).map(item => item.id?.videoId).filter(Boolean)));
+  if (!ids.length) return [];
+  const videosData = await youtubeApi(env, "videos", {
+    part: "snippet,statistics,contentDetails", id: ids.join(","), maxResults: ids.length
+  });
+  const videos = videosData.items || [];
+  const channelIds = Array.from(new Set(videos.map(video => video.snippet?.channelId).filter(Boolean)));
+  const channelsData = channelIds.length ? await youtubeApi(env, "channels", {
+    part: "snippet,statistics", id: channelIds.join(","), maxResults: channelIds.length
+  }) : { items: [] };
+  const channels = new Map((channelsData.items || []).map(channel => [channel.id, channel]));
+  return videos.map(video => youtubeVideoSummary(video, channels.get(video.snippet?.channelId)));
+}
+
+async function youtubeRecentChannelUploads(env, channelId, excludeVideoId, maxResults = 10) {
+  const search = await youtubeApi(env, "search", {
+    part: "snippet", type: "video", channelId, order: "date", maxResults: Math.max(5, Math.min(25, maxResults + 1))
+  });
+  const ids = Array.from(new Set((search.items || []).map(item => item.id?.videoId)
+    .filter(id => id && id !== excludeVideoId))).slice(0, maxResults);
+  if (!ids.length) return [];
+  const details = await youtubeApi(env, "videos", {
+    part: "snippet,statistics,contentDetails", id: ids.join(","), maxResults: ids.length
+  });
+  const channels = await youtubeApi(env, "channels", { part: "snippet,statistics", id: channelId });
+  const channel = (channels.items || [])[0] || {};
+  return (details.items || []).map(video => youtubeVideoSummary(video, channel));
+}
+
+async function youtubeSearch(args, env) {
+  const q = typeof args.q === "string" ? args.q.trim() : "";
+  if (q.length < 2 || q.length > 100) throw new Error("Search q must be between 2 and 100 characters.");
+  const language = args.language || "both";
+  if (!["ar", "en", "both"].includes(language)) throw new Error("language must be ar, en, or both.");
+  const maxResults = Math.max(5, Math.min(25, Number(args.max_results || 20)));
+  const order = args.order || "date";
+  if (!["date", "viewCount", "relevance"].includes(order)) throw new Error("Unsupported YouTube search order.");
+  const hours = args.published_within_hours == null ? 72 : Number(args.published_within_hours);
+  if (!Number.isSafeInteger(hours) || hours < 1 || hours > 720) throw new Error("published_within_hours must be from 1 to 720.");
+  const regionCode = args.region_code || undefined;
+  if (regionCode && !/^[A-Z]{2}$/.test(regionCode)) throw new Error("region_code must be a two-letter uppercase country code.");
+  const languages = language === "both" ? ["ar", "en"] : [language];
+  const results = await Promise.all(languages.map(lang => youtubeSearchVideos(env, q, lang, maxResults, order, hours, regionCode)));
+  const combined = Array.from(new Map(results.flat().map(video => [video.video_id, video])).values())
+    .sort((a, b) => b.breakout_score - a.breakout_score);
+  return {
+    query: q, languages, published_within_hours: hours, order, region_code: regionCode || null,
+    search_requests_used: languages.length,
+    results_count: combined.length,
+    breakout_candidates: combined.filter(video => video.breakout_score >= 70).length,
+    results: combined,
+    limits: {
+      velocity: "Lifetime average views/hour on a single request. It is not measured short-term growth.",
+      history: "For measured growth, compare view counts from repeated scans over time.",
+      private_analytics: "CTR, impressions, retention and traffic sources are not available through public Data API statistics."
+    }
+  };
+}
+
+async function youtubeVideoAnalyze(args, env) {
+  const videoId = args.video_id;
+  if (typeof videoId !== "string" || !/^[A-Za-z0-9_-]{11}$/.test(videoId)) throw new Error("Invalid YouTube video_id.");
+  if (args.transcript != null && (typeof args.transcript !== "string" || args.transcript.length > 50000))
+    throw new Error("transcript must be text up to 50000 characters.");
+  if (args.frame_notes != null && (typeof args.frame_notes !== "string" || args.frame_notes.length > 8000))
+    throw new Error("frame_notes must be text up to 8000 characters.");
+  const details = await youtubeApi(env, "videos", { part: "snippet,statistics,contentDetails", id: videoId });
+  const video = (details.items || [])[0];
+  if (!video) throw new Error("Video is unavailable, deleted, private, or not accessible through the public API.");
+  const channelData = await youtubeApi(env, "channels", { part: "snippet,statistics", id: video.snippet.channelId });
+  const channel = (channelData.items || [])[0] || {};
+  const summary = youtubeVideoSummary(video, channel);
+  const recent = await youtubeRecentChannelUploads(env, summary.channel_id, videoId, 10);
+  const median = medianNumber(recent.map(item => item.lifetime_average_views_per_hour));
+  const multiple = median && median > 0 ? summary.lifetime_average_views_per_hour / median : null;
+  return {
+    video: summary,
+    recent_channel_uploads: recent,
+    recent_upload_median_lifetime_views_per_hour: median == null ? null : Math.round(median),
+    relative_to_recent_upload_median: multiple == null ? null : Math.round(multiple * 100) / 100,
+    user_supplied_transcript: args.transcript || null,
+    user_supplied_frame_notes: args.frame_notes || null,
+    preview_image_video_ids: [videoId, ...recent.slice(0, 2).map(item => item.video_id)],
+    analysis_instructions: [
+      "Explain the measurable breakout signals and separate observed facts from hypotheses.",
+      "Analyze hook/title promise/thumbnail style only where evidence exists.",
+      "Use the provided transcript and frame notes when present. Do not fabricate missing dialogue or frame-by-frame actions.",
+      "Compare the video's lifetime views/hour with the channel's recent-upload median; this is not a true historical velocity measurement.",
+      "Suggest three original video concepts without copying this creator."
+    ],
+    data_limits: "Public YouTube Data API does not return arbitrary video transcripts, original video frames, CTR, impressions, audience retention, or traffic-source analytics. Supply captions and screenshots when available."
+  };
+}
+
+async function youtubeChannelAnalyze(args, env) {
+  const value = typeof args.channel_id_or_handle === "string" ? args.channel_id_or_handle.trim() : "";
+  if (value.length < 3 || value.length > 100) throw new Error("Provide a channel ID or @handle.");
+  const maxResults = Math.max(5, Math.min(25, Number(args.max_results || 15)));
+  const params = value.startsWith("UC") ? { id: value } : { forHandle: value.replace(/^@/, "") };
+  const data = await youtubeApi(env, "channels", { part: "snippet,statistics,contentDetails", ...params });
+  const channel = (data.items || [])[0];
+  if (!channel) throw new Error("Channel not found or not public. Try its UC… channel ID or @handle.");
+  const summary = youtubeChannelSummary(channel);
+  const recent = await youtubeRecentChannelUploads(env, channel.id, "", maxResults);
+  const median = medianNumber(recent.map(item => item.lifetime_average_views_per_hour));
+  const ranked = recent.map(video => ({
+    ...video,
+    relative_to_recent_median: median && median > 0 ?
+      Math.round((video.lifetime_average_views_per_hour / median) * 100) / 100 : null
+  })).sort((a, b) => b.breakout_score - a.breakout_score);
+  return {
+    channel: summary,
+    uploads_sampled: ranked.length,
+    recent_upload_median_lifetime_views_per_hour: median == null ? null : Math.round(median),
+    ranked_recent_uploads: ranked,
+    preview_image_video_ids: ranked.slice(0, 3).map(video => video.video_id),
+    data_limits: "This is a sample of the latest public uploads, not a complete channel crawl. Private YouTube Studio analytics require channel-owner OAuth."
+  };
+}
+
+async function youtubeThumbnailContent(videoId) {
+  if (typeof videoId !== "string" || !/^[A-Za-z0-9_-]{11}$/.test(videoId)) return null;
+  const response = await fetch("https://i.ytimg.com/vi/" + videoId + "/hqdefault.jpg", {
+    headers: { "accept": "image/jpeg" }, cf: { cacheTtl: 3600 }
+  });
+  if (!response.ok) return null;
+  const type = response.headers.get("content-type") || "";
+  if (!type.startsWith("image/")) return null;
+  const bytes = new Uint8Array(await response.arrayBuffer());
+  if (!bytes.length || bytes.length > 400000) return null;
+  let binary = "";
+  for (let offset = 0; offset < bytes.length; offset += 0x8000) {
+    binary += String.fromCharCode(...bytes.subarray(offset, Math.min(offset + 0x8000, bytes.length)));
+  }
+  return { type: "image", data: btoa(binary), mimeType: type.split(";")[0] };
 }
 
 async function callTool(name, args, env) {
@@ -2412,8 +2698,13 @@ if (name === "forge_vox_plan_save") {
 
   if (name === "forge_health") {
     return { ok: true, service: "FORGE Remote Controller", repository: REPO, workflow: WORKFLOW,
-      github_token_configured: Boolean(env.GITHUB_TOKEN), build_execution: "on-demand only" };
+      github_token_configured: Boolean(env.GITHUB_TOKEN), youtube_api_configured: Boolean(env.YOUTUBE_API_KEY),
+      build_execution: "on-demand only" };
   }
+
+  if (name === "forge_viral_radar_search") return youtubeSearch(args, env);
+  if (name === "forge_viral_video_analyze") return youtubeVideoAnalyze(args, env);
+  if (name === "forge_viral_channel_analyze") return youtubeChannelAnalyze(args, env);
 
   if (name === "forge_dispatch_build") {
     const { engine, project_path, output, confirm } = args;
@@ -2687,7 +2978,7 @@ if (url.pathname === "/motion-plan") {
         protocolVersion: PROTOCOL_VERSION,
         capabilities: { tools: { listChanged: false } },
         serverInfo: { name: "FORGE-OS Remote Controller", version: "0.9.0" },
-        instructions: "For VOX/video production, call forge_vox_director_playbook before directing; for original 2D vector artwork, create a self-contained SVG and, only after user approval, use forge_vox_illustration_save; inspect and revise saved art with forge_vox_illustration_read and expected_sha; load specialist playbooks for story, cinematography, infographics, motion graphics, 2D illustration, and post-production; create a version 1 plan with scenes and timeline clips; validate it with forge_vox_plan_validate; and after user approval save with forge_vox_plan_save on an isolated forge/projects/ branch. The standalone VOX editor imports an exported JSON plan; GET /motion-plan exposes the saved public plan as read-only JSON for external clients and does not automatically sync the editor. The repository is public, so never store secrets or private notes in the plan. For a new project or major feature, call forge_project_plan first and use its product, architecture, UX, engineering, QA, security, and release handoffs as a checklist; this is model-directed planning, not autonomous agent spawning; persist approved plans with forge_project_plan_save, recover them with forge_project_plan_read, and record task status with forge_project_task_update using the latest file SHA. FORGE executes only explicitly requested on-demand builds. Project source must be committed under workspace/. Create an isolated forge/projects/<name> branch with forge_project_branch_create before project work; use forge_terminal_run for short disposable commands; use forge_cloud_run for dependency installation, longer tests, and project tasks; cloud sessions use a temporary runner without repository secrets and can save project-only changes to the same isolated branch only when save_changes=true; use forge_project_branch_list to find projects; create point-in-time snapshots with forge_project_backup_create, inspect them with forge_project_backup_list, restore into a new isolated branch with forge_project_backup_restore (never overwrites the source branch), and delete only an explicitly selected old snapshot with forge_project_backup_delete; read forge_project_context_read at the start of a continuing project task and update forge_project_context_save with confirmed architecture, decisions, constraints, and TODOs (never credentials); run forge_project_inspect followed by forge_project_preflight for a read-only structural release check before any explicitly authorized engine test/build; preflight does not execute code or consume Actions quota; use forge_video_edit_spec_save/read to persist and retrieve Claude’s single-clip director decision on an isolated branch; after the source video is already in the configured R2 media bucket and the owner has configured the four FORGE_R2_* GitHub Actions secrets, use forge_video_render_cloud only after explicit user approval to dispatch the trusted-main-branch FFmpeg runner; use forge_video_render_status to check the latest runner; it uploads the MP4 to the exact R2 output key; the Drive connector is not assumed and media must never be committed to Git; use forge_asset_upload/list/delete/download_url for optional Cloudflare R2 assets only when FORGE_ASSETS_BUCKET is configured; use forge_asset_import or forge_asset_import_batch to explicitly stage selected R2 files into the project branch before a separately authorized build. R2 assets are not fetched automatically by GitHub build runners. Pass that branch to forge_project_inspect, forge_workspace_list/read/write/batch_write, forge_preview_url, and forge_dispatch_build. Writes to main are blocked; project changes stay isolated until explicitly reviewed and merged. Existing files require expected_sha from forge_workspace_read. Use forge_preview_url for interactive browser previews of committed HTML projects; use forge_game_preview_url to retrieve the latest successfully deployed Godot/Unity Web build; preview is read-only and auto-refreshes when a new commit touches the project folder. Never claim a build succeeded until forge_build_details confirms it.",
+        instructions: "For YouTube research, use forge_viral_radar_search for Arabic/English public-video discovery, forge_viral_video_analyze for a single video, and forge_viral_channel_analyze for a channel. These tools require the YOUTUBE_API_KEY Worker Secret and return public metadata plus thumbnail image content where available. Ask the user for transcripts and representative frame screenshots when needed; never invent CTR, retention, private analytics, or missing frames. For VOX/video production, call forge_vox_director_playbook before directing; for original 2D vector artwork, create a self-contained SVG and, only after user approval, use forge_vox_illustration_save; inspect and revise saved art with forge_vox_illustration_read and expected_sha; load specialist playbooks for story, cinematography, infographics, motion graphics, 2D illustration, and post-production; create a version 1 plan with scenes and timeline clips; validate it with forge_vox_plan_validate; and after user approval save with forge_vox_plan_save on an isolated forge/projects/ branch. The standalone VOX editor imports an exported JSON plan; GET /motion-plan exposes the saved public plan as read-only JSON for external clients and does not automatically sync the editor. The repository is public, so never store secrets or private notes in the plan. For a new project or major feature, call forge_project_plan first and use its product, architecture, UX, engineering, QA, security, and release handoffs as a checklist; this is model-directed planning, not autonomous agent spawning; persist approved plans with forge_project_plan_save, recover them with forge_project_plan_read, and record task status with forge_project_task_update using the latest file SHA. FORGE executes only explicitly requested on-demand builds. Project source must be committed under workspace/. Create an isolated forge/projects/<name> branch with forge_project_branch_create before project work; use forge_terminal_run for short disposable commands; use forge_cloud_run for dependency installation, longer tests, and project tasks; cloud sessions use a temporary runner without repository secrets and can save project-only changes to the same isolated branch only when save_changes=true; use forge_project_branch_list to find projects; create point-in-time snapshots with forge_project_backup_create, inspect them with forge_project_backup_list, restore into a new isolated branch with forge_project_backup_restore (never overwrites the source branch), and delete only an explicitly selected old snapshot with forge_project_backup_delete; read forge_project_context_read at the start of a continuing project task and update forge_project_context_save with confirmed architecture, decisions, constraints, and TODOs (never credentials); run forge_project_inspect followed by forge_project_preflight for a read-only structural release check before any explicitly authorized engine test/build; preflight does not execute code or consume Actions quota; use forge_video_edit_spec_save/read to persist and retrieve Claude’s single-clip director decision on an isolated branch; after the source video is already in the configured R2 media bucket and the owner has configured the four FORGE_R2_* GitHub Actions secrets, use forge_video_render_cloud only after explicit user approval to dispatch the trusted-main-branch FFmpeg runner; use forge_video_render_status to check the latest runner; it uploads the MP4 to the exact R2 output key; the Drive connector is not assumed and media must never be committed to Git; use forge_asset_upload/list/delete/download_url for optional Cloudflare R2 assets only when FORGE_ASSETS_BUCKET is configured; use forge_asset_import or forge_asset_import_batch to explicitly stage selected R2 files into the project branch before a separately authorized build. R2 assets are not fetched automatically by GitHub build runners. Pass that branch to forge_project_inspect, forge_workspace_list/read/write/batch_write, forge_preview_url, and forge_dispatch_build. Writes to main are blocked; project changes stay isolated until explicitly reviewed and merged. Existing files require expected_sha from forge_workspace_read. Use forge_preview_url for interactive browser previews of committed HTML projects; use forge_game_preview_url to retrieve the latest successfully deployed Godot/Unity Web build; preview is read-only and auto-refreshes when a new commit touches the project folder. Never claim a build succeeded until forge_build_details confirms it.",
       });
     }
     if (message.method === "ping") return rpc(message.id, {});
@@ -2697,7 +2988,15 @@ if (url.pathname === "/motion-plan") {
       const args = message.params?.arguments || {};
       try {
         const result = await callTool(name, args, env);
-        return rpc(message.id, { content: [{ type: "text", text: JSON.stringify(result, null, 2) }], isError: false });
+        const content = [{ type: "text", text: JSON.stringify(result, null, 2) }];
+        const previewIds = Array.isArray(result?.preview_image_video_ids) ? result.preview_image_video_ids.slice(0, 3) : [];
+        for (const videoId of previewIds) {
+          try {
+            const image = await youtubeThumbnailContent(videoId);
+            if (image) content.push(image);
+          } catch { /* Thumbnail failures do not invalidate the metadata analysis. */ }
+        }
+        return rpc(message.id, { content, isError: false });
       } catch (error) {
         return rpc(message.id, { content: [{ type: "text", text: String(error?.message || error) }], isError: true });
       }

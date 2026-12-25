@@ -35,11 +35,12 @@ jobs:
           enablement: true
       - name: Prepare static site
         run: |
-          mkdir -p _site/studio _site/studio/motion _site/studio/3d _site/workspace/blank-project
+          mkdir -p _site/studio _site/studio/motion _site/studio/3d _site/studio/viral-radar _site/workspace/blank-project
           cp site/index.html _site/index.html
           cp studio/index.html studio/studio.css studio/studio.js studio/features.js studio/advanced-tools.js _site/studio/
           cp -R studio/motion/. _site/studio/motion/
           cp -R studio/3d/. _site/studio/3d/
+          cp -R studio/viral-radar/. _site/studio/viral-radar/
           cp workspace/blank-project/index.html workspace/blank-project/styles.css workspace/blank-project/script.js _site/workspace/blank-project/
       - name: Upload Pages artifact
         uses: actions/upload-pages-artifact@56afc609e74202658d3ffba0e8f6dda462b719fa

@@ -31,6 +31,8 @@ jobs:
         run: node --check workspace/blank-project/script.js
       - name: Check browser studio JavaScript
         run: node --check studio/studio.js
+      - name: Check Viral Radar JavaScript
+        run: node --check studio/viral-radar/viral-radar.js
       - name: Check Studio feature modules JavaScript
         run: node --check studio/features.js
       - name: Check advanced Studio tools JavaScript
@@ -41,6 +43,11 @@ jobs:
           grep -q 'studio/advanced-tools.js _site/studio/' .github/workflows/forge-on-demand.yml
       - name: Check remote MCP Worker JavaScript
         run: node --check remote-mcp/src/index.js
+      - name: Ensure Worker deploy does not overwrite Cloudflare runtime secrets
+        run: |
+          ! grep -q 'wrangler secret put' .github/workflows/deploy-remote-mcp.yml
+          ! grep -q 'FORGE_GITHUB_TOKEN' .github/workflows/deploy-remote-mcp.yml
+          ! grep -q 'FORGE_ACCESS_TOKEN' .github/workflows/deploy-remote-mcp.yml
       - name: Test remote MCP Worker signed asset routes
         run: node --test remote-mcp/test/*.test.js
       - name: Check artifact manifest verifier Python syntax

@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0a101a">
+  <title>FORGE Viral Radar — YouTube Intelligence</title>
+  <link rel="stylesheet" href="viral-radar.css">
+</head>
+<body>
+  <div class="shell">
+    <header class="topbar">
+      <a class="brand" href="../../"><span class="brand-mark">F</span><span>FORGE <b>INTELLIGENCE</b></span></a>
+      <nav class="toplinks"><a href="../">Studio</a><a href="../../">Home</a></nav>
+      <div class="top-status"><i></i> VIRAL RADAR / BETA</div>
+    </header>
+
+    <main>
+      <section class="hero">
+        <div class="eyebrow">YOUTUBE INTELLIGENCE SYSTEM</div>
+        <h1>Find the videos<br><em>that break out.</em></h1>
+        <p class="hero-copy">Discover unusual growth across Arabic and English YouTube. Spot small channels punching far above their weight, then turn the evidence into a Claude-ready research packet.</p>
+        <div class="hero-stats">
+          <div><strong id="resultCount">—</strong><span>VIDEOS IN THIS SCAN</span></div>
+          <div><strong id="breakoutCount">—</strong><span>BREAKOUT CANDIDATES</span></div>
+          <div><strong id="trackedCount">0</strong><span>LOCALLY TRACKED</span></div>
+        </div>
+      </section>
+
+      <section class="config-strip" id="configStrip">
+        <div class="config-copy"><span class="config-dot"></span><div><b id="configTitle">YouTube API key required</b><small id="configText">Add a browser-restricted YouTube Data API key to start searching.</small></div></div>
+        <button class="button button-ghost" id="openSettings">API SETTINGS</button>
+      </section>
+
+      <section class="search-panel">
+        <div class="section-kicker">01 / DISCOVERY FILTERS</div>
+        <div class="search-row">
+          <label class="field query-field"><span>SEARCH TOPIC / KEYWORD</span><input id="query" type="search" placeholder="e.g. strange science, hidden history, تجربة علمية" maxlength="100"></label>
+          <button class="button button-primary search-button" id="searchButton"><span>⌕</span> SCAN YOUTUBE</button>
+        </div>
+        <div class="filter-grid">
+          <label class="field"><span>NICHE</span><select id="niche">
+            <option value="all">All / Broad discovery</option><option value="science" selected>Science & facts</option><option value="technology">Technology & AI</option><option value="education">Education</option><option value="psychology">Psychology & human behavior</option><option value="gaming">Gaming</option><option value="stories">Stories & mysteries</option><option value="business">Business & money</option><option value="howto">How-to & DIY</option><option value="entertainment">Entertainment</option><option value="news">News & current affairs</option>
+          </select></label>
+          <label class="field"><span>LANGUAGE</span><select id="language"><option value="both" selected>Arabic + English</option><option value="ar">Arabic only</option><option value="en">English only</option></select></label>
+          <label class="field"><span>UPLOAD AGE</span><select id="age"><option value="6">Last 6 hours</option><option value="24" selected>Last 24 hours</option><option value="72">Last 3 days</option><option value="168">Last 7 days</option><option value="720">Last 30 days</option></select></label>
+          <label class="field"><span>ORDER BY</span><select id="order"><option value="date" selected>Newest first</option><option value="viewCount">Highest views first</option><option value="relevance">YouTube relevance</option></select></label>
+          <label class="field"><span>COUNTRY / MARKET</span><select id="region"><option value="">Worldwide</option><option value="EG">Egypt</option><option value="SA">Saudi Arabia</option><option value="AE">UAE</option><option value="US">United States</option><option value="GB">United Kingdom</option><option value="CA">Canada</option><option value="AU">Australia</option><option value="IN">India</option></select></label>
+          <label class="field"><span>RESULTS PER LANGUAGE</span><select id="limit"><option value="10">10</option><option value="20" selected>20</option><option value="30">30</option></select></label>
+        </div>
+        <div class="search-foot"><span>One scan uses 1 search request per selected language, plus low-cost video/channel detail requests.</span><span id="scanState">READY TO SCAN</span></div>
+      </section>
+
+      <section class="results-section">
+        <div class="results-heading">
+          <div><div class="section-kicker">02 / BREAKOUT WATCHLIST</div><h2>Emerging signals</h2><p id="resultSummary">Run a scan to discover fresh videos with unusual performance.</p></div>
+          <div class="sort-tools"><label class="field compact"><span>SORT RESULTS</span><select id="sort"><option value="score">Breakout score</option><option value="views">Total views</option><option value="vph">Views / hour*</option><option value="published">Newest</option><option value="ratio">Views / subscribers</option></select></label></div>
+        </div>
+        <div id="results" class="results-grid">
+          <div class="empty-state"><div class="empty-icon">◉</div><h3>Waiting for your first scan</h3><p>Choose a niche and language, then scan. The radar ranks videos against channel size, upload age and visible engagement — not raw views alone.</p></div>
+        </div>
+      </section>
+
+      <section class="method-panel">
+        <div class="section-kicker">03 / HOW TO READ THE RADAR</div>
+        <div class="method-grid">
+          <div><b>Breakout score</b><p>A heuristic 0–100 indicator combining views per subscriber, lifetime average views per hour, engagement and new-channel signals. It is not an official YouTube metric.</p></div>
+          <div><b>Measured growth</b><p>When the same video is scanned again on this browser, the radar compares saved view-count snapshots to estimate observed views per hour.</p></div>
+          <div><b>Small-channel signal</b><p>High views relative to subscribers and a low upload count can reveal a strong outlier. Subscriber counts may be hidden or rounded by YouTube.</p></div>
+        </div>
+        <div class="notice">* Before a second snapshot exists, “views / hour” means lifetime average since publication — not proven recent velocity. Local snapshots stay in this browser only.</div>
+      </section>
+    </main>
+    <footer><span>FORGE-OS / VIRAL RADAR</span><span>PUBLIC YOUTUBE DATA · NO FABRICATED RETENTION OR CTR</span><a href="https://developers.google.com/youtube/v3" target="_blank" rel="noopener">YOUTUBE DATA API ↗</a></footer>
+  </div>
+
+  <div class="modal-backdrop" id="settingsModal" hidden>
+    <section class="modal">
+      <header><div><span class="section-kicker">CONFIGURATION</span><h2>YouTube API connection</h2></div><button class="close" data-close="settingsModal">×</button></header>
+      <p class="modal-copy">Create a Google API key restricted to YouTube Data API v3 and this site’s HTTP referrer. The key is stored only in this browser’s local storage and is sent directly to Google — never to FORGE or GitHub.</p>
+      <label class="field"><span>BROWSER API KEY</span><input id="apiKey" type="password" autocomplete="off" placeholder="Paste your restricted Google API key"></label>
+      <div class="key-actions"><button class="button button-primary" id="saveKey">SAVE KEY ON THIS DEVICE</button><button class="button button-ghost" id="clearKey">CLEAR KEY</button></div>
+      <div class="setup-steps"><b>Google Cloud setup</b><ol><li>Enable <strong>YouTube Data API v3</strong> in a Google Cloud project.</li><li>Create an API key.</li><li>Under Website restrictions, allow <code>https://majsjsj.github.io/*</code>.</li><li>Under API restrictions, allow only <strong>YouTube Data API v3</strong>.</li><li>Paste the key above and save.</li></ol><a href="https://console.cloud.google.com/apis/credentials" target="_blank" rel="noopener">Open Google Cloud credentials ↗</a></div>
+      <div class="notice warning">For Claude’s MCP tools, the same API can use a separate server key stored as the Cloudflare Worker Secret <code>YOUTUBE_API_KEY</code>. Do not put an unrestricted server key in this browser.</div>
+    </section>
+  </div>
+
+  <div class="modal-backdrop" id="detailModal" hidden>
+    <section class="modal modal-wide">
+      <header><div><span class="section-kicker">VIDEO INTELLIGENCE</span><h2 id="detailTitle">Video analysis</h2></div><button class="close" data-close="detailModal">×</button></header>
+      <div id="detailBody"></div>
+    </section>
+  </div>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  <script src="viral-radar.js"></script>
+</body>
+</html>
