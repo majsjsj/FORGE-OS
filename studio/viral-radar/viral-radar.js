@@ -4,11 +4,14 @@
   const API = 'https://www.googleapis.com/youtube/v3';
   const KEY_STORE = 'forge_viral_radar_browser_key_v1';
   const HISTORY_STORE = 'forge_viral_radar_history_v1';
+  const DAILY_STORE = 'forge_viral_radar_daily_v1:';
   const $ = id => document.getElementById(id);
   const number = value => Number(value || 0);
   let currentVideos = [];
+  let todayVideos = [];
   let currentChannel = null;
   let toastTimer = null;
+  let dailyScope = '';
 
   const NICHE_TERMS = {
     all: { ar: 'فيديوهات جديدة انتشرت', en: 'viral new videos' },
@@ -182,6 +185,98 @@
     });
   }
 
+
+  function localDayKey() {
+    const now = new Date();
+    return now.getFullYear() + '-' + String(now.getMonth() + 1).padStart(2, '0') + '-' + String(now.getDate()).padStart(2, '0');
+  }
+  function dailyCacheKey() {
+    return DAILY_STORE + localDayKey() + ':' + $('language').value + ':' + ($('region').value || 'world');
+  }
+  function renderTodayResults() {
+    const sorted = todayVideos.slice().sort((a, b) =>
+      b.score - a.score || b.lifetimeVph - a.lifetimeVph || b.views - a.views
+    );
+    if (!sorted.length) {
+      $('todayResults').innerHTML = '<div class="empty-state"><div class="empty-icon">◷</div><h3>No standout uploads found</h3><p>Try a different language or market, then refresh today’s picks.</p></div>';
+      return;
+    }
+    $('todayResults').innerHTML = sorted.slice(0, 40).map(renderCard).join('');
+    $('todayResults').querySelectorAll('[data-analyze]').forEach(button =>
+      button.addEventListener('click', () => analyzeVideo(button.dataset.analyze))
+    );
+    $('todayResults').querySelectorAll('[data-channel]').forEach(button =>
+      button.addEventListener('click', () => analyzeChannel(button.dataset.channel))
+    );
+  }
+  function showDailyCache(cache) {
+    todayVideos = Array.isArray(cache.videos) ? cache.videos.map(decorateVideo) : [];
+    renderTodayResults();
+    $('todayUpdatedAt').textContent = 'UPDATED ' + new Date(cache.fetchedAt).toLocaleString();
+    $('todaySummary').textContent = 'Showing ' + todayVideos.length + ' standout public uploads from the last 24 hours · ' +
+      ($('region').value || 'Worldwide') + ' · ' + $('language').value.toUpperCase() + '. Daily results are cached on this browser.';
+  }
+  async function runDailyTrend(force) {
+    if (!getKey()) return;
+    const cacheKey = dailyCacheKey();
+    dailyScope = cacheKey;
+    if (!force) {
+      try {
+        const cached = JSON.parse(localStorage.getItem(cacheKey) || 'null');
+        if (cached && Array.isArray(cached.videos)) {
+          showDailyCache(cached);
+          return;
+        }
+      } catch { /* An unreadable local cache is replaced by a fresh scan. */ }
+    }
+    const button = $('refreshDailyButton');
+    button.disabled = true;
+    button.textContent = 'UPDATING DAILY PICKS…';
+    $('todayUpdatedAt').textContent = 'SCANNING PUBLIC UPLOADS';
+    $('todaySummary').textContent = 'Finding high-view videos published in the last 24 hours, then comparing performance with channel size and engagement…';
+    try {
+      const language = $('language').value;
+      const languages = language === 'both' ? ['ar', 'en'] : [language];
+      const region = $('region').value;
+      const publishedAfter = new Date(Date.now() - 24 * 3600000).toISOString();
+      const responses = await Promise.all(languages.map(lang => api('search', {
+        part: 'snippet', type: 'video', order: 'viewCount', maxResults: 25,
+        publishedAfter, relevanceLanguage: lang, regionCode: region || undefined,
+        safeSearch: 'none'
+      })));
+      const items = responses.flatMap(data => data.items || []);
+      const unique = Array.from(new Map(items
+        .filter(item => item.id && item.id.videoId)
+        .map(item => [item.id.videoId, item])).values());
+      const videos = await enrichVideos(unique);
+      const freshVideos = videos.filter(video => {
+        const age = Date.now() - new Date(video.publishedAt).getTime();
+        return Number.isFinite(age) && age >= 0 && age <= 24 * 3600000;
+      });
+      freshVideos.forEach(recordSnapshot);
+      freshVideos.forEach(decorateVideo);
+      todayVideos = freshVideos.sort((a, b) =>
+        b.score - a.score || b.lifetimeVph - a.lifetimeVph || b.views - a.views
+      ).slice(0, 40);
+      const cache = { fetchedAt: Date.now(), videos: todayVideos };
+      localStorage.setItem(cacheKey, JSON.stringify(cache));
+      showDailyCache(cache);
+      toast('Daily trend pulse updated — ' + todayVideos.length + ' videos ranked.');
+    } catch (error) {
+      $('todayUpdatedAt').textContent = 'DAILY SCAN FAILED';
+      $('todaySummary').textContent = error.message;
+      $('todayResults').innerHTML = '<div class="empty-state"><div class="empty-icon">!</div><h3>Daily trend scan unavailable</h3><p>' + escapeHtml(error.message) + '</p></div>';
+    } finally {
+      button.disabled = false;
+      button.textContent = "REFRESH TODAY'S PICKS";
+    }
+  }
+  function refreshDailyForNewDayOrScope() {
+    if (!getKey()) return;
+    const nextScope = dailyCacheKey();
+    if (nextScope !== dailyScope) runDailyTrend(false);
+  }
+
   function setConfigState() {
     const ready = Boolean(getKey());
     $('configTitle').textContent = ready ? 'YouTube API key saved on this device' : 'YouTube API key required';
@@ -304,7 +399,7 @@
     $('detailTitle').textContent = 'Loading video intelligence…';
     $('detailBody').innerHTML = '<div class="empty-state"><span class="loader"></span><p>Fetching video, channel and recent upload benchmark…</p></div>';
     try {
-      let video = currentVideos.find(item => item.videoId === videoId);
+      let video = currentVideos.concat(todayVideos).find(item => item.videoId === videoId);
       if (!video) {
         const data = await api('videos', { part: 'snippet,statistics,contentDetails', id: videoId });
         if (!data.items || !data.items.length) throw new Error('Video is unavailable or not public.');
@@ -452,6 +547,9 @@
   }
 
   $('searchButton').addEventListener('click', runSearch);
+  $('refreshDailyButton').addEventListener('click', () => runDailyTrend(true));
+  $('language').addEventListener('change', () => runDailyTrend(false));
+  $('region').addEventListener('change', () => runDailyTrend(false));
   $('query').addEventListener('keydown', e => { if (e.key === 'Enter') runSearch(); });
   $('sort').addEventListener('change', renderResults);
   $('openSettings').addEventListener('click', () => {
@@ -465,6 +563,7 @@
     $('settingsModal').hidden = true;
     setConfigState();
     toast('API key saved on this browser.');
+    runDailyTrend(false);
   });
   $('clearKey').addEventListener('click', () => {
     localStorage.removeItem(KEY_STORE);
@@ -483,5 +582,11 @@
   $('trackedCount').textContent = Object.keys(loadHistory()).length.toString();
   if (!getKey()) {
     $('settingsModal').hidden = false;
+  } else {
+    runDailyTrend(false);
   }
+  document.addEventListener('visibilitychange', () => {
+    if (!document.hidden) refreshDailyForNewDayOrScope();
+  });
+  setInterval(refreshDailyForNewDayOrScope, 60000);
 })();
