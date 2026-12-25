@@ -31,6 +31,8 @@ jobs:
         run: node --check workspace/blank-project/script.js
       - name: Check browser studio JavaScript
         run: node --check studio/studio.js
+      - name: Check Viral Radar JavaScript
+        run: node --check studio/viral-radar/viral-radar.js
       - name: Check Studio feature modules JavaScript
         run: node --check studio/features.js
       - name: Check advanced Studio tools JavaScript
