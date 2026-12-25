@@ -4,10 +4,12 @@ FORGE Viral Radar is a YouTube public-data discovery and analysis workspace at `
 
 ## What is included
 
+- A **Daily Trend Pulse** that automatically loads once per local calendar day when the studio is opened, finding public videos published within the last rolling 24 hours and ranking them with FORGE breakout signals.
 - Recent-video discovery by keyword, niche, language, upload age, country/market, and sort order.
 - Public video and channel enrichment: views, likes/comments where public, publication date, duration, channel subscribers, video count, channel age, and thumbnails.
 - A heuristic Breakout Score (0–100) that combines lifetime average views/hour, views/subscribers, public engagement, freshness, and new/first-upload signals.
 - Local view-count snapshots in the current browser. A repeat scan can estimate observed views/hour between snapshots. Snapshot data does not sync across devices.
+- Daily Trend Pulse cache is local to this browser and keyed by date, language, and region. It refreshes automatically on the next visit after a new local day begins, or on demand with the refresh button; it does not run in the background while the page is closed.
 - Video/channel analysis packets that can be copied into Claude.
 - MCP tools for Claude: `forge_viral_radar_search`, `forge_viral_video_analyze`, and `forge_viral_channel_analyze`. Video/channel analysis tools can return up to three YouTube thumbnail images as MCP image content.
 
@@ -34,6 +36,12 @@ Create a second Google API key restricted to **YouTube Data API v3** (API restri
 Then ask Claude to call `forge_health` and confirm `youtube_api_configured: true`. The three Viral Radar tools will then be available to Claude.
 
 Important: FORGE's GitHub Actions deploy workflow also uploads `GITHUB_TOKEN` from the GitHub Actions repository secret `FORGE_GITHUB_TOKEN`. Updating only the Cloudflare dashboard value can be overwritten by the next deploy; if GitHub API requests return 401, update the GitHub Actions secret as well. Do not put either key in repository source.
+
+## Daily Trend Pulse: what it means
+
+The Daily Trend Pulse searches public videos published in the rolling 24-hour window and orders each language search by YouTube's public search.list viewCount ordering. It enriches the returned videos with public view/like/comment and channel statistics, then ranks them with FORGE's heuristic Breakout Score and lifetime-average views/hour. relevanceLanguage helps localize results but is not a guaranteed hard language filter. A bilingual scan makes one search request for Arabic and one for English (the daily feed samples up to 25 results per selected language before deduplication). Region follows the market selector; Worldwide leaves regionCode unset.
+
+This is an independent discovery feed, not an official all-YouTube trending chart. YouTube retired its general Trending page in July 2025, and the API's mostPopular chart now covers music, movies, and gaming rather than a universal list. The Data API search index is not a complete crawl, so the feed should be treated as a shortlist of strong recent uploads, not every video trending today. The first-pass views/hour is the lifetime average since publishing, not verified last-hour growth. A repeated scan on this browser can measure a local view-count delta.
 
 ## Scoring and interpretation
 
