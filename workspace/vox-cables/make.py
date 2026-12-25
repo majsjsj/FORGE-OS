@@ -15,7 +15,7 @@ def log(*a): print('[%6.1f]' % (time.time() - T0), *a, flush=True)
 def run(*a): return subprocess.run(a, check=True, capture_output=True)
 
 async def tts(i, text):
-    for attempt in range(4):
+    for attempt in range(7):
         try:
             words = []
             c = edge_tts.Communicate(text, S['voice'], rate=S['rate'], boundary='WordBoundary')
@@ -31,7 +31,16 @@ async def tts(i, text):
     sys.exit('TTS FAILED')
 
 async def voices():
-    return [await tts(i, t) for i, t in enumerate(S['scenes'])]
+    import shutil
+    os.makedirs('voice', exist_ok=True)
+    out = []
+    for i, t in enumerate(S['scenes']):
+        if os.path.exists(f'voice/{i}.json'):
+            shutil.copy(f'voice/{i}.mp3', f'{W}/v{i}.mp3'); out.append(json.load(open(f'voice/{i}.json')))
+        else:
+            out.append(await tts(i, t))
+            shutil.copy(f'{W}/v{i}.mp3', f'voice/{i}.mp3'); json.dump(out[-1], open(f'voice/{i}.json', 'w'), ensure_ascii=False)
+    return out
 
 def pcm(path):
     raw = run('ffmpeg', '-v', 'error', '-i', path, '-f', 'f32le', '-ac', '1', '-ar', str(SR), '-').stdout
