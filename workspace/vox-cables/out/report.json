@@ -1,0 +1,36 @@
+{
+ "probe": {
+  "programs": [],
+  "stream_groups": [],
+  "streams": [
+   {
+    "codec_name": "h264",
+    "width": 1920,
+    "height": 1080,
+    "r_frame_rate": "30/1",
+    "side_data_list": [
+     {}
+    ]
+   },
+   {
+    "codec_name": "aac",
+    "r_frame_rate": "0/0"
+   }
+  ],
+  "format": {
+   "duration": "101.000000",
+   "size": "32004604"
+  }
+ },
+ "loudness": "  -1.4 dBFS\n[Parsed_ebur128_0 @ 0x7f8034002080] Summary:\n\n  Integrated loudness:\n    I:         -14.6 LUFS\n    Threshold: -25.4 LUFS\n\n  Loudness range:\n    LRA:         3.5 LU\n    Threshold: -35.6 LUFS\n    LRA low:   -17.4 LUFS\n    LRA high:  -13.8 LUFS\n\n  True peak:\n    Peak:       -1.4 dBFS\n[out#0/null @ 0x55d05aca0d40] video:0KiB audio:9470KiB subtitle:0KiB other streams:0KiB global headers:0KiB muxing overhead: unknown\nsize=N/A time=00:01:41.01 bitrate=N/A speed= 354x elapsed=0:00:00.28    \n",
+ "scene_starts": [
+  0.0,
+  8.433333333333334,
+  18.3,
+  30.53333333333333,
+  43.03333333333333,
+  54.733333333333334,
+  72.06666666666666,
+  87.63333333333333
+ ]
+}

@@ -103,7 +103,7 @@ function s5(t,d){const med=at(5,'المتوسط',.35),br=at(5,'البر',.46),re
  paper('#a9cdd4');drawMap(p,'#f3ecd9','#4b4436',t>eg?YEL:null);
  const lab=(s,ll,size,p0,col=INK)=>{if(p0<=0)return;const q=p(ll);txt(s,q[0],q[1],size,{c:col,stroke:PAPER,sw:9,a:cl(p0*3)})};
  for(const[r,pr]of[[EA_MED,(t-med+1)/(br-med+.8)],[EA_LAND,(t-br)/1],[EA_RED,(t-red+.2)/2.4]]){const land=r===EA_LAND;route(p,r,pr,INK,13,land?{dash:[20,14]}:{});const h=route(p,r,pr,RED,7,land?{dash:[20,14],glow:18}:{glow:14});if(h&&pr<1)glowDot(h[0],h[1],13,RED);if(pr>=1)pulses(p,r,t*(land?2:1),YEL,land?2:3,6)}
- lab('أوروبا',[10,47],62,t-.3);lab('آسيا',[68,31],62,t-.5);lab('مصر',[28.6,26.6],c[2]>3000?110:74,t-eg);lab('البحر المتوسط',[18.5,33.2],44,c[2]<3000?t-med:0,'#0d4f73');lab('البحر الأحمر',[41,19],44,t-red,'#0d4f73');
+ lab('أوروبا',[10,47],62,t-.3);lab('آسيا',[68,31],62,t<pc?t-.5:0);lab('مصر',[28.6,26.6],c[2]>3000?110:74,t-eg);lab('البحر المتوسط',[18.5,33.2],44,c[2]<3000?t-med:0,'#0d4f73');lab('البحر الأحمر',[41,19],44,t-red,'#0d4f73');
  sticker('طب وليه مصر؟',960,120,70,t<med-.6?(t-.1)/.4:0,{bg:INK});sticker('البر المصري',960,130,70,t<red+.6?(t-br)/.4:0,{bg:RED});
  const q=(t-pc)/.45;if(q>0){x.save();x.translate(1440,400);const k=back(q);x.scale(k,k);x.shadowColor='rgba(0,0,0,.35)';x.shadowBlur=40;x.fillStyle=INK;rr(-380,-230,760,460,30);x.fill();x.shadowColor='transparent';txt('+'+Math.round(90*eo((t-pc)/1.2))+'%',0,-60,230,{c:YEL,dir:'ltr'});txt('من بيانات أوروبا وآسيا',0,90,52,{c:WHITE});txt('بتعدّي من مصر',0,165,52,{c:WHITE});x.restore()}
  source('المصدر: المصرية للاتصالات · CSIS · المسار توضيحي',(t-pc)*2)}
