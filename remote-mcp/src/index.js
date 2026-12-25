@@ -1503,14 +1503,15 @@ function youtubeVideoSummary(video, channel) {
   const lifetimeViewsPerHour = views / ageHours;
   const viewsPerSubscriber = channelSummary.subscribers ? views / channelSummary.subscribers : null;
   const engagementRate = (Number(likes || 0) + Number(comments || 0)) / Math.max(1, views);
-  const firstUploadSignal = channelSummary.public_video_count > 0 && channelSummary.public_video_count <= 2;
+  const firstUploadSignal = channelSummary.public_video_count === 1;
+  const lowUploadCountSignal = channelSummary.public_video_count > 1 && channelSummary.public_video_count <= 3;
   const newChannelSignal = channelSummary.channel_age_days != null && channelSummary.channel_age_days <= 90;
   const velocityScore = Math.min(30, Math.log10(lifetimeViewsPerHour + 1) * 7);
   const reachScore = viewsPerSubscriber == null ? 10 : Math.min(35, Math.max(0, Math.log10(viewsPerSubscriber + 1) * 17));
   const engagementScore = Math.min(15, engagementRate * 1200);
   const freshnessScore = Math.max(0, 15 - Math.log2(ageHours + 1) * 2.2);
   const breakoutScore = Math.round(Math.max(0, Math.min(100, velocityScore + reachScore + engagementScore +
-    freshnessScore + (newChannelSignal ? 8 : 0) + (firstUploadSignal ? 10 : 0))));
+    freshnessScore + (newChannelSignal ? 8 : 0) + (firstUploadSignal ? 10 : 0) + (lowUploadCountSignal ? 4 : 0))));
   return {
     video_id: video.id,
     title: snippet.title || "Untitled video",
@@ -1529,6 +1530,7 @@ function youtubeVideoSummary(video, channel) {
     breakout_score: breakoutScore,
     new_channel_signal: newChannelSignal,
     first_upload_signal: firstUploadSignal,
+    low_upload_count_signal: lowUploadCountSignal,
     channel: channelSummary
   };
 }
