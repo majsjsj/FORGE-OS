@@ -105,3 +105,12 @@ test("Viral Radar tools clearly report a missing Worker API secret", async () =>
   assert.equal(payload.result.isError, true);
   assert.match(payload.result.content[0].text, /YOUTUBE_API_KEY/);
 });
+
+
+test("forge_health reports YouTube configuration without returning the key", async () => {
+  const payload = await callTool("forge_health", {});
+  assert.equal(payload.result.isError, false);
+  const result = JSON.parse(payload.result.content[0].text);
+  assert.equal(result.youtube_api_configured, true);
+  assert.equal(JSON.stringify(result).includes("test-youtube-api-key-1234567890"), false);
+});
