@@ -27,7 +27,17 @@ Limits are enforced by the service; they are not promises of unlimited storage o
 
 ## Deploy and connect
 
-The Worker is deployed separately from the static Studio. Deployment credentials remain Cloudflare/GitHub secrets and must never be placed in repository files or chat. To rotate or redeploy it, use the repository's manual **Deploy FORGE Remote MCP** workflow and the existing Cloudflare Worker configuration.
+The Worker is deployed separately from the static Studio. The deployment workflow deploys code only; runtime secrets remain managed in the Cloudflare Worker and are not overwritten during future code deployments. To rotate or redeploy it, use the repository's manual **Deploy FORGE Remote MCP** workflow and the existing Cloudflare Worker configuration.
+
+### Runtime secrets (Cloudflare Worker → Settings → Variables and Secrets)
+
+Add these as **Secrets** in the Production Worker:
+
+- `FORGE_ACCESS_TOKEN`: the long bearer token used by the Claude custom connector.
+- `GITHUB_TOKEN`: a GitHub fine-grained PAT for `majsjsj/FORGE-OS` with required Contents and Actions permissions (plus other permissions used by enabled write tools).
+- `YOUTUBE_API_KEY`: the server-side Google API key restricted to **YouTube Data API v3**, required for Viral Radar MCP tools.
+
+The Cloudflare Worker is the source of truth for these runtime secrets. A code deployment must not replace them with stale GitHub Actions repository secrets.
 
 On Claude web, add a custom connector using the deployed Worker URL ending in `/mcp`. Configure fixed request-header authentication:
 
